@@ -1211,7 +1211,7 @@ Skipped the relation belongsTo invoices(customer_id) -> customers(id): the alias
 
 Crest skips a relation when:
 
-- the key does not name the referenced columns (SQLite accepts `REFERENCES customers`), before cphalcon 5.24.0 and before `phalcon/phalcon` 6.0.0. From these versions, Phalcon gives the primary key of the referenced table, and Crest writes the relation;
+- the key does not name the referenced columns (SQLite accepts `REFERENCES customers`), before cphalcon 5.24.1 and before `phalcon/phalcon` 6.0.0. From these versions, Phalcon gives the primary key of the referenced table, and Crest writes the relation;
 - the related table gives no class name, or a name that PHP reserves;
 - Crest cannot read the base of the related table, for example because an attribute in it does not have two plain strings. The line gives the error;
 - a key column of the related table has no usable property name, and no `--property` or attribute gives it one (see [Names](#names));
@@ -1240,7 +1240,7 @@ crest make:model users
 
 You can also add a skipped relation in your model, in `initialize()` after `parent::initialize()`.
 
-Composite keys work on MySQL and MariaDB: the fields are arrays, for example `['order_id', 'line_no']`. On PostgreSQL and SQLite, composite keys work from the C extension cphalcon 5.24.0 and from `phalcon/phalcon` 6.0.0. Before these versions, Phalcon gives the wrong columns for a composite key on PostgreSQL. On SQLite, Phalcon gives one key for each column of a composite key. Thus Crest writes one relation for each column, and each relation uses only a part of the key.
+Composite keys work on MySQL and MariaDB: the fields are arrays, for example `['order_id', 'line_no']`. On PostgreSQL, composite keys work from the C extension cphalcon 5.24.0, and on SQLite from cphalcon 5.24.1. With `phalcon/phalcon`, they work from 6.0.0 on both. Before these versions, Phalcon gives the wrong columns for a composite key on PostgreSQL. On SQLite, Phalcon gives one key for each column of a composite key. Thus Crest writes one relation for each column, and each relation uses only a part of the key.
 
 An alias with the name of a `get` method of `Phalcon\Mvc\Model`, for example `Messages` (`getMessages()`) or `Source` (`getSource()`), works as a property (`$user->Messages`) and through `getRelated('Messages')`, but not as `$user->getMessages()`: PHP calls the method of the model.
 
@@ -1339,7 +1339,7 @@ A foreign key to a table of a schema of the list gives a relation in each direct
 Skipped the relation belongsTo receipts(customer_id) -> crm.customers(id): the schema crm is not in models.schema
 ```
 
-Before cphalcon 5.24.0, on PostgreSQL, Phalcon gives the name of the database as the schema of each key. Thus with a list of schemas, each key gives a `Skipped` line there, also a key in one schema. cphalcon 5.24.0 and `phalcon/phalcon` 6.0.0 have the fix. A string, or no key, reads the keys as before, on each version.
+Before cphalcon 5.24.1, on PostgreSQL, Phalcon gives the name of the database as the schema of each key. Thus with a list of schemas, each key gives a `Skipped` line there, also a key in one schema. cphalcon 5.24.1 and `phalcon/phalcon` 6.0.0 have the fix. A string, or no key, reads the keys as before, on each version.
 
 `model-base` has the placeholder `{{ name }}`: the name of the table, with its schema when it is not the default schema, for the comment of the base. `{{ table }}` is the table with no schema, for `setSource()`. A copy that you published before Crest added `{{ name }}` works, and its comment gives the table with no schema.
 
