@@ -680,7 +680,7 @@ final class NewCommandTest extends TestCase
         $this->runCommand(['my-app', '--phalcon=v6']);
 
         $this->assertStringContainsString(
-            '# pie install --no-interaction phalcon/cphalcon:^5.24',
+            '# pie install --no-interaction phalcon/cphalcon:^5.24.1',
             $this->read('resources/docker/Dockerfile')
         );
     }
@@ -704,7 +704,7 @@ final class NewCommandTest extends TestCase
         $this->assertSame(
             [
                 'type'        => 'project',
-                'require'     => ['php' => '>=8.4', 'ext-phalcon' => '^5.24'],
+                'require'     => ['php' => '>=8.4', 'ext-phalcon' => '^5.24.1'],
                 'require-dev' => ['phalcon/crest' => 'dev-master'],
                 'autoload'    => ['psr-4' => ['App\\' => 'src/']],
                 'config'      => ['sort-packages' => true],
@@ -1000,7 +1000,7 @@ final class NewCommandTest extends TestCase
         $dockerfile = $this->read('resources/docker/Dockerfile');
 
         $this->assertStringContainsString("# Phalcon v6.\n", $dockerfile);
-        $this->assertStringContainsString("\n# pie install --no-interaction phalcon/cphalcon:^5.24\n", $dockerfile);
+        $this->assertStringContainsString("\n# pie install --no-interaction phalcon/cphalcon:^5.24.1\n", $dockerfile);
         $this->assertStringNotContainsString("\npie install", $dockerfile);
     }
 
@@ -1011,7 +1011,7 @@ final class NewCommandTest extends TestCase
         $dockerfile = $this->read('resources/docker/Dockerfile');
 
         $this->assertStringContainsString("# Phalcon v5.\n", $dockerfile);
-        $this->assertStringContainsString("\npie install --no-interaction phalcon/cphalcon:^5.24\n", $dockerfile);
+        $this->assertStringContainsString("\npie install --no-interaction phalcon/cphalcon:^5.24.1\n", $dockerfile);
         $this->assertStringContainsString(
             'CMD ["php", "-S", "0.0.0.0:8080", "-t", "public", ".htrouter.php"]',
             $dockerfile
@@ -1406,7 +1406,7 @@ final class NewCommandTest extends TestCase
     {
         $this->runCommand(['my-app', '--php', '8.3']);
 
-        $this->assertSame(['php' => '>=8.3', 'ext-phalcon' => '^5.24'], $this->composer()['require']);
+        $this->assertSame(['php' => '>=8.3', 'ext-phalcon' => '^5.24.1'], $this->composer()['require']);
         $this->assertStringContainsString(
             "ARG PHP_VERSION=8.3\n",
             $this->read('resources/docker/Dockerfile')

@@ -126,13 +126,13 @@ final class NewCommand extends Command
     private const NAME = '/^[A-Za-z0-9][A-Za-z0-9_-]*\z/';
 
     /**
-     * Variant => the composer requirement and its constraint. cphalcon 5.24.0
+     * Variant => the composer requirement and its constraint. cphalcon 5.24.1
      * and phalcon/phalcon 6.0.0 are the first releases with all the fixes
-     * that crest needs (#100). phalcon/phalcon brings phalcon/phql and
-     * phalcon/volt.
+     * that crest needs (#100). The PIE build of cphalcon 5.24.0 does not have
+     * three of them. phalcon/phalcon brings phalcon/phql and phalcon/volt.
      */
     private const PHALCON = [
-        'v5' => ['ext-phalcon', '^5.24'],
+        'v5' => ['ext-phalcon', '^5.24.1'],
         'v6' => ['phalcon/phalcon', '^6.0'],
     ];
 

@@ -472,7 +472,7 @@ final class NewCommandDatabaseTest extends TestCase
     {
         // The extension has PHQL.
         $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'mvc', '--database', 'mysql']));
-        $this->assertSame(['php' => '>=8.4', 'ext-phalcon' => '^5.24'], $this->composer()['require']);
+        $this->assertSame(['php' => '>=8.4', 'ext-phalcon' => '^5.24.1'], $this->composer()['require']);
     }
 
     public function testAnMvcV6ProjectWithADatabaseDoesNotRequirePhql(): void
