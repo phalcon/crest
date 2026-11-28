@@ -30,9 +30,9 @@ env:
   # The PDO drivers of the database jobs.
   DB_EXTENSIONS: pdo_mysql, pdo_pgsql, pdo_sqlite
 
-  # The cphalcon constraint for the v5 variant. 5.18 is the first release with
-  # Phalcon\ADR.
-  PHALCON_CONSTRAINT: "^5.18"
+  # The cphalcon constraint for the v5 variant, the same as crest new writes.
+  # 5.24 is the first release with all the fixes that crest needs (#100).
+  PHALCON_CONSTRAINT: "^5.24"
 
 permissions: { }
 
