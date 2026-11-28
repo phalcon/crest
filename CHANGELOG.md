@@ -183,6 +183,8 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Changed the stub `model-base`: the comment gives `make:model {{ name }}`, the name of the table with its schema. `{{ table }}` stays the table for `setSource()`. [#86](https://github.com/phalcon/crest/issues/86)
 - Changed `Crest\Project\Config` to `@internal`: it is not part of the API for a package. A package gets the project from `Project::context()`, as a `ProjectContext`. [#16](https://github.com/phalcon/crest/issues/16)
 - Changed the PHP floor of crest to 8.2 (`^8.2`; it was `^8.1`), the floor of `phalcon/migrations`. `crest new --php` refuses 8.1: the project requires crest as a dev dependency. CI no longer runs PHP 8.1; the quality, database and coverage jobs run on 8.2. The dev dependencies are updated for 8.2. `resources/infection.json5` names `../src`: Infection 0.32, the version for PHP 8.2, reads each path from the folder of the file. [#16](https://github.com/phalcon/crest/issues/16)
+- Changed `crest new` for the releases of Phalcon: a v5 project requires `ext-phalcon` `^5.24` (it was `^5.18`), also in the `pie install` line of its Dockerfile, and a v6 project requires `phalcon/phalcon` `^6.0` (it was `^6.0@RC`). cphalcon 5.24.0 and `phalcon/phalcon` 6.0.0 are the first releases with all the fixes that crest needs. [#100](https://github.com/phalcon/crest/issues/100)
+- Changed the dev dependencies to the releases: `phalcon/phalcon` `^6.0` (it was the branch `v6.0.x-dev`), with `minimum-stability` `stable`. CI installs cphalcon `^5.24` for the v5 variant (it was `^5.18`), so the database tests that skipped before cphalcon 5.24.0 run there. [#100](https://github.com/phalcon/crest/issues/100)
 
 ### Fixed
 
@@ -209,6 +211,9 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Removed the `phalcon/cli-options-parser` requirement.
 - Removed the inference of the namespace and paths from `composer.json` when there is no `crest.php`. [#28](https://github.com/phalcon/crest/issues/28)
 - Removed the error `no stubs are packaged for the '<flavor>' flavor` of `stub:publish`: each flavor has the shared stubs. [#45](https://github.com/phalcon/crest/issues/45)
+- Removed the `phalcon/phql` and `phalcon/volt` lines from the `composer.json` of a v6 project, and the placeholders `{{ phql }}` and `{{ volt }}` from the stub `project-composer`: `phalcon/phalcon` 6.0.0 requires both packages. A copy of the stub that a project published before stops `crest new` before it writes a file; publish it again. [#100](https://github.com/phalcon/crest/issues/100)
+- Removed `phalcon/phql` and `phalcon/volt` from the dev dependencies of crest: `phalcon/phalcon` brings them. [#100](https://github.com/phalcon/crest/issues/100)
+- Removed the five test helpers that skipped a database test with cphalcon before 5.24.0. [#100](https://github.com/phalcon/crest/issues/100)
 
 [keep_a_changelog]: https://keepachangelog.com/en/1.0.0/
 [semantic_versioning]: https://semver.org/spec/v2.0.0.html
