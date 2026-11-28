@@ -67,7 +67,6 @@ final class ModelCommandSchemasTest extends AbstractDatabaseTestCase
 
     public function testAKeyFromTheOtherSchemaGivesBelongsToAndHasMany(): void
     {
-        $this->skipReferencedSchemaOnOldCphalcon();
         $this->front(DatabaseFront::class, $this->models());
         $this->createTables(CustomersMigration::class, BillingPaymentsMigration::class);
 
@@ -94,7 +93,6 @@ final class ModelCommandSchemasTest extends AbstractDatabaseTestCase
 
     public function testAKeyToTheOtherSchemaGivesARelation(): void
     {
-        $this->skipReferencedSchemaOnOldCphalcon();
         $this->front(DatabaseFront::class, $this->models());
         $this->createTables(BillingCustomersMigration::class, ReceiptsToBillingMigration::class);
 
@@ -252,7 +250,6 @@ final class ModelCommandSchemasTest extends AbstractDatabaseTestCase
     {
         // The "done when" of #86. The classes stay loaded in the PHP process,
         // so no other test may require the models Customers and Payments.
-        $this->skipReferencedSchemaOnOldCphalcon();
         $this->front(DatabaseFront::class, $this->models());
         $this->createTables(CustomersMigration::class, BillingPaymentsMigration::class);
 

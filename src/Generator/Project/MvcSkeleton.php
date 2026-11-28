@@ -33,8 +33,7 @@ use Crest\Project\Flavor;
  * IndexController returns JSON (project-none-controller).
  *
  * With Volt (#85), Volt writes the compiled views into VOLT_CACHE. A
- * .gitignore in that folder keeps them out of git, and a v6 project requires
- * phalcon/volt: the phalcon/phalcon package has no Volt parser.
+ * .gitignore in that folder keeps them out of git.
  */
 final class MvcSkeleton implements Skeleton
 {
@@ -44,24 +43,11 @@ final class MvcSkeleton implements Skeleton
     public const VOLT_CACHE = 'var/cache/volt';
 
     /**
-     * The requirement of PHQL in composer.json, after the requirement of
-     * Phalcon. A model finds rows with PHQL. The extension (v5) has it; the
-     * phalcon/phalcon package (v6) does not (#50).
-     */
-    private const PHQL = ",\n        \"phalcon/phql\": \"1.0.x-dev\"";
-
-    /**
      * The controller that answers GET / with the default routes of the
      * router. GeneratedMvcProjectTest sends GET / through the generated
      * application to make sure of it.
      */
     private const SEED = 'IndexController';
-
-    /**
-     * The requirement of the Volt parser in the composer.json of a v6
-     * project with Volt, after the requirement of Phalcon.
-     */
-    private const VOLT = ",\n        \"phalcon/volt\": \"^1.0\"";
 
     public function engines(): TemplateEngines
     {
@@ -164,7 +150,6 @@ final class MvcSkeleton implements Skeleton
                 ? ''
                 : 'use ' . $this->providerNamespace($answers) . "\\DbProvider;\n",
             'implicitView'        => true === $views ? '' : '->useImplicitView(false)',
-            'phql'                => true === $none || 'v6' !== $answers->phalcon ? '' : self::PHQL,
             'providerNamespace'   => $this->providerNamespace($answers),
             'providerPath'        => $this->path('provider'),
             'seed'                => self::SEED,
@@ -177,7 +162,6 @@ final class MvcSkeleton implements Skeleton
                 ? '| `' . $this->path('views') . '/` | The views. `GET /` shows the view `index/index` in the layout '
                     . "`index` |\n"
                 : '',
-            'volt'                => true === $volt && 'v6' === $answers->phalcon ? self::VOLT : '',
             'voltCache'           => self::VOLT_CACHE,
         ];
     }

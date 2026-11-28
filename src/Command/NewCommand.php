@@ -126,15 +126,14 @@ final class NewCommand extends Command
     private const NAME = '/^[A-Za-z0-9][A-Za-z0-9_-]*\z/';
 
     /**
-     * Variant => the composer requirement and its constraint. v5 needs 5.18,
-     * because Phalcon\ADR first ships in cphalcon 5.18.0; an older extension
-     * installs and then fails on every request. v6 has @RC because
-     * phalcon/phalcon has no stable 6.0 release yet. Composer still selects a
-     * stable release when one exists.
+     * Variant => the composer requirement and its constraint. cphalcon 5.24.1
+     * and phalcon/phalcon 6.0.0 are the first releases with all the fixes
+     * that crest needs (#100). The PIE build of cphalcon 5.24.0 does not have
+     * three of them. phalcon/phalcon brings phalcon/phql and phalcon/volt.
      */
     private const PHALCON = [
-        'v5' => ['ext-phalcon', '^5.18'],
-        'v6' => ['phalcon/phalcon', '^6.0@RC'],
+        'v5' => ['ext-phalcon', '^5.24.1'],
+        'v6' => ['phalcon/phalcon', '^6.0'],
     ];
 
     /**
@@ -155,7 +154,7 @@ final class NewCommand extends Command
      * that a team published before #54 does not have them (spec 3.5). From
      * #83, implicitView: a project with no views needs it. The other values
      * of the views are lines that a copy from before #83 has as text. From
-     * #85, templateEngine and volt: a Volt project needs them.
+     * #85, templateEngine: a Volt project needs it.
      */
     private const PLACEHOLDERS = [
         'databaseEnv'       => 'env',
@@ -167,10 +166,8 @@ final class NewCommand extends Command
         'dependsOn'         => 'compose',
         'implicitView'      => 'front',
         'models'            => 'config',
-        'phql'              => 'composer',
         'registerProviders' => 'front',
         'templateEngine'    => 'config',
-        'volt'              => 'composer',
     ];
 
     private readonly Runner $runner;

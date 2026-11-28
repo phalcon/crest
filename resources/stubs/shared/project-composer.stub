@@ -2,7 +2,7 @@
     "type": "project",
     "require": {
         "php": ">={{ phpVersion }}",
-        "{{ phalconPackage }}": "{{ phalconConstraint }}"{{ phql }}{{ volt }}
+        "{{ phalconPackage }}": "{{ phalconConstraint }}"
     },
     "require-dev": {
         "phalcon/crest": "{{ crestConstraint }}"

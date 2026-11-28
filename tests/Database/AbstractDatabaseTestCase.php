@@ -23,10 +23,7 @@ use Phalcon\Talon\Database\Schema\AbstractSchema;
 use Phalcon\Talon\Traits\DatabaseTrait;
 use PHPUnit\Framework\TestCase;
 
-use function extension_loaded;
 use function is_string;
-use function phpversion;
-use function version_compare;
 
 /**
  * The base of the database tests. A test runs on the database of its suite,
@@ -141,92 +138,6 @@ abstract class AbstractDatabaseTestCase extends TestCase
     protected function migration(string $class): AbstractSchema
     {
         return new $class($this->getConnection()->getPdo(), false);
-    }
-
-    /**
-     * Skips a binary column test on SQLite with cphalcon before 5.24.0. Its
-     * describeColumns() gives VARCHAR for a BLOB column. The v6 package has the
-     * fix. The test runs again when the CI gets the release with the fix.
-     */
-    protected function skipBinaryColumnOnOldCphalcon(): void
-    {
-        if (
-            Dialect::Sqlite === $this->getDialect()
-            && extension_loaded('phalcon')
-            && version_compare((string) phpversion('phalcon'), '5.24.0', '<')
-        ) {
-            $this->markTestSkipped('cphalcon before 5.24.0 gives VARCHAR for a BLOB column on SQLite.');
-        }
-    }
-
-    /**
-     * Skips a composite key test on PostgreSQL and SQLite with cphalcon
-     * before 5.24.0. On PostgreSQL, its describeReferences() gives each column
-     * of the key with each referenced column. On SQLite, it gives one key for
-     * each column (#87). The v6 package has the fix. The test runs again when
-     * the CI gets the release with the fix.
-     */
-    protected function skipCompositeKeyOnOldCphalcon(): void
-    {
-        if (
-            Dialect::Mysql !== $this->getDialect()
-            && extension_loaded('phalcon')
-            && version_compare((string) phpversion('phalcon'), '5.24.0', '<')
-        ) {
-            $this->markTestSkipped(
-                'cphalcon before 5.24.0 gives the wrong columns for a composite key on PostgreSQL and SQLite.'
-            );
-        }
-    }
-
-    /**
-     * Skips a test of a SQLite key with no referenced columns (`REFERENCES
-     * customers`) with cphalcon before 5.24.0. Its describeReferences() gives
-     * null for the column (#87). The v6 package has the fix. The test runs
-     * again when the CI gets the release with the fix.
-     */
-    protected function skipKeyWithNoColumnsOnOldCphalcon(): void
-    {
-        if (
-            Dialect::Sqlite === $this->getDialect()
-            && extension_loaded('phalcon')
-            && version_compare((string) phpversion('phalcon'), '5.24.0', '<')
-        ) {
-            $this->markTestSkipped('cphalcon before 5.24.0 gives null for a key with no referenced columns on SQLite.');
-        }
-    }
-
-    /**
-     * Skips a test of the tables of --all with cphalcon before 5.24.0. Its
-     * listTables() gives the MariaDB sequences and the PostgreSQL partitions
-     * (#101). The v6 package has the fix. The test runs again when the CI gets
-     * the release with the fix.
-     */
-    protected function skipListTablesOnOldCphalcon(): void
-    {
-        if (extension_loaded('phalcon') && version_compare((string) phpversion('phalcon'), '5.24.0', '<')) {
-            $this->markTestSkipped(
-                'cphalcon before 5.24.0 lists the MariaDB sequences and the PostgreSQL partitions as tables.'
-            );
-        }
-    }
-
-    /**
-     * Skips a test of a key between two schemas on PostgreSQL with cphalcon
-     * before 5.24.0. Its describeReferences() gives the database as the
-     * referenced schema (cphalcon #17816), so with a list of schemas each key
-     * gives a skipped line (#86). The v6 package has the fix. The test runs
-     * again when the CI gets the release with the fix.
-     */
-    protected function skipReferencedSchemaOnOldCphalcon(): void
-    {
-        if (
-            Dialect::Pgsql === $this->getDialect()
-            && extension_loaded('phalcon')
-            && version_compare((string) phpversion('phalcon'), '5.24.0', '<')
-        ) {
-            $this->markTestSkipped('cphalcon before 5.24.0 gives the database as the referenced schema on PostgreSQL.');
-        }
     }
 
     /**

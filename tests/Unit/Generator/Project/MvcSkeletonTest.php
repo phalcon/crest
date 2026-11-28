@@ -123,20 +123,6 @@ final class MvcSkeletonTest extends TestCase
         );
     }
 
-    public function testPhqlIsOnlyForV6WithADatabase(): void
-    {
-        $skeleton = new MvcSkeleton();
-
-        $this->assertSame(
-            ",\n        \"phalcon/phql\": \"1.0.x-dev\"",
-            $skeleton->values($this->answers('phtml', DatabaseChoice::MYSQL, 'v6'))['phql']
-        );
-        // The extension (v5) has PHQL. A project without a database has no
-        // models yet.
-        $this->assertSame('', $skeleton->values($this->answers('phtml', DatabaseChoice::MYSQL))['phql']);
-        $this->assertSame('', $skeleton->values($this->answers('phtml', DatabaseChoice::NONE, 'v6'))['phql']);
-    }
-
     public function testTheEntryIsTheIndexController(): void
     {
         $this->assertSame('src/Controllers/IndexController.php', (new MvcSkeleton())->entry());
@@ -200,7 +186,6 @@ final class MvcSkeletonTest extends TestCase
                 'dbProvider'          => '',
                 'dbUse'               => '',
                 'implicitView'        => '',
-                'phql'                => '',
                 'providerNamespace'   => 'Acme\\Shop\\Providers',
                 'providerPath'        => 'src/Providers',
                 'seed'                => 'IndexController',
@@ -209,14 +194,13 @@ final class MvcSkeletonTest extends TestCase
                 'viewsPath'           => 'themes/default',
                 'viewsRow'            => '| `themes/default/` | The views. `GET /` shows the view `index/index` in the '
                     . "layout `index` |\n",
-                'volt'                => '',
                 'voltCache'           => 'var/cache/volt',
             ],
             (new MvcSkeleton())->values($this->answers('phtml'))
         );
     }
 
-    public function testVoltGivesItsViewsItsCacheAndThePackageForV6(): void
+    public function testVoltGivesItsViewsAndItsCache(): void
     {
         $skeleton = new MvcSkeleton();
 
@@ -241,14 +225,11 @@ final class MvcSkeletonTest extends TestCase
 
         $values = $skeleton->values($this->answers('volt', DatabaseChoice::NONE, 'v6'));
 
-        $this->assertSame(",\n        \"phalcon/volt\": \"^1.0\"", $values['volt']);
         $this->assertSame(
             "            new ViewProvider(\$this->projectRoot . '/themes/default', "
             . "\$this->projectRoot . '/var/cache/volt'),\n",
             $values['viewProvider']
         );
-        // The extension (v5) has the Volt parser.
-        $this->assertSame('', $skeleton->values($this->answers('volt'))['volt']);
     }
 
     private function answers(

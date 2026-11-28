@@ -16,7 +16,7 @@ parameters:
             path: %currentWorkingDirectory%/src/Console/Registry.php
             count: 1
         # The test gives a SQLite key with no referenced columns as Phalcon
-        # gave it before cphalcon 5.24.0: null in referencedColumns (#87).
+        # gave it before cphalcon 5.24.1: null in referencedColumns (#87).
         # Phalcon declares a list of strings.
         -
             identifier: argument.type

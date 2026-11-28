@@ -65,15 +65,14 @@ final class NewCommandTest extends TestCase
     }
 
     /**
-     * A copy from before #85 drops the templateEngine key or phalcon/volt of
-     * a Volt project.
+     * A copy from before #85 drops the templateEngine key of a Volt
+     * project.
      *
      * @return iterable<string, array{string, string, list<string>}>
      */
     public static function oldVoltStubs(): iterable
     {
         yield 'config templateEngine' => ['project-config', 'templateEngine', []];
-        yield 'composer volt' => ['project-composer', 'volt', ['--phalcon', 'v6']];
     }
 
     /**
@@ -681,7 +680,7 @@ final class NewCommandTest extends TestCase
         $this->runCommand(['my-app', '--phalcon=v6']);
 
         $this->assertStringContainsString(
-            '# pie install --no-interaction phalcon/cphalcon:^5.18',
+            '# pie install --no-interaction phalcon/cphalcon:^5.24.1',
             $this->read('resources/docker/Dockerfile')
         );
     }
@@ -705,7 +704,7 @@ final class NewCommandTest extends TestCase
         $this->assertSame(
             [
                 'type'        => 'project',
-                'require'     => ['php' => '>=8.4', 'ext-phalcon' => '^5.18'],
+                'require'     => ['php' => '>=8.4', 'ext-phalcon' => '^5.24.1'],
                 'require-dev' => ['phalcon/crest' => 'dev-master'],
                 'autoload'    => ['psr-4' => ['App\\' => 'src/']],
                 'config'      => ['sort-packages' => true],
@@ -719,7 +718,7 @@ final class NewCommandTest extends TestCase
         $this->runCommand(['my-app', '--phalcon', 'v6']);
 
         $this->assertSame(
-            ['php' => '>=8.4', 'phalcon/phalcon' => '^6.0@RC'],
+            ['php' => '>=8.4', 'phalcon/phalcon' => '^6.0'],
             $this->composer()['require']
         );
     }
@@ -1001,7 +1000,7 @@ final class NewCommandTest extends TestCase
         $dockerfile = $this->read('resources/docker/Dockerfile');
 
         $this->assertStringContainsString("# Phalcon v6.\n", $dockerfile);
-        $this->assertStringContainsString("\n# pie install --no-interaction phalcon/cphalcon:^5.18\n", $dockerfile);
+        $this->assertStringContainsString("\n# pie install --no-interaction phalcon/cphalcon:^5.24.1\n", $dockerfile);
         $this->assertStringNotContainsString("\npie install", $dockerfile);
     }
 
@@ -1012,7 +1011,7 @@ final class NewCommandTest extends TestCase
         $dockerfile = $this->read('resources/docker/Dockerfile');
 
         $this->assertStringContainsString("# Phalcon v5.\n", $dockerfile);
-        $this->assertStringContainsString("\npie install --no-interaction phalcon/cphalcon:^5.18\n", $dockerfile);
+        $this->assertStringContainsString("\npie install --no-interaction phalcon/cphalcon:^5.24.1\n", $dockerfile);
         $this->assertStringContainsString(
             'CMD ["php", "-S", "0.0.0.0:8080", "-t", "public", ".htrouter.php"]',
             $dockerfile
@@ -1391,7 +1390,7 @@ final class NewCommandTest extends TestCase
         $this->runCommand(['my-app', '--phalcon', 'V6']);
 
         $this->assertSame(
-            ['php' => '>=8.4', 'phalcon/phalcon' => '^6.0@RC'],
+            ['php' => '>=8.4', 'phalcon/phalcon' => '^6.0'],
             $this->composer()['require']
         );
     }
@@ -1407,7 +1406,7 @@ final class NewCommandTest extends TestCase
     {
         $this->runCommand(['my-app', '--php', '8.3']);
 
-        $this->assertSame(['php' => '>=8.3', 'ext-phalcon' => '^5.18'], $this->composer()['require']);
+        $this->assertSame(['php' => '>=8.3', 'ext-phalcon' => '^5.24.1'], $this->composer()['require']);
         $this->assertStringContainsString(
             "ARG PHP_VERSION=8.3\n",
             $this->read('resources/docker/Dockerfile')
@@ -1425,7 +1424,7 @@ final class NewCommandTest extends TestCase
             . 'Phalcon version (v5, v6) [v5]: Runtime (host, docker) [docker]: ',
             $this->readStderr()
         );
-        $this->assertSame(['php' => '>=8.3', 'phalcon/phalcon' => '^6.0@RC'], $this->composer()['require']);
+        $this->assertSame(['php' => '>=8.3', 'phalcon/phalcon' => '^6.0'], $this->composer()['require']);
         $this->assertStringContainsString("'namespace' => 'Shop',", $this->read('crest.php'));
         $this->assertStringContainsString("'runtime'   => ['type' => 'host'],", $this->read('crest.php'));
     }
@@ -1566,7 +1565,8 @@ final class NewCommandTest extends TestCase
         $this->assertStringContainsString("{{ content() }}\n", $layout);
         $this->assertStringContainsString('<h1>my-app</h1>', $this->read('themes/default/index/index.volt'));
         $this->assertSame("*\n!.gitignore\n", $this->read('var/cache/volt/.gitignore'));
-        $this->assertStringContainsString("\"phalcon/volt\": \"^1.0\"\n", $this->read('composer.json'));
+        // phalcon/phalcon brings phalcon/volt.
+        $this->assertSame(['php' => '>=8.4', 'phalcon/phalcon' => '^6.0'], $this->composer()['require']);
     }
 
     public function testWithoutANewKeyNothingRuns(): void

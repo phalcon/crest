@@ -28,7 +28,6 @@ final class ModelTablesPartitionTest extends AbstractDatabaseTestCase
 {
     public function testAPartitionIsNotATable(): void
     {
-        $this->skipListTablesOnOldCphalcon();
         $this->createTables(MeasuresPartitionsMigration::class);
 
         $this->assertSame(['measures'], ModelTables::of($this->adapter(), [], ModelNames::of([]))->names());

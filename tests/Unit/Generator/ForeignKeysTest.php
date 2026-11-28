@@ -236,7 +236,7 @@ final class ForeignKeysTest extends TestCase
 
     public function testReadWithAListOfOneIsTheStringRead(): void
     {
-        // Before cphalcon 5.24.0, PostgreSQL gives the database as the
+        // Before cphalcon 5.24.1, PostgreSQL gives the database as the
         // referenced schema. One schema does not use it.
         $key  = $this->schemaKey('bills', 'vendor_id', 'crest', 'vendors');
         $keys = ForeignKeys::read(

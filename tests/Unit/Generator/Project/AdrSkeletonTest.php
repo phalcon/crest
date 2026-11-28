@@ -106,11 +106,9 @@ final class AdrSkeletonTest extends TestCase
             [
                 'actionNamespace'   => 'Acme\\Shop\\Action',
                 'actionPath'        => 'src/Action',
-                'phql'              => '',
                 'providerNamespace' => 'Acme\\Shop\\Provider',
                 'registerProviders' => '',
                 'seed'              => 'Get',
-                'volt'              => '',
             ],
             (new AdrSkeleton())->values($this->answers())
         );

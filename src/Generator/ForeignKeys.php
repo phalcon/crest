@@ -74,7 +74,7 @@ final class ForeignKeys
      * lower_case_table_names 1 or 2 can give the referenced table in another
      * case. SQLite has no schemas, so there each key stays. crest does not use
      * getReferencedSchema() for one schema: on PostgreSQL before cphalcon
-     * 5.24.0, Phalcon gives the name of the database there (spec 2.2). A
+     * 5.24.1, Phalcon gives the name of the database there (spec 2.2). A
      * list of schemas uses it (readList()).
      *
      * @param string          $table The name that the user typed, or '' for --all
