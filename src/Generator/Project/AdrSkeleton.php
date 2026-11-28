@@ -81,13 +81,9 @@ final class AdrSkeleton implements Skeleton
         return [
             'actionNamespace'   => $this->actionNamespace($answers),
             'actionPath'        => $this->actionPath(),
-            // make:model is MVC only: an ADR project needs no PHQL.
-            'phql'              => '',
             'providerNamespace' => $this->providerNamespace($answers),
             'registerProviders' => $this->registerProviders($answers),
             'seed'              => self::SEED,
-            // An ADR project has no views, so no Volt (#85).
-            'volt'              => '',
         ];
     }
 
