@@ -24,7 +24,7 @@ use Phalcon\Db\Reference;
 /**
  * The relations of a SQLite key that does not name the referenced columns
  * (spec 4.3): MySQL rejects it, and PostgreSQL uses the primary key. From
- * cphalcon 5.24.0 and phalcon/phalcon 6.0.0, Phalcon gives the primary key
+ * cphalcon 5.24.1 and phalcon/phalcon 6.0.0, Phalcon gives the primary key
  * (#87). Before these versions, Phalcon gives null for the column, and crest
  * skips the relation: ListedReferencesSqlite gives that form on each version.
  *
@@ -103,7 +103,7 @@ final class ModelRelationsSqliteTest extends AbstractModelRelationsTestCase
 
     public function testAKeyWithNoReferencedColumnsIsSkipped(): void
     {
-        // Before cphalcon 5.24.0, Phalcon gives null for the column. SQLite
+        // Before cphalcon 5.24.1, Phalcon gives null for the column. SQLite
         // gives the last key first, so the key of customer_id comes first, and
         // the sort of the lines must change the order.
         $this->createTables(CustomersMigration::class, InvoicesTwoKeysNoColumnsMigration::class);
@@ -163,7 +163,7 @@ final class ModelRelationsSqliteTest extends AbstractModelRelationsTestCase
 
     /**
      * A key with one column. A null referenced column is a key with no
-     * referenced columns, as Phalcon gave it before cphalcon 5.24.0.
+     * referenced columns, as Phalcon gave it before cphalcon 5.24.1.
      */
     private function key(string $name, string $column, string $referencedTable, ?string $referenced): Reference
     {

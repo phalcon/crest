@@ -18,7 +18,7 @@ use Phalcon\Db\ReferenceInterface;
 
 /**
  * An SQLite adapter that gives the references of each table from a list.
- * Before cphalcon 5.24.0 and phalcon/phalcon 6.0.0, a key with no referenced
+ * Before cphalcon 5.24.1 and phalcon/phalcon 6.0.0, a key with no referenced
  * columns (`REFERENCES customers`) gave null for the column. A test gets that
  * form from this adapter on each version.
  */
