@@ -320,7 +320,9 @@ final class ModelRelations
 
         // SQLite accepts `REFERENCES customers` with no column. Before cphalcon
         // 5.24.0 and phalcon/phalcon 6.0.0, Phalcon gives null for the column
-        // (#87). crest does not find the primary key of the table itself.
+        // (#87). crest does not find the primary key of the table itself. A
+        // new project requires the releases with the fix, but an existing
+        // project can have an older Phalcon (#100).
         if (true === in_array(null, $referenced, true)) {
             return self::skip($relation, 'the key does not name the referenced columns');
         }
