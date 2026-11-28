@@ -38,7 +38,7 @@ use function strtolower;
  * did not write its model yet. The keys come from the schema of the run
  * (models.schema, #69), or from the default schema of the connection. A key
  * to a table of another schema gives a skipped line, and no hasMany() on the
- * other side (spec 3.6). Before cphalcon 5.24.0 and phalcon/phalcon 6.0.0,
+ * other side (spec 3.6). Before cphalcon 5.24.1 and phalcon/phalcon 6.0.0,
  * SQLite gives one reference for each column of a composite key, so there
  * each column gives one relation (#87). Identical keys give one relation.
  *
@@ -319,7 +319,7 @@ final class ModelRelations
         }
 
         // SQLite accepts `REFERENCES customers` with no column. Before cphalcon
-        // 5.24.0 and phalcon/phalcon 6.0.0, Phalcon gives null for the column
+        // 5.24.1 and phalcon/phalcon 6.0.0, Phalcon gives null for the column
         // (#87). crest does not find the primary key of the table itself. A
         // new project requires the releases with the fix, but an existing
         // project can have an older Phalcon (#100).
