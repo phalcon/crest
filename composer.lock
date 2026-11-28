@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b355edb5f54882f8695b6b7ed1bc58c7",
+    "content-hash": "cba0120d74055d8925d07d274e930136",
     "packages": [],
     "packages-dev": [
         {
@@ -1881,7 +1881,7 @@
         },
         {
             "name": "phalcon/phalcon",
-            "version": "v6.0.x-dev",
+            "version": "v6.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phalcon/phalcon.git",
@@ -1934,7 +1934,6 @@
                 "ext-yaml": "to use Config\\Adapter\\Yaml",
                 "phalcon/annotations": "to read docblock annotations with Annotations\\Adapter\\*, Mvc\\Router\\Annotations, Mvc\\Model\\MetaData\\Strategy\\Annotations"
             },
-            "default-branch": true,
             "type": "library",
             "autoload": {
                 "psr-4": {
@@ -1956,7 +1955,7 @@
             ],
             "support": {
                 "issues": "https://github.com/phalcon/phalcon/issues",
-                "source": "https://github.com/phalcon/phalcon/tree/v6.0.x"
+                "source": "https://github.com/phalcon/phalcon/tree/v6.0.0"
             },
             "funding": [
                 {
@@ -1969,20 +1968,20 @@
                 }
             ],
             "time": "2026-11-28T03:18:57+00:00",
-            "published-time": "2026-11-28T03:19:04+00:00"
+            "published-time": "2026-11-28T17:08:34+00:00"
         },
         {
             "name": "phalcon/phql",
-            "version": "1.0.x-dev",
+            "version": "v1.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phalcon/phql.git",
-                "reference": "88768ebdd1a6946c125164bc1ea4835ae79b57dd"
+                "reference": "64819b083f96538496e046a1dae43085c4064fde"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phalcon/phql/zipball/88768ebdd1a6946c125164bc1ea4835ae79b57dd",
-                "reference": "88768ebdd1a6946c125164bc1ea4835ae79b57dd",
+                "url": "https://api.github.com/repos/phalcon/phql/zipball/64819b083f96538496e046a1dae43085c4064fde",
+                "reference": "64819b083f96538496e046a1dae43085c4064fde",
                 "shasum": ""
             },
             "require": {
@@ -2001,7 +2000,6 @@
             "suggest": {
                 "phalcon/phalcon": "The Phalcon framework this module integrates with"
             },
-            "default-branch": true,
             "type": "library",
             "autoload": {
                 "psr-4": {
@@ -2043,8 +2041,8 @@
                     "type": "open_collective"
                 }
             ],
-            "time": "2026-11-26T15:25:40+00:00",
-            "published-time": "2026-11-26T15:25:45+00:00"
+            "time": "2026-11-20T01:07:51+00:00",
+            "published-time": "2026-11-20T01:08:50+00:00"
         },
         {
             "name": "phalcon/talon",
@@ -7352,11 +7350,8 @@
         }
     ],
     "aliases": [],
-    "minimum-stability": "dev",
-    "stability-flags": {
-        "phalcon/phalcon": 20,
-        "phalcon/phql": 20
-    },
+    "minimum-stability": "stable",
+    "stability-flags": {},
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
