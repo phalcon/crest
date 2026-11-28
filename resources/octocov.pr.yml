@@ -13,10 +13,7 @@
 coverage:
   paths:
     - ../tests/_output/coverage.xml
-  # For now, the gate checks only the floor: #100 removes covered lines, thus
-  # diff is below 0 against the report of master. After the merge, the push
-  # to master stores the new report. Then put back "&& diff >= 0".
-  acceptable: "current >= 95.0%"
+  acceptable: "current >= 95.0% && diff >= 0"
   badge:
     path: ../tests/_output/coverage.svg
 testExecutionTime:
