@@ -71,8 +71,6 @@ final class ModelRelationsSqliteTest extends AbstractModelRelationsTestCase
 
     public function testAKeyWithNoReferencedColumnsGivesThePrimaryKey(): void
     {
-        $this->skipKeyWithNoColumnsOnOldCphalcon();
-
         // SQLite accepts a key with no column: it points to the primary key
         // of the table (#87).
         $this->createTables(CustomersMigration::class, InvoicesTwoKeysNoColumnsMigration::class);

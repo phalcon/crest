@@ -35,7 +35,6 @@ final class ModelTablesSequenceTest extends AbstractDatabaseTestCase
             $this->markTestSkipped('MySQL has no sequences.');
         }
 
-        $this->skipListTablesOnOldCphalcon();
         $this->createTables(CustomersMigration::class, InvoiceNumbersSequenceMigration::class);
 
         $this->assertSame(['customers'], ModelTables::of($this->adapter(), [], ModelNames::of([]))->names());
