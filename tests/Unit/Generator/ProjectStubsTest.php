@@ -92,7 +92,6 @@ final class ProjectStubsTest extends TestCase
         'phalconPackage'      => 'ext-phalcon',
         'phalconVariant'      => 'v5',
         'phpVersion'          => '8.4',
-        'phql'                => '',
         'port'                => '8080',
         'portVariable'        => 'APP_PORT',
         'project'             => 'my-app',
@@ -110,7 +109,6 @@ final class ProjectStubsTest extends TestCase
         'viewUse'             => "use App\\Providers\\ViewProvider;\n",
         'viewsPath'           => 'themes/default',
         'viewsRow'            => "| `themes/default/` | The views |\n",
-        'volt'                => '',
         'voltCache'           => 'var/cache/volt',
     ];
 
@@ -293,47 +291,6 @@ final class ProjectStubsTest extends TestCase
                 'config'      => ['sort-packages' => true],
             ],
             json_decode($this->render('adr', 'project-composer'), true, 512, JSON_THROW_ON_ERROR)
-        );
-    }
-
-    public function testTheComposerStubTakesPhqlAfterPhalcon(): void
-    {
-        // The value of MvcSkeleton for an MVC v6 project with a database.
-        $rendered = (new Stub(Paths::stubs()))->render(
-            'adr',
-            'project-composer',
-            [...self::REPLACEMENTS, 'phql' => ",\n        \"phalcon/phql\": \"1.0.x-dev\""]
-        );
-
-        $json = json_decode($rendered, true, 512, JSON_THROW_ON_ERROR);
-
-        $this->assertIsArray($json);
-        $this->assertSame(
-            ['php' => '>=8.4', 'ext-phalcon' => '^5', 'phalcon/phql' => '1.0.x-dev'],
-            $json['require']
-        );
-    }
-
-    public function testTheComposerStubTakesVoltAfterPhql(): void
-    {
-        // The values of MvcSkeleton for an MVC v6 project with a database and
-        // Volt (#85).
-        $rendered = (new Stub(Paths::stubs()))->render(
-            'adr',
-            'project-composer',
-            [
-                ...self::REPLACEMENTS,
-                'phql' => ",\n        \"phalcon/phql\": \"1.0.x-dev\"",
-                'volt' => ",\n        \"phalcon/volt\": \"^1.0\"",
-            ]
-        );
-
-        $json = json_decode($rendered, true, 512, JSON_THROW_ON_ERROR);
-
-        $this->assertIsArray($json);
-        $this->assertSame(
-            ['php' => '>=8.4', 'ext-phalcon' => '^5', 'phalcon/phql' => '1.0.x-dev', 'phalcon/volt' => '^1.0'],
-            $json['require']
         );
     }
 

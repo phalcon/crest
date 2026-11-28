@@ -105,13 +105,6 @@ final class NewCommandDatabaseTest extends TestCase
             'adr',
             ['--database', 'sqlite'],
         ];
-        yield 'composer phql' => [
-            'shared',
-            'project-composer',
-            'phql',
-            'mvc',
-            ['--phalcon', 'v6', '--database', 'mysql'],
-        ];
         yield 'mvc front dbUse' => ['mvc', 'project-front', 'dbUse', 'mvc', ['--database', 'mysql']];
         yield 'mvc front dbProvider' => ['mvc', 'project-front', 'dbProvider', 'mvc', ['--database', 'sqlite']];
         yield 'adr front registerProviders' => [
@@ -336,7 +329,7 @@ final class NewCommandDatabaseTest extends TestCase
             0,
             $this->runCommand(['my-app', '--flavor', 'adr', '--phalcon', 'v6', '--database', 'mysql'])
         );
-        $this->assertSame(['php' => '>=8.4', 'phalcon/phalcon' => '^6.0@RC'], $this->composer()['require']);
+        $this->assertSame(['php' => '>=8.4', 'phalcon/phalcon' => '^6.0'], $this->composer()['require']);
     }
 
     public function testANameWithCapitalsAndADigitKeepsThemInTheDatabaseNames(): void
@@ -479,18 +472,16 @@ final class NewCommandDatabaseTest extends TestCase
     {
         // The extension has PHQL.
         $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'mvc', '--database', 'mysql']));
-        $this->assertSame(['php' => '>=8.4', 'ext-phalcon' => '^5.18'], $this->composer()['require']);
+        $this->assertSame(['php' => '>=8.4', 'ext-phalcon' => '^5.24'], $this->composer()['require']);
     }
 
-    public function testAnMvcV6ProjectWithADatabaseRequiresPhql(): void
+    public function testAnMvcV6ProjectWithADatabaseDoesNotRequirePhql(): void
     {
+        // phalcon/phalcon brings phalcon/phql.
         $status = $this->runCommand(['my-app', '--flavor', 'mvc', '--phalcon', 'v6', '--database', 'mysql']);
 
         $this->assertSame(0, $status);
-        $this->assertSame(
-            ['php' => '>=8.4', 'phalcon/phalcon' => '^6.0@RC', 'phalcon/phql' => '1.0.x-dev'],
-            $this->composer()['require']
-        );
+        $this->assertSame(['php' => '>=8.4', 'phalcon/phalcon' => '^6.0'], $this->composer()['require']);
     }
 
     /**
