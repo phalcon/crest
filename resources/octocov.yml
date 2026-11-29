@@ -26,13 +26,13 @@
 # The lines that stay uncovered guard against a dependency that is absent;
 # they cannot run where that dependency is present. The ext-phalcon branch of
 # AboutCommand::phalcon stays uncovered: the unit-tests job runs the v5
-# variant, but the coverage job runs v6 only. The gate is set below the
-# measured value, so ordinary work is not blocked by the floor. Raise it when
-# the figure settles.
+# variant, but the coverage job runs v6 only. The floor is 98.6%, below the
+# measured value (99.8%, 4191 of 4197 lines, #14), so ordinary work is not
+# blocked by the floor.
 coverage:
   paths:
     - ../tests/_output/coverage.xml
-  acceptable: "current >= 95.0%"
+  acceptable: "current >= 98.6%"
   badge:
     path: ../tests/_output/coverage.svg
 testExecutionTime:
