@@ -34,7 +34,12 @@ final class ListCommand extends Command
 {
     public function define(): Definition
     {
-        return Definition::for('list', 'List the available commands');
+        return Definition::for('list', 'List the available commands')
+            ->help(
+                'Lists the available commands. In a project, it shows only the commands for the flavor of the '
+                . 'project. A run of crest with no command runs list.'
+            )
+            ->example('list');
     }
 
     public function handle(Input $input, Output $output): int

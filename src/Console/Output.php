@@ -15,6 +15,8 @@ namespace Crest\Console;
 
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Parsing\Definition;
+use Crest\Console\Parsing\Option;
+use Crest\Console\Parsing\OptionMode;
 
 use function array_combine;
 use function array_map;
@@ -23,6 +25,7 @@ use function fgets;
 use function fwrite;
 use function getenv;
 use function implode;
+use function is_string;
 use function max;
 use function mb_strlen;
 use function preg_quote;
@@ -107,6 +110,63 @@ final class Output
         $this->stdin       = $stdin;
         $this->decorated   = $decorated ?? $this->detectDecoration($stdout);
         $this->interactive = $interactive ?? stream_isatty($stdin);
+    }
+
+    /**
+     * The description of an option, then its default. Only a default that is
+     * a string and not empty shows.
+     *
+     * @internal Only the tool itself uses it. A command does not.
+     */
+    public static function describe(Option $option): string
+    {
+        if (false === is_string($option->default) || '' === $option->default) {
+            return $option->description;
+        }
+
+        $default = 'Default: ' . $option->default;
+
+        return '' === $option->description ? $default : $option->description . '. ' . $default;
+    }
+
+    /**
+     * The long name of an option and the marker of its value, without the
+     * short name: `--force`, `--exclude=<value>`, `--output[=<value>]` or
+     * `--fields=<value,...>`.
+     *
+     * @internal Only the tool itself uses it. A command does not.
+     */
+    public static function flag(Option $option): string
+    {
+        return '--' . $option->name . match ($option->mode) {
+            OptionMode::None     => '',
+            OptionMode::Required => '=<value>',
+            OptionMode::Optional => '[=<value>]',
+            OptionMode::List     => '=<value,...>',
+        };
+    }
+
+    /**
+     * The usage line without its prefix: the tool, the command, the
+     * arguments, and `[options]` when the command has options.
+     *
+     * @internal Only the tool itself uses it. A command does not.
+     */
+    public static function synopsis(string $tool, Definition $definition): string
+    {
+        $line = $tool . ' ' . $definition->getName();
+
+        foreach ($definition->getArguments() as $argument) {
+            $line .= true === $argument->required
+                ? ' <' . $argument->name . '>'
+                : ' [' . $argument->name . ']';
+        }
+
+        if ([] !== $definition->getOptions()) {
+            $line .= ' [options]';
+        }
+
+        return $line;
     }
 
     /**
@@ -297,57 +357,66 @@ final class Output
      * Renders a command's usage block from its definition. Presentation lives
      * here rather than on Definition so the schema stays a pure data structure.
      *
+     * The blocks: the description, the usage line, the help text, the
+     * arguments, the options, the examples, then the aliases and the notes. A
+     * block with no content does not show.
+     *
      * @internal Only the tool itself uses it. A command does not.
+     *
+     * @param list<string> $aliases The other names of the command.
+     * @param list<string> $notes   Lines that the tool adds at the end.
      */
-    public function usage(string $tool, Definition $definition): void
+    public function usage(string $tool, Definition $definition, array $aliases = [], array $notes = []): void
     {
-        $line = 'Usage: ' . $tool . ' ' . $definition->getName();
-
-        foreach ($definition->getArguments() as $argument) {
-            $line .= true === $argument->required
-                ? ' <' . $argument->name . '>'
-                : ' [' . $argument->name . ']';
-        }
-
-        if ([] !== $definition->getOptions()) {
-            $line .= ' [options]';
-        }
-
         if ('' !== $definition->getDescription()) {
             $this->line($definition->getDescription());
             $this->line();
         }
 
-        $this->line($line);
+        $this->line('Usage: ' . self::synopsis($tool, $definition));
 
-        if ([] !== $definition->getArguments()) {
+        if ('' !== $definition->getHelp()) {
             $this->line();
-            $this->line('Arguments:');
-
-            $rows = [];
-            foreach ($definition->getArguments() as $argument) {
-                $rows[] = ['  ' . $argument->name, $argument->description];
-            }
-
-            $this->table(['', ''], $rows, false);
+            $this->line($definition->getHelp());
         }
 
-        if ([] !== $definition->getOptions()) {
-            $this->line();
-            $this->line('Options:');
+        $rows = [];
+        foreach ($definition->getArguments() as $argument) {
+            $rows[] = ['  ' . $argument->name, $argument->description];
+        }
 
-            $rows = [];
-            foreach ($definition->getOptions() as $option) {
-                $flag = '  --' . $option->name;
+        $this->block('Arguments:', $rows);
 
-                if (null !== $option->short) {
-                    $flag .= ', -' . $option->short;
-                }
+        $rows = [];
+        foreach ($definition->getOptions() as $option) {
+            $flag = '  ' . self::flag($option);
 
-                $rows[] = [$flag, $option->description];
+            if (null !== $option->short) {
+                $flag .= ', -' . $option->short;
             }
 
-            $this->table(['', ''], $rows, false);
+            $rows[] = [$flag, self::describe($option)];
+        }
+
+        $this->block('Options:', $rows);
+
+        $rows = [];
+        foreach ($definition->getExamples() as $example) {
+            $rows[] = [
+                '  ' . $tool . ' ' . $example->line,
+                '' === $example->comment ? '' : '# ' . $example->comment,
+            ];
+        }
+
+        $this->block('Examples:', $rows);
+
+        if ([] !== $aliases) {
+            $notes = ['Aliases: ' . implode(', ', $aliases), ...$notes];
+        }
+
+        if ([] !== $notes) {
+            $this->line();
+            $this->line(implode(PHP_EOL, $notes));
         }
     }
 
@@ -389,6 +458,22 @@ final class Output
         $line = trim($line);
 
         return '' === $line ? $default : $line;
+    }
+
+    /**
+     * One titled block of usage(), after an empty line. No rows: no block.
+     *
+     * @param list<list<string>> $rows
+     */
+    private function block(string $title, array $rows): void
+    {
+        if ([] === $rows) {
+            return;
+        }
+
+        $this->line();
+        $this->line($title);
+        $this->table(['', ''], $rows, false);
     }
 
     private function decorate(string $text, string $color): string

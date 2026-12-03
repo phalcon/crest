@@ -95,7 +95,13 @@ final class RepositoryCommand extends ProjectCommand
         return Definition::for('make:repository', 'Create an ADR repository for a database table')
             ->argument('table', true, 'Table name, e.g. users')
             // No declared default: resolveOptions() supplies false for a flag.
-            ->option('force', 'Overwrite an existing repository');
+            ->option('force', 'Overwrite an existing repository')
+            ->help(
+                'Reads a table through the db service of the project, and writes an ADR repository and the base '
+                . 'class that it extends. The base has find(), add(), update() and delete() for the primary key. The '
+                . 'table must have a primary key with one column.'
+            )
+            ->example('make:repository users');
     }
 
     public function handle(Input $input, Output $output): int

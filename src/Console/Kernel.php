@@ -45,6 +45,11 @@ final class Kernel
      */
     public const VERSION = ['--version', '-V'];
 
+    /**
+     * The description of the version flags in a reference of the options.
+     */
+    public const VERSION_DESCRIPTION = 'Show the version';
+
     private string $name;
 
     private Output $output;
@@ -217,7 +222,14 @@ final class Kernel
         $flags      = $this->beforeLiteral($tokens);
 
         if (true === in_array('--help', $flags, true) || true === in_array('-h', $flags, true)) {
-            $this->output->usage($this->name, $definition);
+            // The name of the definition, not $name: through an alias, the
+            // help shows the aliases of the command.
+            $this->output->usage(
+                $this->name,
+                $definition,
+                $this->registry->aliasesOf($definition->getName()),
+                $command->notes()
+            );
 
             return 0;
         }

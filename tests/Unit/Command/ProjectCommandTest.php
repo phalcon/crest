@@ -19,9 +19,13 @@ use Crest\Command\Event\ListCommand as EventListCommand;
 use Crest\Command\Make\ActionCommand;
 use Crest\Command\Make\MiddlewareCommand;
 use Crest\Command\Make\ResponderCommand;
+use Crest\Command\ProjectCommand;
 use Crest\Command\Route\ListCommand as RouteListCommand;
 use Crest\Command\Stub\PublishCommand;
 use Crest\Console\Command\Command;
+use Crest\Console\Input;
+use Crest\Console\Output;
+use Crest\Console\Parsing\Definition;
 use Crest\Generator\Stub;
 use Crest\Project\Flavor;
 use Crest\Tests\Support\Command\FlavoredCommand;
@@ -69,6 +73,31 @@ final class ProjectCommandTest extends TestCase
         yield 'make:middleware' => ['make:middleware', MiddlewareCommand::class, ['Auth']];
         yield 'make:responder' => ['make:responder', ResponderCommand::class, ['Album']];
         yield 'route:list' => ['route:list', RouteListCommand::class, []];
+    }
+
+    public function testACommandOnlyForAFlavorWithoutAProjectHasNoNote(): void
+    {
+        // `new` cannot create a CLI project, so the help names no flavor, and
+        // it has no empty "Flavors: " line.
+        $command = new class () extends ProjectCommand {
+            public function define(): Definition
+            {
+                return Definition::for('cli-only');
+            }
+
+            public function handle(Input $input, Output $output): int
+            {
+                return 0;
+            }
+
+            protected function flavors(): array
+            {
+                return [Flavor::CLI];
+            }
+        };
+
+        $this->assertSame([], $command->shownFlavors());
+        $this->assertSame([], $command->notes());
     }
 
     public function testACommandRunsInEachFlavorThatItDeclares(): void
@@ -127,6 +156,28 @@ final class ProjectCommandTest extends TestCase
         $this->assertSame('', $this->readStderr());
     }
 
+    public function testShownFlavorsLeaveOutAFlavorThatNewCannotCreate(): void
+    {
+        // stub:publish supports each case, CLI too.
+        $this->assertSame([Flavor::ADR, Flavor::MVC], (new PublishCommand())->shownFlavors());
+    }
+
+    public function testShownFlavorsOfACommandForTwoFlavors(): void
+    {
+        $command = new FlavoredCommand();
+
+        $this->assertSame([Flavor::ADR, Flavor::MVC], $command->shownFlavors());
+        $this->assertSame(['Flavors: adr, mvc'], $command->notes());
+    }
+
+    public function testShownFlavorsOfAnAdrOnlyCommand(): void
+    {
+        $command = new ResponderCommand();
+
+        $this->assertSame([Flavor::ADR], $command->shownFlavors());
+        $this->assertSame(['Flavors: adr'], $command->notes());
+    }
+
     public function testStubPublishRunsInAnMvcProject(): void
     {
         // MVC has stubs of its own, and the shared folder gives it
@@ -170,6 +221,13 @@ final class ProjectCommandTest extends TestCase
         $this->assertSame(0, $status);
         $this->assertStringContainsString('Usage: crest make:responder', $this->readStdout());
         $this->assertSame('', $this->readStderr());
+    }
+
+    public function testTheHelpOfAProjectCommandShowsItsFlavors(): void
+    {
+        $this->runProjectCommand('make:responder', ResponderCommand::class, ['--help']);
+
+        $this->assertStringEndsWith('Flavors: adr' . PHP_EOL, $this->readStdout());
     }
 
     /**

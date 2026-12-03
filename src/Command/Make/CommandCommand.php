@@ -56,6 +56,12 @@ final class CommandCommand extends NamedArtifactCommand
         return Flavor::cases();
     }
 
+    protected function help(): string
+    {
+        return 'Creates a command class for crest, and prints the extra block of composer.json that registers it. A '
+            . 'command from a package works in both flavors.';
+    }
+
     protected function key(): string
     {
         return 'command';

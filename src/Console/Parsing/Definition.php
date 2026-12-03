@@ -41,6 +41,11 @@ final class Definition
     /** @var list<Argument> */
     private array $arguments = [];
 
+    /** @var list<Example> */
+    private array $examples = [];
+
+    private string $help = '';
+
     /** @var list<Option> */
     private array $options = [];
 
@@ -102,6 +107,16 @@ final class Definition
     }
 
     /**
+     * Adds an example to the help. Write the line without the tool name.
+     */
+    public function example(string $line, string $comment = ''): static
+    {
+        $this->examples[] = new Example($line, $comment);
+
+        return $this;
+    }
+
+    /**
      * Reads the options of this schema from tokens that also hold other
      * things: a command name, its arguments and its own options. The rules
      * are the rules of bind(), and nothing throws. A token that this schema
@@ -153,6 +168,19 @@ final class Definition
         return $this->description;
     }
 
+    /**
+     * @return list<Example>
+     */
+    public function getExamples(): array
+    {
+        return $this->examples;
+    }
+
+    public function getHelp(): string
+    {
+        return $this->help;
+    }
+
     public function getName(): string
     {
         return $this->name;
@@ -164,6 +192,17 @@ final class Definition
     public function getOptions(): array
     {
         return $this->options;
+    }
+
+    /**
+     * Sets the help text. It shows after the usage line. Separate the
+     * paragraphs with an empty line.
+     */
+    public function help(string $text): static
+    {
+        $this->help = $text;
+
+        return $this;
     }
 
     /**

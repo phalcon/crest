@@ -32,4 +32,15 @@ abstract class Command
     abstract public function define(): Definition;
 
     abstract public function handle(Input $input, Output $output): int;
+
+    /**
+     * Lines that the tool adds at the end of the help of this command. A
+     * command without notes gives none.
+     *
+     * @return list<string>
+     */
+    public function notes(): array
+    {
+        return [];
+    }
 }

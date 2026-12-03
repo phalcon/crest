@@ -15,6 +15,7 @@ namespace Crest\Tests\Unit;
 
 use Crest\Command\ServeCommand;
 use Crest\Commands;
+use Crest\Console\Command\Command;
 use Crest\Console\Exceptions\Exception;
 use PHPUnit\Framework\TestCase;
 
@@ -23,6 +24,16 @@ use function sprintf;
 
 final class CommandsTest extends TestCase
 {
+    /**
+     * @return iterable<string, array{class-string<Command>}>
+     */
+    public static function registeredCommands(): iterable
+    {
+        foreach (Commands::registry()->all() as $name => $class) {
+            yield $name => [$class];
+        }
+    }
+
     public function testAliasesAreNotListedAsCommands(): void
     {
         $this->assertSame(
@@ -54,6 +65,19 @@ final class CommandsTest extends TestCase
             ],
             array_keys(Commands::registry()->all())
         );
+    }
+
+    /**
+     * @dataProvider registeredCommands
+     *
+     * @param class-string<Command> $class
+     */
+    public function testEachCommandHasAHelpTextAndAnExample(string $class): void
+    {
+        $definition = (new $class())->define();
+
+        $this->assertNotSame('', $definition->getHelp(), sprintf('%s has no help text', $definition->getName()));
+        $this->assertNotSame([], $definition->getExamples(), sprintf('%s has no example', $definition->getName()));
     }
 
     public function testEveryRegisteredCommandNamesItselfConsistently(): void

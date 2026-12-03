@@ -54,7 +54,9 @@ final class ControllerCommand extends NamedArtifactCommand
 {
     public function define(): Definition
     {
-        return parent::define()->option('module=s', 'Write the controller into a module, e.g. admin');
+        return parent::define()
+            ->option('module=s', 'Write the controller into a module, e.g. admin')
+            ->example('make:controller Users --module=admin', 'in the admin module');
     }
 
     public function handle(Input $input, Output $output): int
@@ -138,6 +140,14 @@ final class ControllerCommand extends NamedArtifactCommand
     protected function flavors(): array
     {
         return [Flavor::MVC];
+    }
+
+    protected function help(): string
+    {
+        return 'Creates an MVC controller with an empty indexAction(), and the base class CrestControllerBase that it '
+            . 'extends. The name must give a class that the dispatcher can find from a URL: Users gives '
+            . 'UsersController. Then crest prints the default namespace of the dispatcher, and the URL and the view of '
+            . 'indexAction().';
     }
 
     protected function key(): string

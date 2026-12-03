@@ -419,7 +419,17 @@ final class ModelCommand extends ProjectCommand
             ->option('force', 'Overwrite an existing model')
             ->option('module=s', 'Write the models into a module, e.g. admin')
             ->option('property=s', 'For one table: property names, as column=name, separated by commas')
-            ->option('views', 'With --all: also create a model for each view');
+            ->option('views', 'With --all: also create a model for each view')
+            ->help(
+                'Reads a table from the database of the project, and writes an MVC model and the base class that it '
+                . 'extends. Relations come only from FOREIGN KEY constraints.'
+                . "\n\n"
+                . 'This command boots the project: it reads the db service through the front controller that the '
+                . 'bootstrap key of crest.php names.'
+            )
+            ->example('make:model users')
+            ->example('make:model --all --exclude=migrations', 'all the tables but migrations')
+            ->example('make:model users --property=first_name=firstName');
     }
 
     public function handle(Input $input, Output $output): int

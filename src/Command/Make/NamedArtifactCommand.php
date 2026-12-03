@@ -27,7 +27,8 @@ use function ucfirst;
 /**
  * Base for a make:* command that writes one class from a user-given name.
  *
- * A subclass gives key(), suffix(), description(), example() and flavors().
+ * A subclass gives key(), suffix(), description(), example(), help() and
+ * flavors(). The first example of the help comes from example().
  * This class declares the `name` argument and the `--force` option, because it
  * reads both. A subclass whose stub needs more values overrides replacements().
  *
@@ -48,7 +49,9 @@ abstract class NamedArtifactCommand extends ProjectCommand
             // No declared default: resolveOptions() supplies false for a flag
             // without consulting one, so passing it would state something that
             // is never read.
-            ->option('force', sprintf('Overwrite an existing %s', $key));
+            ->option('force', sprintf('Overwrite an existing %s', $key))
+            ->help($this->help())
+            ->example('make:' . $key . ' ' . $this->example());
     }
 
     public function handle(Input $input, Output $output): int
@@ -100,6 +103,11 @@ abstract class NamedArtifactCommand extends ProjectCommand
             $output->write($stub->render($flavor, $guidance, $values));
         }
     }
+
+    /**
+     * The help text of the command: plain text, in short sentences.
+     */
+    abstract protected function help(): string;
 
     /**
      * The configuration key. It selects the configured path, the namespace and

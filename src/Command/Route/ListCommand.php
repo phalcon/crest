@@ -63,7 +63,12 @@ final class ListCommand extends ProjectCommand
 
     public function define(): Definition
     {
-        return Definition::for('route:list', 'List the routes the application answers');
+        return Definition::for('route:list', 'List the routes the application answers')
+            ->help(
+                'Lists each route that the application answers. An ADR application has no routes file: the command '
+                . 'reads the action classes and asks the router of the framework what each one answers.'
+            )
+            ->example('route:list');
     }
 
     public function handle(Input $input, Output $output): int

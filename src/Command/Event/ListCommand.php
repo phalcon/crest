@@ -40,7 +40,12 @@ final class ListCommand extends ProjectCommand
 {
     public function define(): Definition
     {
-        return Definition::for('event:list', 'List the listeners attached to the events manager');
+        return Definition::for('event:list', 'List the listeners attached to the events manager')
+            ->help(
+                'Lists the listeners that the application attaches to its events manager. This command boots the '
+                . 'project: it starts the front controller that the bootstrap key of crest.php names.'
+            )
+            ->example('event:list');
     }
 
     public function handle(Input $input, Output $output): int

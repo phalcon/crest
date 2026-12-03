@@ -204,22 +204,41 @@ final class NewCommand extends Command
 
     public function define(): Definition
     {
+        $phalcon = [];
+        foreach (self::PHALCON as $version => [$package, $constraint]) {
+            $phalcon[] = sprintf('%s (%s %s)', $version, $package, $constraint);
+        }
+
         return Definition::for('new', 'Create an ADR or MVC project')
             ->argument('name', true, 'Project directory, e.g. my-app')
-            ->option('flavor=s', 'Flavor: mvc or adr', 'mvc')
+            ->option('flavor=s', 'Flavor: ' . implode(' or ', Skeletons::flavors()), 'mvc')
             ->option(
                 'template-engine=s',
-                'The view engine of an MVC project: phtml, volt, or none for no views. Default: phtml'
+                'The view engine of an MVC project: phtml, volt, or none for no views. An ADR project has no '
+                . 'views, so new stops when you give it. Default: phtml'
             )
             ->option('namespace=s', 'Root namespace for the generated code', 'App')
-            ->option('php=s', 'PHP version the project targets, major.minor', '8.4')
-            ->option('phalcon=s', 'Phalcon: v5 (extension) or v6 (package)', 'v5')
-            ->option('runtime=s', 'Where the project commands run: host or docker. Default: docker')
+            ->option('php=s', 'PHP version for composer.json and the Dockerfile, major.minor, 8.2 or later', '8.4')
+            ->option('phalcon=s', 'Phalcon: ' . implode(' or ', $phalcon), 'v5')
+            ->option(
+                'runtime=s',
+                'Where the project commands run (the runtime key of crest.php): host or docker. Default: docker'
+            )
             ->option('service=s', 'The docker compose service, for docker. Default: app')
             ->option('database=s', 'The database: none, mariadb, mysql, pgsql or sqlite', 'none')
             ->option('camel-case', 'MVC: property names in camelCase (models.camelCase of crest.php)')
             ->option('get-set', 'MVC: protected properties with a getter and a setter (models.getSet of crest.php)')
-            ->option('force', 'Write into a directory that is not empty, and overwrite files with the same names');
+            ->option('force', 'Write into a directory that is not empty, and overwrite files with the same names')
+            ->help(
+                'Creates an MVC or an ADR project in the folder <name> of the working directory, or in --directory. '
+                . 'In a terminal, it asks for each value that no option gives; --no-interaction takes the defaults.'
+                . "\n\n"
+                . 'By default, new runs nothing: no composer, no docker, no network. It writes the files and prints '
+                . 'the next steps.'
+            )
+            ->example('new my-app', 'an MVC project')
+            ->example('new my-app --flavor=adr')
+            ->example('new my-app --phalcon=v6 --runtime=host', 'Phalcon v6, with the PHP of the host');
     }
 
     public function handle(Input $input, Output $output): int

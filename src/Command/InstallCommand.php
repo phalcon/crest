@@ -30,7 +30,12 @@ final class InstallCommand extends ComposeCommand
 {
     public function define(): Definition
     {
-        return Definition::for('install', 'Install composer dependencies in the project container');
+        return Definition::for('install', 'Install composer dependencies in the project container')
+            ->help(
+                'Installs the composer dependencies of the project in its container. Run it after up, with a crest '
+                . 'outside the vendor folder of the project, for example the global crest or the launcher ./crest.'
+            )
+            ->example('install');
     }
 
     public function handle(Input $input, Output $output): int

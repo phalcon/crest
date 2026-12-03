@@ -65,13 +65,22 @@ final class ActionCommand extends ProjectCommand
         return Definition::for('make:action', 'Create an ADR action for a route')
             ->argument('method', true, 'HTTP method, e.g. GET')
             ->argument('path', true, 'Route path, e.g. /company/{id}')
-            ->option('responder=s', 'Responder style: json or view', 'json')
-            ->option('stub=s', 'Render a named stub instead of the responder default')
+            ->option('responder=s', 'The packaged responder stub to render: json or view', 'json')
+            ->option('stub=s', 'Render a named stub instead; not together with --responder')
             ->option('template=s', 'Template the view responder renders; defaults to <path>/index')
             // No declared default: resolveOptions() supplies false for a flag
             // without consulting one, so passing it would state something that
             // is never read.
-            ->option('force', 'Overwrite an existing action');
+            ->option('force', 'Overwrite an existing action')
+            ->help(
+                'Creates an ADR action for an HTTP method and a route path. The router of the framework gives the '
+                . 'class name and the folder: each part of the path is a namespace part, and placeholders are not part '
+                . 'of the name. Placeholders, for example {id}, must come last.'
+                . "\n\n"
+                . 'A view action names a template, but crest does not create the template.'
+            )
+            ->example('make:action GET /company/all')
+            ->example('make:action GET /company/{id} --responder=view', 'a view responder');
     }
 
     public function handle(Input $input, Output $output): int

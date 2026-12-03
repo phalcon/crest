@@ -16,6 +16,8 @@ namespace Crest\Tests\Unit\Console;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Console\Parsing\Option;
+use Crest\Console\Parsing\OptionMode;
 use Crest\Tests\Support\CapturesOutput;
 use PHPUnit\Framework\TestCase;
 
@@ -59,6 +61,17 @@ final class OutputTest extends TestCase
     {
         yield 'empty' => [''];
         yield 'the root folder' => ['/'];
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function valueMarkers(): iterable
+    {
+        yield 'no value' => ['force', '--force'];
+        yield 'a value' => ['exclude=s', '--exclude=<value>'];
+        yield 'an optional value' => ['output=s?', '--output[=<value>]'];
+        yield 'a list' => ['fields=l', '--fields=<value,...>'];
     }
 
     public function testAliasChangesEachWrite(): void
@@ -291,6 +304,18 @@ final class OutputTest extends TestCase
         $this->assertSame('host', $this->interactive()->choice('Runtime', ['host', 'docker'], 'host'));
     }
 
+    public function testDescribeJoinsTheDefault(): void
+    {
+        $this->assertSame(
+            'PHP version. Default: 8.4',
+            Output::describe(new Option('php', null, OptionMode::Required, '8.4', 'PHP version'))
+        );
+        $this->assertSame(
+            'Default: 8.4',
+            Output::describe(new Option('php', null, OptionMode::Required, '8.4', ''))
+        );
+    }
+
     public function testDisableInteractionStopsTheQuestions(): void
     {
         $this->answers("Shop\n");
@@ -340,6 +365,14 @@ final class OutputTest extends TestCase
         $output->error('it broke');
 
         $this->assertSame("\033[31mit broke\033[0m" . PHP_EOL, $this->readStderr());
+    }
+
+    public function testFlagHasNoShortName(): void
+    {
+        $this->assertSame(
+            '--exclude=<value>',
+            Output::flag(new Option('exclude', 'x', OptionMode::Required, null, 'Tables'))
+        );
     }
 
     public function testInteractionFollowsTheTerminalByDefault(): void
@@ -419,6 +452,15 @@ final class OutputTest extends TestCase
         $this->assertSame("\033[32mdone\033[0m" . PHP_EOL, $this->readStdout());
     }
 
+    public function testSynopsisIsTheUsageLineWithoutThePrefix(): void
+    {
+        $definition = Definition::for('make:action')
+            ->argument('method', true)
+            ->option('force');
+
+        $this->assertSame('crest make:action <method> [options]', Output::synopsis('crest', $definition));
+    }
+
     public function testTableGivesAnEntirelyEmptyColumnNoWidth(): void
     {
         $output = new Output($this->stdout, $this->stderr, false);
@@ -493,6 +535,18 @@ final class OutputTest extends TestCase
         $this->assertSame('done' . PHP_EOL, $this->readStdout());
     }
 
+    public function testUsageAddsTheDefaultOfAnOption(): void
+    {
+        $definition = Definition::for('new')->option('php=s', 'PHP version', '8.4');
+
+        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
+
+        $this->assertStringContainsString(
+            '  --php=<value>  PHP version. Default: 8.4' . PHP_EOL,
+            $this->readStdout()
+        );
+    }
+
     public function testUsageBracketsRequiredAndOptionalArgumentsDifferently(): void
     {
         $definition = Definition::for('make:action')
@@ -549,6 +603,103 @@ final class OutputTest extends TestCase
         $this->assertSame($expected, $this->readStdout());
     }
 
+    public function testUsageShowsNoDefaultForAFlagOrAnEmptyString(): void
+    {
+        $definition = Definition::for('make:module')
+            ->option('force', 'Overwrite')
+            ->option('name=s', 'Name', '');
+
+        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
+
+        $this->assertStringNotContainsString('Default:', $this->readStdout());
+    }
+
+    public function testUsageShowsTheAliasesAndTheNotesLast(): void
+    {
+        $definition = Definition::for('about');
+
+        (new Output($this->stdout, $this->stderr, false))
+            ->usage('crest', $definition, ['info', 'i'], ['Flavors: adr, mvc']);
+
+        $expected = 'Usage: crest about' . PHP_EOL
+            . PHP_EOL
+            . 'Aliases: info, i' . PHP_EOL
+            . 'Flavors: adr, mvc' . PHP_EOL;
+
+        $this->assertSame($expected, $this->readStdout());
+    }
+
+    public function testUsageShowsTheExamplesWithTheToolName(): void
+    {
+        $definition = Definition::for('make:model')
+            ->example('make:model users')
+            ->example('make:model --all', 'all the tables')
+            ->example('make:model users --force', 'overwrite');
+
+        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
+
+        $expected = 'Usage: crest make:model' . PHP_EOL
+            . PHP_EOL
+            . 'Examples:' . PHP_EOL
+            . '  crest make:model users' . PHP_EOL
+            . '  crest make:model --all          # all the tables' . PHP_EOL
+            . '  crest make:model users --force  # overwrite' . PHP_EOL;
+
+        $this->assertSame($expected, $this->readStdout());
+    }
+
+    public function testUsageShowsTheHelpTextAfterTheUsageLine(): void
+    {
+        $definition = Definition::for('make:model', 'Create a model')
+            ->argument('table', false, 'Table name')
+            ->help("One.\n\nTwo.");
+
+        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
+
+        $expected = 'Create a model' . PHP_EOL
+            . PHP_EOL
+            . 'Usage: crest make:model [table]' . PHP_EOL
+            . PHP_EOL
+            . 'One.' . PHP_EOL
+            . PHP_EOL
+            . 'Two.' . PHP_EOL
+            . PHP_EOL
+            . 'Arguments:' . PHP_EOL
+            . '  table  Table name' . PHP_EOL;
+
+        $this->assertSame($expected, $this->readStdout());
+    }
+
+    public function testUsageShowsTheNotesWithoutAliases(): void
+    {
+        $definition = Definition::for('about');
+
+        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition, [], ['Note']);
+
+        $this->assertSame('Usage: crest about' . PHP_EOL . PHP_EOL . 'Note' . PHP_EOL, $this->readStdout());
+    }
+
+    public function testUsageShowsTheShortNameAfterTheMarker(): void
+    {
+        $definition = Definition::for('make:model')->option('exclude|x=s', 'Tables');
+
+        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
+
+        $this->assertStringContainsString('  --exclude=<value>, -x  Tables' . PHP_EOL, $this->readStdout());
+    }
+
+    /**
+     * @dataProvider valueMarkers
+     */
+    public function testUsageShowsTheValueMarkerOfEachMode(string $spec, string $marker): void
+    {
+        $definition = Definition::for('make:model')->option($spec, 'Text');
+
+        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
+
+        $this->assertStringContainsString('  ' . $marker . '  Text' . PHP_EOL, $this->readStdout());
+    }
+
     public function testUsageSkipsTheArgumentsSectionWhenThereAreNone(): void
     {
         $definition = Definition::for('about')->option('trace', 'Trace');
@@ -560,6 +711,29 @@ final class OutputTest extends TestCase
         $this->assertStringNotContainsString('Arguments:', $output);
         $this->assertStringContainsString('Options:', $output);
         $this->assertStringContainsString('  --trace  Trace', $output);
+    }
+
+    public function testUsageWithoutTheNewPartsIsAsBefore(): void
+    {
+        // A command of a package that does not use the help text, the
+        // examples, the aliases or the notes: no new block, no new empty line.
+        $definition = Definition::for('make:action', 'Create an action')
+            ->argument('method', true, 'HTTP method')
+            ->option('force|f', 'Overwrite');
+
+        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition, [], []);
+
+        $expected = 'Create an action' . PHP_EOL
+            . PHP_EOL
+            . 'Usage: crest make:action <method> [options]' . PHP_EOL
+            . PHP_EOL
+            . 'Arguments:' . PHP_EOL
+            . '  method  HTTP method' . PHP_EOL
+            . PHP_EOL
+            . 'Options:' . PHP_EOL
+            . '  --force, -f  Overwrite' . PHP_EOL;
+
+        $this->assertSame($expected, $this->readStdout());
     }
 
     public function testWriteEmitsNoTrailingNewline(): void

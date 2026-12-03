@@ -64,7 +64,19 @@ final class PluginApiTest extends TestCase
     public function testTheMethodsOfDefinition(): void
     {
         $this->assertSame(
-            ['argument', 'for', 'getArguments', 'getDescription', 'getName', 'getOptions', 'option'],
+            [
+                'argument',
+                'example',
+                'for',
+                'getArguments',
+                'getDescription',
+                'getExamples',
+                'getHelp',
+                'getName',
+                'getOptions',
+                'help',
+                'option',
+            ],
             $this->published(Definition::class)
         );
     }

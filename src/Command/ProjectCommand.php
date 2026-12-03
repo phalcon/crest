@@ -21,12 +21,15 @@ use Crest\Generator\ArtifactWriter;
 use Crest\Generator\ClassName;
 use Crest\Generator\Outcome;
 use Crest\Generator\Placement;
+use Crest\Generator\Project\Skeletons;
 use Crest\Generator\Stub;
 use Crest\Paths;
 use Crest\Project\Config;
 use Crest\Project\Flavor;
 
+use function array_filter;
 use function array_map;
+use function array_values;
 use function implode;
 use function in_array;
 use function sprintf;
@@ -51,6 +54,43 @@ use function sprintf;
  */
 abstract class ProjectCommand extends Command
 {
+    /**
+     * The flavors of shownFlavors() for the end of the help. No line when
+     * there is no flavor to show.
+     *
+     * @return list<string>
+     */
+    public function notes(): array
+    {
+        $flavors = $this->shownFlavors();
+
+        if ([] === $flavors) {
+            return [];
+        }
+
+        return [
+            'Flavors: ' . implode(', ', array_map(static fn (Flavor $flavor): string => $flavor->value, $flavors)),
+        ];
+    }
+
+    /**
+     * The flavors of this command that `new` can create, in the order of
+     * Flavor::cases(). The help and the reference of the commands use this
+     * rule. A flavor without a skeleton (CLI) does not show.
+     *
+     * @return list<Flavor>
+     */
+    final public function shownFlavors(): array
+    {
+        return array_values(
+            array_filter(
+                Flavor::cases(),
+                fn (Flavor $flavor): bool => true === $this->supports($flavor)
+                    && true === in_array($flavor->value, Skeletons::flavors(), true)
+            )
+        );
+    }
+
     /**
      * Whether this command runs in a project of the flavor. The check in
      * config() and the listing both use this rule, and nothing else reads

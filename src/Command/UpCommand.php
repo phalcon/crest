@@ -25,7 +25,13 @@ final class UpCommand extends ComposeCommand
     public function define(): Definition
     {
         return Definition::for('up', 'Start the project containers')
-            ->option('build', 'Rebuild the images first');
+            ->option('build', 'Rebuild the images first')
+            ->help(
+                'Starts the containers of the project with docker compose. Run it with a crest outside the vendor '
+                . 'folder of the project, for example the global crest or the launcher ./crest. Then run install.'
+            )
+            ->example('up')
+            ->example('up --build', 'rebuild the images first');
     }
 
     public function handle(Input $input, Output $output): int

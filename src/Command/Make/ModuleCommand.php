@@ -91,6 +91,13 @@ final class ModuleCommand extends NamedArtifactCommand
         return [Flavor::MVC];
     }
 
+    protected function help(): string
+    {
+        return 'Creates an MVC module: Module.php, and the folders for its controllers, models and views. Then crest '
+            . 'prints the lines to add to the front controller and the router. The key of the module is its folder in '
+            . 'lowercase; use it in --module.';
+    }
+
     protected function key(): string
     {
         return 'module';

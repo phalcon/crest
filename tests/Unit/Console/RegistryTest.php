@@ -58,6 +58,23 @@ final class RegistryTest extends TestCase
         $this->assertSame(['fake' => FakeCommand::class], $registry->all());
     }
 
+    public function testAliasesOfGivesTheAliasesInTheOrderOfAdd(): void
+    {
+        $registry = (new Registry())->add('about', FakeCommand::class, 'info', 'i');
+
+        $this->assertSame(['info', 'i'], $registry->aliasesOf('about'));
+    }
+
+    public function testAliasesOfIsEmptyForACommandWithoutAliasesOrForAnAlias(): void
+    {
+        $registry = (new Registry())
+            ->add('about', FakeCommand::class, 'info', 'i')
+            ->add('other', FakeCommand::class);
+
+        $this->assertSame([], $registry->aliasesOf('other'));
+        $this->assertSame([], $registry->aliasesOf('info'));
+    }
+
     public function testAliasesResolveToTheSameClass(): void
     {
         $registry = (new Registry())->add('fake', FakeCommand::class, 'faux', 'f');

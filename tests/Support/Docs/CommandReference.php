@@ -1,0 +1,374 @@
+<?php
+
+/**
+ * This file is part of the Phalcon Crest.
+ *
+ * (c) Phalcon Team <team@phalcon.io>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace Crest\Tests\Support\Docs;
+
+use Crest\Command\ProjectCommand;
+use Crest\Commands;
+use Crest\Console\Command\Command;
+use Crest\Console\Kernel;
+use Crest\Console\Output;
+use Crest\Console\Parsing\Definition;
+use Crest\Console\Parsing\Option;
+use Crest\Generator\Project\Skeletons;
+use Crest\Project\Flavor;
+use RuntimeException;
+
+use function array_filter;
+use function array_map;
+use function array_values;
+use function count;
+use function file_get_contents;
+use function file_put_contents;
+use function implode;
+use function in_array;
+use function ksort;
+use function max;
+use function mb_strlen;
+use function mb_strtolower;
+use function preg_replace;
+use function sprintf;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function strpos;
+use function strtr;
+use function substr;
+use function substr_count;
+
+/**
+ * Writes the Command reference and the flavor table of the guide from the
+ * command definitions. Each block goes between its two markers. The rest of
+ * the guide does not change.
+ *
+ * The text uses "\n" for each line end, on each OS.
+ */
+final class CommandReference
+{
+    public const COMMANDS_END = '<!-- crest:commands:end -->';
+
+    public const COMMANDS_START = '<!-- crest:commands:start -->';
+
+    public const FLAVORS_END = '<!-- crest:flavors:end -->';
+
+    public const FLAVORS_START = '<!-- crest:flavors:start -->';
+
+    /**
+     * The heading of the guide section for each command. Null for a command
+     * that has no section.
+     */
+    public const SEE = [
+        'about'           => 'The global Crest and the project Crest',
+        'config:show'     => 'Configuration',
+        'container:list'  => 'Commands that boot the project',
+        'down'            => 'Running a project',
+        'event:list'      => 'Commands that boot the project',
+        'init'            => 'Adding Crest to an existing project',
+        'install'         => 'Running a project',
+        'list'            => null,
+        'make:action'     => 'Generating actions',
+        'make:command'    => 'Adding commands from a package',
+        'make:controller' => 'Generating controllers',
+        'make:database'   => 'Adding a database',
+        'make:middleware' => null,
+        'make:model'      => 'Generating models',
+        'make:module'     => 'Generating modules',
+        'make:provider'   => null,
+        'make:repository' => 'Generating repositories',
+        'make:responder'  => null,
+        'make:scaffold'   => 'Generating scaffolds',
+        'new'             => 'Creating a project',
+        'route:list'      => null,
+        'serve'           => 'Running a project',
+        'stub:publish'    => 'Custom stubs',
+        'up'              => 'Running a project',
+    ];
+
+    /**
+     * The anchor that GitHub gives a heading: lowercase, each character that
+     * is not a letter, a digit, a space, `-` or `_` removed, then each space
+     * changed to `-`.
+     */
+    public static function anchor(string $heading): string
+    {
+        return str_replace(' ', '-', (string) preg_replace('/[^\p{L}\p{N} _-]/u', '', mb_strtolower($heading)));
+    }
+
+    /**
+     * Prose with a backslash before each `|`, `<`, `>`, `{` and `}`. GitHub
+     * then shows the character, and MDX compiles it.
+     */
+    public static function escape(string $text): string
+    {
+        return strtr($text, ['|' => '\|', '<' => '\<', '>' => '\>', '{' => '\{', '}' => '\}']);
+    }
+
+    /**
+     * Plain text as Markdown prose: escape(), then each option (`--all`) in
+     * a code span. The Phalcon site changes a bare `--` into a dash.
+     */
+    private static function prose(string $text): string
+    {
+        return (string) preg_replace('/(?<![\w`-])--[a-z][a-z-]*/', '`$0`', self::escape($text));
+    }
+
+    /**
+     * The guide with the two blocks written again.
+     */
+    public function apply(string $guide): string
+    {
+        $guide = $this->between($guide, self::FLAVORS_START, self::FLAVORS_END, $this->flavors());
+
+        return $this->between($guide, self::COMMANDS_START, self::COMMANDS_END, $this->commands());
+    }
+
+    /**
+     * A section for each command, sorted by name, then the global options.
+     */
+    public function commands(): string
+    {
+        $registry = Commands::registry();
+        $commands = $registry->all();
+        $sections = [];
+
+        ksort($commands);
+
+        foreach ($commands as $name => $class) {
+            $sections[] = $this->section(new $class(), $registry->aliasesOf($name));
+        }
+
+        $rows = array_map(
+            fn (Option $option): array => [$this->flag($option), Output::describe($option)],
+            Kernel::globals()->getOptions()
+        );
+
+        $rows[] = ['`' . implode('`, `', Kernel::VERSION) . '`', Kernel::VERSION_DESCRIPTION];
+
+        $sections[] = '### Global options' . "\n\n" . $this->table('Option', $rows);
+
+        return implode("\n\n", $sections);
+    }
+
+    /**
+     * The table of the flavors that `new` can create: a column for each, and
+     * a row for each command, sorted by name.
+     */
+    public function flavors(): string
+    {
+        $columns  = $this->columns();
+        $commands = Commands::registry()->all();
+        $lines    = [
+            '| Command | ' . implode(' | ', array_map(static fn (Flavor $flavor): string => $flavor->name, $columns))
+                . ' |',
+            '|---' . str_repeat('|---', count($columns)) . '|',
+        ];
+
+        ksort($commands);
+
+        foreach ($commands as $name => $class) {
+            $command = new $class();
+            $shown   = $command instanceof ProjectCommand ? $command->shownFlavors() : $columns;
+            $cells   = array_map(
+                static fn (Flavor $flavor): string => true === in_array($flavor, $shown, true) ? '✓' : '—',
+                $columns
+            );
+
+            $lines[] = '| `' . $name . '` | ' . implode(' | ', $cells) . ' |';
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Writes the blocks into the guide file. True when the file changed.
+     */
+    public function write(string $file): bool
+    {
+        $guide = file_get_contents($file);
+
+        if (false === $guide) {
+            throw new RuntimeException(sprintf("cannot read '%s'", $file));
+        }
+
+        $updated = $this->apply($guide);
+
+        if ($updated === $guide) {
+            return false;
+        }
+
+        file_put_contents($file, $updated);
+
+        return true;
+    }
+
+    /**
+     * The guide with $content between the two markers, with an empty line
+     * before and after it.
+     */
+    private function between(string $guide, string $start, string $end, string $content): string
+    {
+        foreach ([$start, $end] as $marker) {
+            if (1 !== substr_count($guide, $marker)) {
+                throw new RuntimeException(sprintf("the guide must have '%s' one time", $marker));
+            }
+        }
+
+        $from = (int) strpos($guide, $start);
+        $to   = (int) strpos($guide, $end);
+
+        if ($to < $from) {
+            throw new RuntimeException(sprintf("the guide has '%s' before '%s'", $end, $start));
+        }
+
+        return substr($guide, 0, $from + strlen($start)) . "\n\n" . $content . "\n\n" . substr($guide, $to);
+    }
+
+    /**
+     * The cases of Flavor that `new` can create, in the order of the cases.
+     *
+     * @return list<Flavor>
+     */
+    private function columns(): array
+    {
+        return array_values(
+            array_filter(
+                Flavor::cases(),
+                static fn (Flavor $flavor): bool => true === in_array($flavor->value, Skeletons::flavors(), true)
+            )
+        );
+    }
+
+    /**
+     * The examples as a bash block. The comments line up as in the
+     * terminal: two spaces after the longest line.
+     */
+    private function examples(Definition $definition): string
+    {
+        $lines = [];
+        foreach ($definition->getExamples() as $example) {
+            $lines[] = [Commands::NAME . ' ' . $example->line, $example->comment];
+        }
+
+        $width = max(0, ...array_map(static fn (array $line): int => mb_strlen($line[0]), $lines));
+        $text  = array_map(
+            static fn (array $line): string => '' === $line[1]
+                ? $line[0]
+                : $line[0] . str_repeat(' ', $width - mb_strlen($line[0]) + 2) . '# ' . $line[1],
+            $lines
+        );
+
+        return "```bash\n" . implode("\n", $text) . "\n```";
+    }
+
+    /**
+     * The option as the Option column shows it, with the short name.
+     */
+    private function flag(Option $option): string
+    {
+        return '`' . Output::flag($option) . '`' . (null === $option->short ? '' : ', `-' . $option->short . '`');
+    }
+
+    /**
+     * The line at the end of a section: the aliases, the flavors and the
+     * section of the guide.
+     *
+     * @param list<string> $aliases
+     */
+    private function footer(Command $command, array $aliases): string
+    {
+        $name  = $command->define()->getName();
+        $parts = [
+            'Aliases: ' . ([] === $aliases ? 'none' : '`' . implode('`, `', $aliases) . '`'),
+        ];
+
+        $flavors = $command instanceof ProjectCommand ? $command->shownFlavors() : [];
+
+        if ([] !== $flavors) {
+            $names   = array_map(static fn (Flavor $flavor): string => $flavor->name, $flavors);
+            $parts[] = 'Flavors: ' . implode(', ', $names);
+        }
+
+        $heading = self::SEE[$name] ?? null;
+
+        if (null !== $heading) {
+            $parts[] = 'See [' . self::escape($heading) . '](#' . self::anchor($heading) . ')';
+        }
+
+        return implode('. ', $parts) . '.';
+    }
+
+    /**
+     * The section of one command. A block with no content does not show.
+     *
+     * @param list<string> $aliases
+     */
+    private function section(Command $command, array $aliases): string
+    {
+        $definition = $command->define();
+        $merged     = $command->define()->merge(Kernel::globals());
+        $blocks     = ['### `' . $definition->getName() . '`'];
+
+        if ('' !== $definition->getDescription()) {
+            $blocks[] = self::prose($definition->getDescription());
+        }
+
+        $blocks[] = "```text\n" . Output::synopsis(Commands::NAME, $merged) . "\n```";
+
+        if ('' !== $definition->getHelp()) {
+            $blocks[] = self::prose($definition->getHelp());
+        }
+
+        if ([] !== $definition->getArguments()) {
+            $rows = [];
+            foreach ($definition->getArguments() as $argument) {
+                $rows[] = ['`' . $argument->name . '`', $argument->description];
+            }
+
+            $blocks[] = $this->table('Argument', $rows);
+        }
+
+        if ([] !== $definition->getOptions()) {
+            $rows = [];
+            foreach ($definition->getOptions() as $option) {
+                $rows[] = [$this->flag($option), Output::describe($option)];
+            }
+
+            $blocks[] = $this->table('Option', $rows);
+        }
+
+        if ([] !== $definition->getExamples()) {
+            $blocks[] = $this->examples($definition);
+        }
+
+        $blocks[] = $this->footer($command, $aliases);
+
+        return implode("\n\n", $blocks);
+    }
+
+    /**
+     * A table of two columns. The first cell of each row is code; the
+     * second is prose, so it is escaped.
+     *
+     * @param list<array{string, string}> $rows
+     */
+    private function table(string $title, array $rows): string
+    {
+        $lines = ['| ' . $title . ' | Description |', '|---|---|'];
+
+        foreach ($rows as [$code, $description]) {
+            $lines[] = '| ' . $code . ' | ' . self::prose($description) . ' |';
+        }
+
+        return implode("\n", $lines);
+    }
+}

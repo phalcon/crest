@@ -159,6 +159,17 @@ final class Registry
     }
 
     /**
+     * The aliases that add() gave the command $name, in the order of add().
+     * Empty for a command without aliases, and for an alias.
+     *
+     * @return list<string>
+     */
+    public function aliasesOf(string $name): array
+    {
+        return array_keys($this->aliases, $name, true);
+    }
+
+    /**
      * Every canonical name, including package-contributed ones - `list` has to
      * show them, so this is one of the two places discovery is forced.
      *

@@ -15,7 +15,7 @@
 [![OpenCollective Backers][oc-backers-badge]][oc-backers-link]
 [![OpenCollective Sponsors][oc-sponsors-badge]][oc-sponsors-link]
 
-Crest is a command line application for Phalcon. It generates code, shows information about a project, and creates and runs projects. For the two flavors of project that Crest works with, MVC (Model-View-Controller) and ADR (Action-Domain-Responder), see [Overview](docs/index.md#overview).
+Crest is a command line application for Phalcon. It generates code, shows information about a project, and creates and runs projects. For the two flavors of project that Crest works with, MVC (Model-View-Controller) and ADR (Action-Domain-Responder), see [Overview](docs/index.md#overview). The documentation is on the Phalcon site: <https://docs.phalcon.io/6.0/crest/>.
 
 ## Requirements
 
@@ -26,96 +26,38 @@ Crest is a command line application for Phalcon. It generates code, shows inform
 
 Crest has no tagged release yet. Packagist has only the version `dev-master`, and the default `minimum-stability` of composer is `stable`. Thus give the version in the `composer require` command.
 
-In a project, install Crest as a dev dependency:
+In a project, install Crest as a dev dependency. This copy is the project Crest, in `vendor/bin/crest` (see [The global Crest and the project Crest](docs/index.md#the-global-crest-and-the-project-crest)):
 
 ```bash
 composer require --dev phalcon/crest:dev-master
 ```
 
-This copy is the project Crest, in `vendor/bin/crest`. It runs the commands that work on the project, for example the generators (the `make:*` commands). See [The global Crest and the project Crest](docs/index.md#the-global-crest-and-the-project-crest).
-
-To create projects, also install Crest globally. This copy is the global Crest. The global composer `vendor/bin` folder must be in your `PATH`:
+To create projects, also install Crest globally. The global composer `vendor/bin` folder must be in your `PATH`:
 
 ```bash
 composer global require phalcon/crest:dev-master
 ```
 
-## Quick start
-
-`crest new` creates a project (see [Creating a project](docs/index.md#creating-a-project)). Run it with the global Crest of [Install](#install). On a host with docker and no PHP, use [With Docker only](#with-docker-only) instead.
-
-```bash
-crest new my-app                      # create an MVC project
-crest new my-app --flavor=adr         # create an ADR project
-```
-
-In a terminal, `new` asks for each value that no option gives. An empty answer takes the default (see [Creating a project](docs/index.md#creating-a-project)).
-
-For an MVC project with no database, the output of `new` gives two ways to run the project. With docker, you use `./crest`, a script that `crest new` writes into the project (see [The launcher](docs/index.md#the-launcher)). With PHP on the host, you use `crest serve`. The next two sections explain each way. The output is:
-
-```text
-Created my-app/
-
-Nothing runs it yet. With docker:
-
-    cd my-app
-    ./crest up
-    ./crest install
-
-Or with PHP and composer on the host:
-
-    cd my-app
-    composer install
-    crest serve
-
-Then GET / answers from src/Controllers/IndexController.php
-```
-
-### With Docker
-
-With docker on the host, run:
-
-```bash
-cd my-app
-./crest up
-./crest install
-```
-
-`./crest up` starts the containers. `./crest install` installs the composer dependencies (see [The launcher](docs/index.md#the-launcher)). A v5 project compiles the Phalcon extension in `./crest up`. This takes some minutes. Then `GET /` answers on http://localhost:8080/.
-
-### With PHP on the host
-
-Without docker, create the project with `crest new my-app --runtime=host`: the project Crest then runs with the PHP of the host (see [The runtime](docs/index.md#the-runtime)). With PHP and composer on the host, run:
-
-```bash
-cd my-app
-composer install
-crest serve
-```
-
-`crest serve` starts PHP's built-in web server for the project (see [Running a project](docs/index.md#running-a-project)). By default, `crest serve` listens on `127.0.0.1:8080`.
-
-### With Docker only
-
-On a host with docker and no PHP, one command creates a project, starts it and installs it, as in [With Docker](#with-docker). The command downloads the [`crest-setup` script](docs/index.md#the-setup-script) and runs it. `my-app` is the name of the project:
+On a host with docker and no PHP, one command creates a project, starts it and installs it (see [The setup script](docs/index.md#the-setup-script)):
 
 ```bash
 curl -fsSL https://phalcon.io/crest-setup | sh -s -- my-app
 ```
 
-Then `GET /` answers on http://localhost:8080/. On Windows, run the command in the Windows Subsystem for Linux (WSL2).
-
-For another port, set `APP_PORT`. The script writes it into the project `.env`, the file of settings that docker compose reads (see [The launcher](docs/index.md#the-launcher)):
+## Quick start
 
 ```bash
-curl -fsSL https://phalcon.io/crest-setup | APP_PORT=9000 sh -s -- my-app
+crest new my-app
+cd my-app
+./crest up
+./crest install
 ```
 
-[The setup script](docs/index.md#the-setup-script) gives the details: the options, the errors, and how to read the script before it runs.
+`./crest up` starts the containers, and `./crest install` installs the composer dependencies. Then `GET /` answers on http://localhost:8080/. For an ADR project, PHP on the host, and the other ways, see [Quick start](docs/index.md#quick-start).
 
 ## Documentation
 
-The full documentation is in [docs/index.md](docs/index.md). The same text is on the Phalcon site: <https://docs.phalcon.io/6.0/crest/>.
+The documentation is on the Phalcon site: <https://docs.phalcon.io/6.0/crest/>. The same text is in [docs/index.md](docs/index.md). For the commands and their options, see [Command reference](docs/index.md#command-reference), or run `crest <command> --help`.
 
 ## Development
 

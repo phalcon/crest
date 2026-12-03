@@ -42,6 +42,12 @@ final class MiddlewareCommand extends NamedArtifactCommand
         return [Flavor::ADR];
     }
 
+    protected function help(): string
+    {
+        return 'Creates an ADR middleware class. Then crest prints the line that adds it to the middleware map of the '
+            . 'router. The key of the map is a namespace suffix: an empty key guards each action.';
+    }
+
     protected function key(): string
     {
         return 'middleware';

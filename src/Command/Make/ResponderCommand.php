@@ -44,6 +44,12 @@ final class ResponderCommand extends NamedArtifactCommand
         return [Flavor::ADR];
     }
 
+    protected function help(): string
+    {
+        return 'Creates an ADR responder class. The responder gives the result of the payload as a JSON response. '
+            . 'Change it for another response.';
+    }
+
     protected function key(): string
     {
         return 'responder';
