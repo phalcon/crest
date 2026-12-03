@@ -36,6 +36,12 @@ use const SORT_STRING;
  */
 final class PackageArchiveTest extends TestCase
 {
+    public function testTheDocumentationSiteIsNotInThePackage(): void
+    {
+        $this->assertContains('/docs', $this->excluded());
+        $this->assertContains('/docs', $this->ignored());
+    }
+
     public function testTheGitAttributesIgnoreThePathsOfArchiveExclude(): void
     {
         $this->assertSame($this->excluded(), $this->ignored());

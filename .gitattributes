@@ -1,6 +1,7 @@
 # Not in the package: Packagist gives the zip of GitHub, which reads these
 # lines, not composer.json. Keep the same paths as archive.exclude there.
 /.github export-ignore
+/docs export-ignore
 /resources/docker export-ignore
 /resources/phpcs.xml export-ignore
 /resources/phpstan.neon export-ignore
