@@ -316,6 +316,32 @@ final class OutputTest extends TestCase
         );
     }
 
+    public function testDescribeJoinsTheDefaultOfANumber(): void
+    {
+        $this->assertSame(
+            'Port. Default: 8080',
+            Output::describe(new Option('port', null, OptionMode::Required, 8080, 'Port'))
+        );
+        $this->assertSame(
+            'Ratio. Default: 0.5',
+            Output::describe(new Option('ratio', null, OptionMode::Required, 0.5, 'Ratio'))
+        );
+    }
+
+    public function testDescribeShowsNoDefaultForABooleanOrAList(): void
+    {
+        $this->assertSame('Force', Output::describe(new Option('force', null, OptionMode::None, false, 'Force')));
+        $this->assertSame('Fields', Output::describe(new Option('fields', null, OptionMode::List, [], 'Fields')));
+    }
+
+    public function testDescribeWritesOneFullStopBeforeTheDefault(): void
+    {
+        $this->assertSame(
+            'The PHP version. Default: 8.4',
+            Output::describe(new Option('php', null, OptionMode::Required, '8.4', 'The PHP version.'))
+        );
+    }
+
     public function testDisableInteractionStopsTheQuestions(): void
     {
         $this->answers("Shop\n");

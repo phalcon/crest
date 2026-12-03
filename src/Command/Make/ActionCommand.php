@@ -67,7 +67,7 @@ final class ActionCommand extends ProjectCommand
             ->argument('path', true, 'Route path, e.g. /company/{id}')
             ->option('responder=s', 'The packaged responder stub to render: json or view', 'json')
             ->option('stub=s', 'Render a named stub instead; not together with --responder')
-            ->option('template=s', 'Template the view responder renders; defaults to <path>/index')
+            ->option('template=s', 'Template the view responder renders. Default: <path>/index')
             // No declared default: resolveOptions() supplies false for a flag
             // without consulting one, so passing it would state something that
             // is never read.

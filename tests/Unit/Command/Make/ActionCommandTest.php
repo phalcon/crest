@@ -324,6 +324,13 @@ final class ActionCommandTest extends TestCase
         );
     }
 
+    public function testTemplateOptionGivesItsDefaultAsTheOtherOptionsDo(): void
+    {
+        $option = (new ActionCommand())->define()->findOption('template');
+
+        $this->assertSame('Template the view responder renders. Default: <path>/index', $option?->description);
+    }
+
     public function testTemplateOptionReplacesTheDerivedName(): void
     {
         $status = $this->runCommand(

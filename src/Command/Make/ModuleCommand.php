@@ -93,7 +93,8 @@ final class ModuleCommand extends NamedArtifactCommand
 
     protected function help(): string
     {
-        return 'Creates an MVC module: Module.php, and the folders for its controllers, models and views. Then crest '
+        return 'Creates an MVC module: Module.php, and the folders for its controllers and models, and for its views '
+            . 'when the project has views. Then crest '
             . 'prints the lines to add to the front controller and the router. The key of the module is its folder in '
             . 'lowercase; use it in --module.';
     }

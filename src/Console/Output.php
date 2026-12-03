@@ -25,7 +25,8 @@ use function fgets;
 use function fwrite;
 use function getenv;
 use function implode;
-use function is_string;
+use function is_bool;
+use function is_scalar;
 use function max;
 use function mb_strlen;
 use function preg_quote;
@@ -114,19 +115,22 @@ final class Output
 
     /**
      * The description of an option, then its default. Only a default that is
-     * a string and not empty shows.
+     * a string that is not empty, an int or a float shows. A full stop at the
+     * end of the description is not written two times.
      *
      * @internal Only the tool itself uses it. A command does not.
      */
     public static function describe(Option $option): string
     {
-        if (false === is_string($option->default) || '' === $option->default) {
+        $value = $option->default;
+
+        if (true === is_bool($value) || false === is_scalar($value) || '' === $value) {
             return $option->description;
         }
 
-        $default = 'Default: ' . $option->default;
+        $default = 'Default: ' . $value;
 
-        return '' === $option->description ? $default : $option->description . '. ' . $default;
+        return '' === $option->description ? $default : rtrim($option->description, '.') . '. ' . $default;
     }
 
     /**

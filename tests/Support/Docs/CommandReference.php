@@ -185,7 +185,7 @@ final class CommandReference
      */
     public function commands(): string
     {
-        $registry = Commands::registry();
+        $registry = Commands::own();
         $commands = $registry->all();
         $sections = [];
 
@@ -214,7 +214,7 @@ final class CommandReference
     public function flavors(): string
     {
         $columns  = $this->columns();
-        $commands = Commands::registry()->all();
+        $commands = Commands::own()->all();
         $lines    = [
             '| Command | ' . implode(' | ', array_map(static fn (Flavor $flavor): string => $flavor->name, $columns))
                 . ' |',

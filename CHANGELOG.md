@@ -110,6 +110,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Added a CI job for mutation testing: Infection on PHP 8.4 with `phalcon/phalcon`, for all of `src/`, on each push and pull request, gated at MSI 100. `infection/infection` is a dev dependency. [#16](https://github.com/phalcon/crest/issues/16)
 - Added the help of each command: `crest <command> --help` shows a help text, examples, the value marker and the default of each option, the aliases and the flavors. The Command reference of the guide comes from the same definitions (`composer docs`), and a test checks it. New: `Definition::help()`, `Definition::example()` and `Command::notes()`. [#16](https://github.com/phalcon/crest/issues/16)
 - Added the documentation site crest.phalcon.io, in `docs/`: the guide as the pages of version 1.0, the Command reference from `composer docs`, and a changelog page from `CHANGELOG.md`. `docs/index.md` is removed. [#128](https://github.com/phalcon/crest/issues/128)
+- Added `Crest\Commands::own()`: the commands of crest, with no command of a package. The Command reference of the guide documents these only. [#16](https://github.com/phalcon/crest/issues/16)
 
 ### Changed
 
@@ -189,6 +190,10 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Changed the dev dependencies to the releases: `phalcon/phalcon` `^6.0` (it was the branch `v6.0.x-dev`), with `minimum-stability` `stable`. CI installs cphalcon `^5.24.1` for the v5 variant (it was `^5.18`), so the database tests that skipped before cphalcon 5.24.0 run there. [#100](https://github.com/phalcon/crest/issues/100)
 - Changed the coverage floor of CI (octocov) to 98.6% (it was 95%), below the measured 99.8%. A pull request also needs `diff >= 0`, as before. [#14](https://github.com/phalcon/crest/issues/14)
 - Changed the README: it is shorter, and it points to the documentation. [#16](https://github.com/phalcon/crest/issues/16)
+- Changed the help of an option: an int or a float default shows too (`Default: 8080`), and a description that ends with a full stop gets no second one before the default. [#16](https://github.com/phalcon/crest/issues/16)
+- Changed the help of `make:action --template` to the form of the other options (`Default: <path>/index`), and the help of `make:controller` and `make:module`: they name the view and the views folder only for a project with views. [#16](https://github.com/phalcon/crest/issues/16)
+- Changed `Crest\Console\Parsing\Example` to part of the API for a package (`@api`): `Definition::getExamples()` gives it. [#16](https://github.com/phalcon/crest/issues/16)
+- Changed `.gitattributes`: the `.mdx` pages have LF on each OS, so the drift test of the Command reference passes on a Windows checkout with `core.autocrlf`. [#16](https://github.com/phalcon/crest/issues/16)
 
 ### Fixed
 
@@ -208,6 +213,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Fixed `make:model <schema>.<table>` with a list of schemas: a name in another case is the listed table, not another table with the same class. On MySQL with `lower_case_table_names`, the run writes the table; on a server that keeps the case, the table is not found. [#86](https://github.com/phalcon/crest/issues/86)
 - Fixed the class clash error of a list of schemas: a table with a line in `models.classes` keeps its class, so the error does not tell you to add a line for it. [#86](https://github.com/phalcon/crest/issues/86)
 - Fixed the files of the package: `.gitattributes` gives `export-ignore` to the paths of `archive.exclude`. Packagist gives the zip of GitHub, which reads `.gitattributes`, not `composer.json`, so before, the package had the tests, the CI files and the tool configs. [#16](https://github.com/phalcon/crest/issues/16)
+- Fixed the aliases in `--help` of a command that a tool registers under a name that is not the name of its definition: the help showed none. An alias such as `1` is a string. [#16](https://github.com/phalcon/crest/issues/16)
 
 ### Removed
 

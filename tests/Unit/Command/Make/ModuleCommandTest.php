@@ -227,6 +227,15 @@ final class ModuleCommandTest extends TestCase
         );
     }
 
+    public function testHelpNamesTheViewsFolderOnlyForAProjectWithViews(): void
+    {
+        // A project with 'views' => false gets no views folder (fragment-guidance-module-no-views).
+        $this->assertStringContainsString(
+            'the folders for its controllers and models, and for its views when the project has views.',
+            (new ModuleCommand())->define()->getHelp()
+        );
+    }
+
     public function testNameArgumentIsRequired(): void
     {
         $status = $this->runCommand([]);

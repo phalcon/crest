@@ -58,6 +58,21 @@ final class RegistryTest extends TestCase
         $this->assertSame(['fake' => FakeCommand::class], $registry->all());
     }
 
+    public function testAliasesOfAnAliasAreTheAliasesOfItsCommand(): void
+    {
+        $registry = (new Registry())->add('about', FakeCommand::class, 'info', 'i');
+
+        $this->assertSame(['info', 'i'], $registry->aliasesOf('info'));
+    }
+
+    public function testAliasesOfANumericAliasIsAString(): void
+    {
+        // PHP makes the array key '1' an int.
+        $registry = (new Registry())->add('about', FakeCommand::class, '1');
+
+        $this->assertSame(['1'], $registry->aliasesOf('about'));
+    }
+
     public function testAliasesOfGivesTheAliasesInTheOrderOfAdd(): void
     {
         $registry = (new Registry())->add('about', FakeCommand::class, 'info', 'i');
@@ -65,14 +80,13 @@ final class RegistryTest extends TestCase
         $this->assertSame(['info', 'i'], $registry->aliasesOf('about'));
     }
 
-    public function testAliasesOfIsEmptyForACommandWithoutAliasesOrForAnAlias(): void
+    public function testAliasesOfIsEmptyForACommandWithoutAliases(): void
     {
         $registry = (new Registry())
             ->add('about', FakeCommand::class, 'info', 'i')
             ->add('other', FakeCommand::class);
 
         $this->assertSame([], $registry->aliasesOf('other'));
-        $this->assertSame([], $registry->aliasesOf('info'));
     }
 
     public function testAliasesResolveToTheSameClass(): void

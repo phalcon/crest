@@ -15,3 +15,7 @@
 /resources/.env.example export-ignore
 /tests export-ignore
 docker-compose.yml export-ignore
+
+# The pages of the documentation site have LF on each OS, as composer docs
+# writes them: the drift test of the Command reference compares them.
+*.mdx text eol=lf

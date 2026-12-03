@@ -94,12 +94,11 @@ final class Commands
     private const PROVIDERS = ['migration:' => 'phalcon/migrations'];
 
     /**
-     * The registry the binary runs on: crest's own commands, plus anything
-     * installed packages contribute through `extra.crest.commands`. `list` runs
-     * when the user names no command, so `crest` and `crest list` are the same
-     * listing.
+     * Crest's own commands, with no discovery: no command of a package. The
+     * Command reference of the guide documents these. `list` runs when the
+     * user names no command, so `crest` and `crest list` are the same listing.
      */
-    public static function registry(): Registry
+    public static function own(): Registry
     {
         return (new Registry())
             ->add('about', AboutCommand::class, 'info', 'i')
@@ -126,7 +125,16 @@ final class Commands
             ->add('serve', ServeCommand::class, 'server')
             ->add('stub:publish', StubPublishCommand::class)
             ->add('up', UpCommand::class)
-            ->withDefault('list')
+            ->withDefault('list');
+    }
+
+    /**
+     * The registry the binary runs on: crest's own commands, plus anything
+     * installed packages contribute through `extra.crest.commands`.
+     */
+    public static function registry(): Registry
+    {
+        return self::own()
             ->withDiscovery(self::KEY)
             ->withProviders(self::PROVIDERS);
     }

@@ -168,6 +168,18 @@ final class KernelTest extends TestCase
         $this->assertStringNotContainsString('hello', $output);
     }
 
+    public function testHelpShowsTheAliasesOfACommandWithAnotherNameThanItsDefinition(): void
+    {
+        // A tool can register a class under a name that is not the name of
+        // its definition: the help shows the aliases of the registered name.
+        $registry = (new Registry())->add('other', FakeCommand::class, 'o');
+        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+
+        $kernel->handle(['demo', 'other', '--help']);
+
+        $this->assertStringContainsString('Aliases: o' . PHP_EOL, $this->readStdout());
+    }
+
     public function testHelpShowsTheAliasesOfTheCommand(): void
     {
         $this->aliasedKernel()->handle(['demo', 'fake', '--help']);
