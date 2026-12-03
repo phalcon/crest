@@ -109,6 +109,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Added `ModelNames::schemas()`, `isList()`, `tableOf()`, `name()`, `nameOf()` and `withTables()`, `ModelTables::listed()` and `ModelProperties::ofName()`. [#86](https://github.com/phalcon/crest/issues/86)
 - Added a CI job for mutation testing: Infection on PHP 8.4 with `phalcon/phalcon`, for all of `src/`, on each push and pull request, gated at MSI 100. `infection/infection` is a dev dependency. [#16](https://github.com/phalcon/crest/issues/16)
 - Added the help of each command: `crest <command> --help` shows a help text, examples, the value marker and the default of each option, the aliases and the flavors. The Command reference of the guide comes from the same definitions (`composer docs`), and a test checks it. New: `Definition::help()`, `Definition::example()` and `Command::notes()`. [#16](https://github.com/phalcon/crest/issues/16)
+- Added the documentation site crest.phalcon.io, in `docs/`: the guide as the pages of version 1.0, the Command reference from `composer docs`, and a changelog page from `CHANGELOG.md`. `docs/index.md` is removed. [#128](https://github.com/phalcon/crest/issues/128)
 
 ### Changed
 
