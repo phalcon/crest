@@ -52,7 +52,8 @@ final class Database
 
         if (false === $container->has(self::SERVICE)) {
             throw new Exception(
-                "the project container has no 'db' service; register one with a provider (crest make:provider Db)"
+                "the project container has no 'db' service; add a database with crest make:database <driver> "
+                . '(mariadb, mysql, pgsql or sqlite), or register a Phalcon database adapter as db'
             );
         }
 
@@ -93,8 +94,9 @@ final class Database
 
         if (false === $container->has(self::SERVICE)) {
             throw new Exception(
-                "the project container has no 'db' service; register a "
-                . 'Phalcon\DataMapper\Pdo\Connection with the alias db (crest make:provider Db)'
+                "the project container has no 'db' service; add a database with crest make:database <driver> "
+                . '(mariadb, mysql, pgsql or sqlite), or register a Phalcon\DataMapper\Pdo\Connection with the '
+                . 'alias db'
             );
         }
 
