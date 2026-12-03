@@ -53,7 +53,7 @@ Lists the services that the application registers in its container. This command
 crest container:list
 ```
 
-Aliases: none. Flavors: ADR. See [Commands that boot the project](/1.0/booting).
+Aliases: none. Flavors: ADR. See [Commands that Boot the Project](/1.0/booting).
 
 ## `down`
 
@@ -74,7 +74,7 @@ crest down
 crest down --volumes  # also remove the named volumes
 ```
 
-Aliases: none. See [Running a project](/1.0/running).
+Aliases: none. See [Running a Project](/1.0/running).
 
 ## `event:list`
 
@@ -90,7 +90,7 @@ Lists the listeners that the application attaches to its events manager. This co
 crest event:list
 ```
 
-Aliases: none. Flavors: ADR. See [Commands that boot the project](/1.0/booting).
+Aliases: none. Flavors: ADR. See [Commands that Boot the Project](/1.0/booting).
 
 ## `init`
 
@@ -116,7 +116,7 @@ crest init --database=mysql      # also add a MySQL database
 crest init --flavor=adr --force  # overwrite crest.php
 ```
 
-Aliases: none. See [Adding Crest to an existing project](/1.0/existing-project).
+Aliases: none. See [Adding Crest to an Existing Project](/1.0/existing-project).
 
 ## `install`
 
@@ -132,7 +132,7 @@ Installs the composer dependencies of the project in its container. Run it after
 crest install
 ```
 
-Aliases: none. See [Running a project](/1.0/running).
+Aliases: none. See [Running a Project](/1.0/running).
 
 ## `list`
 
@@ -179,7 +179,7 @@ crest make:action GET /company/all
 crest make:action GET /company/{id} --responder=view  # a view responder
 ```
 
-Aliases: none. Flavors: ADR. See [Generating actions](/1.0/actions).
+Aliases: none. Flavors: ADR. See [Generating Actions](/1.0/actions).
 
 ## `make:command`
 
@@ -203,7 +203,7 @@ Creates a command class for crest, and prints the extra block of composer.json t
 crest make:command Greet
 ```
 
-Aliases: none. Flavors: ADR, MVC. See [Adding commands from a package](/1.0/package-commands).
+Aliases: none. Flavors: ADR, MVC. See [Adding Commands from a Package](/1.0/package-commands).
 
 ## `make:controller`
 
@@ -229,7 +229,7 @@ crest make:controller Users
 crest make:controller Users --module=admin  # in the admin module
 ```
 
-Aliases: none. Flavors: MVC. See [Generating controllers](/1.0/controllers).
+Aliases: none. Flavors: MVC. See [Generating Controllers](/1.0/controllers).
 
 ## `make:database`
 
@@ -254,7 +254,7 @@ crest make:database mysql
 crest make:database sqlite --force  # overwrite DbProvider
 ```
 
-Aliases: none. Flavors: ADR, MVC. See [Adding a database](/1.0/database).
+Aliases: none. Flavors: ADR, MVC. See [Adding a Database](/1.0/database).
 
 ## `make:middleware`
 
@@ -311,7 +311,7 @@ crest make:model --all --exclude=migrations             # all the tables but mig
 crest make:model users --property=first_name=firstName
 ```
 
-Aliases: none. Flavors: MVC. See [Generating models](/1.0/models).
+Aliases: none. Flavors: MVC. See [Generating Models](/1.0/models).
 
 ## `make:module`
 
@@ -335,7 +335,7 @@ Creates an MVC module: Module.php, and the folders for its controllers, models a
 crest make:module admin
 ```
 
-Aliases: none. Flavors: MVC. See [Generating modules](/1.0/modules).
+Aliases: none. Flavors: MVC. See [Generating Modules](/1.0/modules).
 
 ## `make:provider`
 
@@ -383,7 +383,7 @@ Reads a table through the db service of the project, and writes an ADR repositor
 crest make:repository users
 ```
 
-Aliases: none. Flavors: ADR. See [Generating repositories](/1.0/repositories).
+Aliases: none. Flavors: ADR. See [Generating Repositories](/1.0/repositories).
 
 ## `make:responder`
 
@@ -435,7 +435,7 @@ crest make:scaffold users
 crest make:scaffold users --module=admin
 ```
 
-Aliases: none. Flavors: MVC. See [Generating scaffolds](/1.0/scaffolds).
+Aliases: none. Flavors: MVC. See [Generating Scaffolds](/1.0/scaffolds).
 
 ## `new`
 
@@ -473,7 +473,7 @@ crest new my-app --flavor=adr
 crest new my-app --phalcon=v6 --runtime=host  # Phalcon v6, with the PHP of the host
 ```
 
-Aliases: none. See [Creating a project](/1.0/creating-a-project).
+Aliases: none. See [Creating a Project](/1.0/creating-a-project).
 
 ## `route:list`
 
@@ -512,7 +512,7 @@ crest serve
 crest serve --port=9000
 ```
 
-Aliases: `server`. See [Running a project](/1.0/running).
+Aliases: `server`. See [Running a Project](/1.0/running).
 
 ## `stub:publish`
 
@@ -538,7 +538,7 @@ crest stub:publish         # all the stubs
 crest stub:publish action
 ```
 
-Aliases: none. Flavors: ADR, MVC. See [Custom stubs](/1.0/stubs).
+Aliases: none. Flavors: ADR, MVC. See [Custom Stubs](/1.0/stubs).
 
 ## `up`
 
@@ -559,7 +559,7 @@ crest up
 crest up --build  # rebuild the images first
 ```
 
-Aliases: none. See [Running a project](/1.0/running).
+Aliases: none. See [Running a Project](/1.0/running).
 
 ## Global options
 
