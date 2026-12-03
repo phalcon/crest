@@ -19,6 +19,7 @@ use Crest\Console\Exceptions\Exception;
 use ReflectionClass;
 
 use function array_keys;
+use function array_map;
 use function file_get_contents;
 use function is_array;
 use function is_file;
@@ -160,13 +161,18 @@ final class Registry
 
     /**
      * The aliases that add() gave the command $name, in the order of add().
-     * Empty for a command without aliases, and for an alias.
+     * $name can also be an alias: then the aliases of its command. Empty for a
+     * command without aliases.
      *
      * @return list<string>
      */
     public function aliasesOf(string $name): array
     {
-        return array_keys($this->aliases, $name, true);
+        // PHP makes an alias such as '1' an int key: cast it back.
+        return array_map(
+            static fn (int | string $alias): string => (string) $alias,
+            array_keys($this->aliases, $this->resolve($name), true)
+        );
     }
 
     /**

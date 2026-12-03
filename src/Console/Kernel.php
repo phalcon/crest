@@ -222,12 +222,12 @@ final class Kernel
         $flags      = $this->beforeLiteral($tokens);
 
         if (true === in_array('--help', $flags, true) || true === in_array('-h', $flags, true)) {
-            // The name of the definition, not $name: through an alias, the
-            // help shows the aliases of the command.
+            // The registry resolves $name: through an alias, the help shows
+            // the aliases of the command.
             $this->output->usage(
                 $this->name,
                 $definition,
-                $this->registry->aliasesOf($definition->getName()),
+                $this->registry->aliasesOf($name),
                 $command->notes()
             );
 
