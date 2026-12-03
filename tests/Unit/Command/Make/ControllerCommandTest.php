@@ -382,6 +382,15 @@ final class ControllerCommandTest extends TestCase
         );
     }
 
+    public function testHelpNamesTheViewOnlyForAProjectWithViews(): void
+    {
+        // A project with 'views' => false gets no view (fragment-guidance-controller-no-views).
+        $this->assertStringEndsWith(
+            'the URL of indexAction(), and its view when the project has views.',
+            (new ControllerCommand())->define()->getHelp()
+        );
+    }
+
     public function testNameArgumentIsRequired(): void
     {
         $status = $this->runCommand([]);

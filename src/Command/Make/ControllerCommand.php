@@ -146,8 +146,8 @@ final class ControllerCommand extends NamedArtifactCommand
     {
         return 'Creates an MVC controller with an empty indexAction(), and the base class CrestControllerBase that it '
             . 'extends. The name must give a class that the dispatcher can find from a URL: Users gives '
-            . 'UsersController. Then crest prints the default namespace of the dispatcher, and the URL and the view of '
-            . 'indexAction().';
+            . 'UsersController. Then crest prints the default namespace of the dispatcher, the URL of indexAction(), '
+            . 'and its view when the project has views.';
     }
 
     protected function key(): string
