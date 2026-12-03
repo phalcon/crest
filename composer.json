@@ -67,6 +67,7 @@
         "cs-fix": "phpcbf --standard=resources/phpcs.xml",
         "cs-fixer": "php-cs-fixer fix --config=resources/php-cs-fixer.php --dry-run --diff",
         "cs-fixer-fix": "php-cs-fixer fix --config=resources/php-cs-fixer.php",
+        "docs": "@php tests/Support/Docs/write-reference.php",
         "infection": "infection --configuration=resources/infection.json5 --threads=max",
         "test": "@php vendor/bin/talon run",
         "test-coverage": "@php vendor/bin/talon run full -- --coverage-clover tests/_output/coverage.xml",

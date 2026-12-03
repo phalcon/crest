@@ -23,10 +23,10 @@
         "@default": true,
         "ArrayItemRemoval": {
             "ignore": [
-                // usage() aligns two untitled columns by passing an empty
-                // header row. Both cells are '', so they contribute no width
-                // and dropping one changes nothing that is printed.
-                "Crest\\Console\\Output::usage",
+                // block() of usage() aligns two untitled columns by passing an
+                // empty header row. Both cells are '', so they contribute no
+                // width and dropping one changes nothing that is printed.
+                "Crest\\Console\\Output::block",
                 // readTable() gives its table as the table that the run writes.
                 // ForeignKeys::using() never gives the table itself, so an
                 // empty list changes nothing.
