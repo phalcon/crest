@@ -11,6 +11,8 @@ Crest works with two flavors of project, `mvc` and `adr`:
 
 The table shows the flavors that each command works in. A command for one flavor only stops with an error in a project of the other flavor:
 
+<!-- crest:flavors:start -->
+
 | Command | ADR | MVC |
 |---|---|---|
 | `about` | ✓ | ✓ |
@@ -37,6 +39,8 @@ The table shows the flavors that each command works in. A command for one flavor
 | `serve` | ✓ | ✓ |
 | `stub:publish` | ✓ | ✓ |
 | `up` | ✓ | ✓ |
+
+<!-- crest:flavors:end -->
 
 The error names the flavor of the project and the flavors that the command supports:
 
@@ -289,21 +293,7 @@ crest new my-app --flavor=adr
 
 An MVC project has `public/index.php` (the web entry point) and the front controller `src/AppFront.php`. It also has `crest.php`, `composer.json`, the docker files, and `src/Controllers/IndexController.php`, which answers `GET /`. For more, see [The MVC project](#the-mvc-project). An ADR project has the same entry point, front controller and files, and `src/Action/Get.php`, which answers `GET /`.
 
-`new` takes the options in the table below. The view engine (the `--template-engine` row) renders the views of an MVC project: with `phtml`, the views are PHP templates in `.phtml` files, and with `volt`, they are Volt templates in `.volt` files (see [Volt](#volt)). `--camel-case` and `--get-set` change the models that `make:model` writes from the database tables (see [Generating models](#generating-models)). They set the `models` key of `crest.php` (see [Configuration](#configuration)).
-
-| Option | Purpose |
-|---|---|
-| `--flavor=mvc\|adr` | the flavor of the project; defaults to `mvc` |
-| `--template-engine=phtml\|volt\|none` | the view engine of an MVC project: `phtml`, the default, `volt` (see [Volt](#volt)), or `none` for a project with no views (see [The MVC project](#the-mvc-project)). An ADR project has no views, so `new` stops when you give it |
-| `--namespace=<name>` | root namespace for the generated code; defaults to `App` |
-| `--php=<major.minor>` | PHP version for `composer.json` and the Dockerfile; defaults to `8.4`, and must be 8.2 or later |
-| `--phalcon=v5\|v6` | `v5` requires the C extension, 5.24.1 or later; `v6` the `phalcon/phalcon` package; defaults to `v5` |
-| `--runtime=host\|docker` | where the project commands run (the `runtime` key of `crest.php`); defaults to `docker` |
-| `--service=<name>` | the docker compose service, for `docker`; defaults to `app` |
-| `--database=none\|mariadb\|mysql\|pgsql\|sqlite` | the database of the project; defaults to `none`. See [The database](#the-database) |
-| `--camel-case` | for MVC: property names in camelCase (`models.camelCase` of `crest.php`). See [Names](#names) |
-| `--get-set` | for MVC: protected properties with a getter and a setter (`models.getSet` of `crest.php`). See [Getters and setters](#getters-and-setters) |
-| `--force` | write into a directory that is not empty, and overwrite files with the same names |
+`new` takes the options in [`new`](#new) of the Command reference. The view engine (`--template-engine`) renders the views of an MVC project: with `phtml`, the default, the views are PHP templates in `.phtml` files, and with `volt`, they are Volt templates in `.volt` files (see [Volt](#volt)). With `none`, the project has no views (see [The MVC project](#the-mvc-project)). `--camel-case` and `--get-set` change the models that `make:model` writes from the database tables (see [Generating models](#generating-models)). They set the `models` key of `crest.php` (see [Configuration](#configuration), [Names](#names) and [Getters and setters](#getters-and-setters)). `--database` gives the project a database (see [The database](#the-database)).
 
 In a terminal, `new` asks for each value that no option gives:
 
@@ -1770,14 +1760,7 @@ Crest does not have its own rule for the class name. It gets the name from the r
 
 Thus the file goes where the router looks for it. Route placeholders (the parts in braces, such as `{id}`) must come last: Crest stops on `/album/{id}/edit`, and tells you to write `/album/edit/{id}`.
 
-`--responder` picks the responder that the action calls. The `json` responder gives a JSON response. The view responder renders a template with your renderer: the `Renderer` object of the project.
-
-| Option | Purpose |
-|---|---|
-| `--responder=json\|view` | the packaged stub to render; the default is `json` |
-| `--stub=<name>` | render a named stub instead; you cannot use it together with `--responder` |
-| `--template=<name>` | the template that the view responder renders; the default is `<path>/index` |
-| `--force` | overwrite an existing action |
+`--responder` picks the responder that the action calls. The `json` responder gives a JSON response. The view responder renders a template with your renderer: the `Renderer` object of the project. For the other options, see [`make:action`](#makeaction) in the Command reference.
 
 A view action names a template, but Crest does not create the template. `Renderer::render()` takes a name, not a path. Thus the folder and the extension belong to your renderer. Crest prints the name of the template, and does not guess a file name.
 
@@ -2049,48 +2032,577 @@ A public element with `@internal` in its docblock is not part of the API, and it
 
 ## Command reference
 
-The table shows the aliases in parentheses. Run `crest` with no arguments, or `crest list`, for the same listing from the tool itself. In a project, the listing shows only the commands for the flavor of the project (see [Overview](#overview)). `crest --help` shows the help of `list`, because `crest` with no command runs `list`. An unknown option with no command, or a `crest.php` that is not valid, stops the listing with an error.
+Each section below comes from the definition of the command, and `crest <command> --help` shows the same text in the terminal. Run `crest` with no arguments, or `crest list`, for the list of the commands. In a project, the list shows only the commands for the flavor of the project (see [Overview](#overview)). `crest --help` shows the help of `list`, because `crest` with no command runs `list`. An unknown option with no command, or a `crest.php` that is not valid, stops the listing with an error.
 
-| Command | Description |
+<!-- crest:commands:start -->
+
+### `about`
+
+Show environment and version information
+
+```text
+crest about [options]
+```
+
+Shows the environment and version report. In a project, a global crest gives this command to the crest of the project (vendor/bin/crest), with the same arguments.
+
+```bash
+crest about
+```
+
+Aliases: `info`, `i`. See [The global Crest and the project Crest](#the-global-crest-and-the-project-crest).
+
+### `config:show`
+
+Show the resolved project configuration
+
+```text
+crest config:show [options]
+```
+
+Shows the configuration that crest resolved for the project, and where each value comes from: declared in crest.php, or the default. It does not start the front controller of the project.
+
+```bash
+crest config:show
+```
+
+Aliases: none. Flavors: ADR, MVC. See [Configuration](#configuration).
+
+### `container:list`
+
+List the services registered in the container
+
+```text
+crest container:list [options]
+```
+
+Lists the services that the application registers in its container. This command boots the project: it starts the front controller that the bootstrap key of crest.php names.
+
+```bash
+crest container:list
+```
+
+Aliases: none. Flavors: ADR. See [Commands that boot the project](#commands-that-boot-the-project).
+
+### `down`
+
+Stop and remove the project containers
+
+```text
+crest down [options]
+```
+
+Stops and removes the containers of the project with docker compose. Run it with a crest outside the vendor folder of the project, for example the global crest or the launcher ./crest.
+
+| Option | Description |
 |---|---|
-| `about` (`info`, `i`) | environment and version report |
-| `config:show` | the project configuration that Crest resolved, and where each value came from |
-| `container:list` | services registered in the project container |
-| `down` | stop and remove the project containers |
-| `event:list` | listeners attached to the project events manager |
-| `init` | write `crest.php` for an existing project |
-| `install` | install composer dependencies in the project container |
-| `list` (`commands`, `enumerate`) | the available commands |
-| `make:action` | create an ADR action for a route |
-| `make:command` | create a Crest command |
-| `make:controller` | create an MVC controller |
-| `make:database` | add a database to a project that exists |
-| `make:middleware` | create an ADR middleware |
-| `make:model` | create an MVC model from a database table, or from each table with `--all` (relations come only from foreign keys) |
-| `make:module` | create an MVC module |
-| `make:provider` | create a service provider |
-| `make:repository` | create an ADR repository for a database table |
-| `make:responder` | create an ADR responder |
-| `make:scaffold` | create MVC CRUD pages for a database table |
-| `new` | create an ADR or MVC project |
-| `route:list` | every route the application answers |
-| `serve` (`server`) | start PHP's built-in web server for the project |
-| `stub:publish` | copy packaged stubs into the project for editing |
-| `up` | start the project containers |
+| `--volumes` | Remove the named volumes too |
 
-The flavors of each command are in the table of [Overview](#overview).
+```bash
+crest down
+crest down --volumes  # also remove the named volumes
+```
+
+Aliases: none. See [Running a project](#running-a-project).
+
+### `event:list`
+
+List the listeners attached to the events manager
+
+```text
+crest event:list [options]
+```
+
+Lists the listeners that the application attaches to its events manager. This command boots the project: it starts the front controller that the bootstrap key of crest.php names.
+
+```bash
+crest event:list
+```
+
+Aliases: none. Flavors: ADR. See [Commands that boot the project](#commands-that-boot-the-project).
+
+### `init`
+
+Write crest.php for an existing project
+
+```text
+crest init [options]
+```
+
+Writes crest.php for a project that exists. The project needs a psr-4 entry in composer.json.
+
+It asks for the namespace, the flavor, the front controller, the folders, the runtime and the database, and proposes a value that it finds in the project. `--no-interaction` accepts all the proposals.
+
+| Option | Description |
+|---|---|
+| `--flavor=<value>` | The flavor of the project: mvc or adr. Default: what init finds |
+| `--database=<value>` | Add a database: none, mariadb, mysql, pgsql or sqlite. Default: none |
+| `--force` | Overwrite an existing crest.php, and DbProvider with `--database` |
+
+```bash
+crest init
+crest init --database=mysql      # also add a MySQL database
+crest init --flavor=adr --force  # overwrite crest.php
+```
+
+Aliases: none. See [Adding Crest to an existing project](#adding-crest-to-an-existing-project).
+
+### `install`
+
+Install composer dependencies in the project container
+
+```text
+crest install [options]
+```
+
+Installs the composer dependencies of the project in its container. Run it after up, with a crest outside the vendor folder of the project, for example the global crest or the launcher ./crest.
+
+```bash
+crest install
+```
+
+Aliases: none. See [Running a project](#running-a-project).
+
+### `list`
+
+List the available commands
+
+```text
+crest list [options]
+```
+
+Lists the available commands. In a project, it shows only the commands for the flavor of the project. A run of crest with no command runs list.
+
+```bash
+crest list
+```
+
+Aliases: `commands`, `enumerate`.
+
+### `make:action`
+
+Create an ADR action for a route
+
+```text
+crest make:action <method> <path> [options]
+```
+
+Creates an ADR action for an HTTP method and a route path. The router of the framework gives the class name and the folder: each part of the path is a namespace part, and placeholders are not part of the name. Placeholders, for example \{id\}, must come last.
+
+A view action names a template, but crest does not create the template.
+
+| Argument | Description |
+|---|---|
+| `method` | HTTP method, e.g. GET |
+| `path` | Route path, e.g. /company/\{id\} |
+
+| Option | Description |
+|---|---|
+| `--responder=<value>` | The packaged responder stub to render: json or view. Default: json |
+| `--stub=<value>` | Render a named stub instead; not together with `--responder` |
+| `--template=<value>` | Template the view responder renders; defaults to \<path\>/index |
+| `--force` | Overwrite an existing action |
+
+```bash
+crest make:action GET /company/all
+crest make:action GET /company/{id} --responder=view  # a view responder
+```
+
+Aliases: none. Flavors: ADR. See [Generating actions](#generating-actions).
+
+### `make:command`
+
+Create a crest command
+
+```text
+crest make:command <name> [options]
+```
+
+Creates a command class for crest, and prints the extra block of composer.json that registers it. A command from a package works in both flavors.
+
+| Argument | Description |
+|---|---|
+| `name` | Command name, e.g. Greet |
+
+| Option | Description |
+|---|---|
+| `--force` | Overwrite an existing command |
+
+```bash
+crest make:command Greet
+```
+
+Aliases: none. Flavors: ADR, MVC. See [Adding commands from a package](#adding-commands-from-a-package).
+
+### `make:controller`
+
+Create an MVC controller
+
+```text
+crest make:controller <name> [options]
+```
+
+Creates an MVC controller with an empty indexAction(), and the base class CrestControllerBase that it extends. The name must give a class that the dispatcher can find from a URL: Users gives UsersController. Then crest prints the default namespace of the dispatcher, and the URL and the view of indexAction().
+
+| Argument | Description |
+|---|---|
+| `name` | Controller name, e.g. Users |
+
+| Option | Description |
+|---|---|
+| `--force` | Overwrite an existing controller |
+| `--module=<value>` | Write the controller into a module, e.g. admin |
+
+```bash
+crest make:controller Users
+crest make:controller Users --module=admin  # in the admin module
+```
+
+Aliases: none. Flavors: MVC. See [Generating controllers](#generating-controllers).
+
+### `make:database`
+
+Add a database to the project
+
+```text
+crest make:database <driver> [options]
+```
+
+Adds a database to a project that exists. It writes the new files, for example DbProvider, and prints the lines to add to the files that exist. For a project with no crest.php, use init `--database`.
+
+| Argument | Description |
+|---|---|
+| `driver` | The database: mariadb, mysql, pgsql or sqlite |
+
+| Option | Description |
+|---|---|
+| `--force` | Overwrite an existing DbProvider |
+
+```bash
+crest make:database mysql
+crest make:database sqlite --force  # overwrite DbProvider
+```
+
+Aliases: none. Flavors: ADR, MVC. See [Adding a database](#adding-a-database).
+
+### `make:middleware`
+
+Create an ADR middleware
+
+```text
+crest make:middleware <name> [options]
+```
+
+Creates an ADR middleware class. Then crest prints the line that adds it to the middleware map of the router. The key of the map is a namespace suffix: an empty key guards each action.
+
+| Argument | Description |
+|---|---|
+| `name` | Middleware name, e.g. Auth |
+
+| Option | Description |
+|---|---|
+| `--force` | Overwrite an existing middleware |
+
+```bash
+crest make:middleware Auth
+```
+
+Aliases: none. Flavors: ADR.
+
+### `make:model`
+
+Create an MVC model from a database table, or from each table with `--all` (relations come only from foreign keys)
+
+```text
+crest make:model [table] [options]
+```
+
+Reads a table from the database of the project, and writes an MVC model and the base class that it extends. Relations come only from FOREIGN KEY constraints.
+
+This command boots the project: it reads the db service through the front controller that the bootstrap key of crest.php names.
+
+| Argument | Description |
+|---|---|
+| `table` | Table name, e.g. users. Omit it with `--all` |
+
+| Option | Description |
+|---|---|
+| `--all` | Create a model for each table of the database |
+| `--exclude=<value>` | With `--all`: the tables to skip, separated by commas |
+| `--force` | Overwrite an existing model |
+| `--module=<value>` | Write the models into a module, e.g. admin |
+| `--property=<value>` | For one table: property names, as column=name, separated by commas |
+| `--views` | With `--all`: also create a model for each view |
+
+```bash
+crest make:model users
+crest make:model --all --exclude=migrations             # all the tables but migrations
+crest make:model users --property=first_name=firstName
+```
+
+Aliases: none. Flavors: MVC. See [Generating models](#generating-models).
+
+### `make:module`
+
+Create an MVC module
+
+```text
+crest make:module <name> [options]
+```
+
+Creates an MVC module: Module.php, and the folders for its controllers, models and views. Then crest prints the lines to add to the front controller and the router. The key of the module is its folder in lowercase; use it in `--module`.
+
+| Argument | Description |
+|---|---|
+| `name` | Module name, e.g. admin |
+
+| Option | Description |
+|---|---|
+| `--force` | Overwrite an existing module |
+
+```bash
+crest make:module admin
+```
+
+Aliases: none. Flavors: MVC. See [Generating modules](#generating-modules).
+
+### `make:provider`
+
+Create a service provider
+
+```text
+crest make:provider <name> [options]
+```
+
+Creates a service provider class. Then crest prints the line that registers it in the front controller.
+
+| Argument | Description |
+|---|---|
+| `name` | Provider name, e.g. Cache |
+
+| Option | Description |
+|---|---|
+| `--force` | Overwrite an existing provider |
+
+```bash
+crest make:provider Cache
+```
+
+Aliases: none. Flavors: ADR, MVC.
+
+### `make:repository`
+
+Create an ADR repository for a database table
+
+```text
+crest make:repository <table> [options]
+```
+
+Reads a table through the db service of the project, and writes an ADR repository and the base class that it extends. The base has find(), add(), update() and delete() for the primary key. The table must have a primary key with one column.
+
+| Argument | Description |
+|---|---|
+| `table` | Table name, e.g. users |
+
+| Option | Description |
+|---|---|
+| `--force` | Overwrite an existing repository |
+
+```bash
+crest make:repository users
+```
+
+Aliases: none. Flavors: ADR. See [Generating repositories](#generating-repositories).
+
+### `make:responder`
+
+Create an ADR responder
+
+```text
+crest make:responder <name> [options]
+```
+
+Creates an ADR responder class. The responder gives the result of the payload as a JSON response. Change it for another response.
+
+| Argument | Description |
+|---|---|
+| `name` | Responder name, e.g. Album |
+
+| Option | Description |
+|---|---|
+| `--force` | Overwrite an existing responder |
+
+```bash
+crest make:responder Album
+```
+
+Aliases: none. Flavors: ADR.
+
+### `make:scaffold`
+
+Create MVC CRUD pages for a database table
+
+```text
+crest make:scaffold <table> [options]
+```
+
+Writes CRUD pages for one table of the database: a model, a form, a controller and three views. The pages have no login and no CSRF check.
+
+Run it again when the table changes: crest writes the bases of the model and the form again.
+
+| Argument | Description |
+|---|---|
+| `table` | Table name, e.g. users |
+
+| Option | Description |
+|---|---|
+| `--force` | Overwrite the controller, the form and the views |
+| `--module=<value>` | Write the pages into a module, e.g. admin |
+
+```bash
+crest make:scaffold users
+crest make:scaffold users --module=admin
+```
+
+Aliases: none. Flavors: MVC. See [Generating scaffolds](#generating-scaffolds).
+
+### `new`
+
+Create an ADR or MVC project
+
+```text
+crest new <name> [options]
+```
+
+Creates an MVC or an ADR project in the folder \<name\> of the working directory, or in `--directory`. In a terminal, it asks for each value that no option gives; `--no-interaction` takes the defaults.
+
+By default, new runs nothing: no composer, no docker, no network. It writes the files and prints the next steps.
+
+| Argument | Description |
+|---|---|
+| `name` | Project directory, e.g. my-app |
+
+| Option | Description |
+|---|---|
+| `--flavor=<value>` | Flavor: mvc or adr. Default: mvc |
+| `--template-engine=<value>` | The view engine of an MVC project: phtml, volt, or none for no views. An ADR project has no views, so new stops when you give it. Default: phtml |
+| `--namespace=<value>` | Root namespace for the generated code. Default: App |
+| `--php=<value>` | PHP version for composer.json and the Dockerfile, major.minor, 8.2 or later. Default: 8.4 |
+| `--phalcon=<value>` | Phalcon: v5 (ext-phalcon ^5.24.1) or v6 (phalcon/phalcon ^6.0). Default: v5 |
+| `--runtime=<value>` | Where the project commands run (the runtime key of crest.php): host or docker. Default: docker |
+| `--service=<value>` | The docker compose service, for docker. Default: app |
+| `--database=<value>` | The database: none, mariadb, mysql, pgsql or sqlite. Default: none |
+| `--camel-case` | MVC: property names in camelCase (models.camelCase of crest.php) |
+| `--get-set` | MVC: protected properties with a getter and a setter (models.getSet of crest.php) |
+| `--force` | Write into a directory that is not empty, and overwrite files with the same names |
+
+```bash
+crest new my-app                              # an MVC project
+crest new my-app --flavor=adr
+crest new my-app --phalcon=v6 --runtime=host  # Phalcon v6, with the PHP of the host
+```
+
+Aliases: none. See [Creating a project](#creating-a-project).
+
+### `route:list`
+
+List the routes the application answers
+
+```text
+crest route:list [options]
+```
+
+Lists each route that the application answers. An ADR application has no routes file: the command reads the action classes and asks the router of the framework what each one answers.
+
+```bash
+crest route:list
+```
+
+Aliases: none. Flavors: ADR.
+
+### `serve`
+
+Start PHP's built-in web server for the project
+
+```text
+crest serve [options]
+```
+
+Starts the built-in web server of PHP for the project, with the router script .htrouter.php and the document root public. The port is `--port`, else APP_PORT from the environment, else APP_PORT in .env, else 8080.
+
+Press Ctrl+C to stop the server.
+
+| Option | Description |
+|---|---|
+| `--port=<value>` | Port, 1 to 65535. Default: APP_PORT, then 8080 |
+
+```bash
+crest serve
+crest serve --port=9000
+```
+
+Aliases: `server`. See [Running a project](#running-a-project).
+
+### `stub:publish`
+
+Copy packaged stubs into the project for editing
+
+```text
+crest stub:publish [name] [options]
+```
+
+Copies the packaged stubs into resources/stubs of the project, where crest looks for them first. Edit the copies to change what the generators write. A project stub, which new uses, is copied only when you give its name.
+
+| Argument | Description |
+|---|---|
+| `name` | A single stub, e.g. action. Omit to publish them all |
+
+| Option | Description |
+|---|---|
+| `--flavor=<value>` | The flavor of a project stub, before the project exists. Default: mvc |
+| `--force` | Overwrite stubs the project has already published |
+
+```bash
+crest stub:publish         # all the stubs
+crest stub:publish action
+```
+
+Aliases: none. Flavors: ADR, MVC. See [Custom stubs](#custom-stubs).
+
+### `up`
+
+Start the project containers
+
+```text
+crest up [options]
+```
+
+Starts the containers of the project with docker compose. Run it with a crest outside the vendor folder of the project, for example the global crest or the launcher ./crest. Then run install.
+
+| Option | Description |
+|---|---|
+| `--build` | Rebuild the images first |
+
+```bash
+crest up
+crest up --build  # rebuild the images first
+```
+
+Aliases: none. See [Running a project](#running-a-project).
 
 ### Global options
 
-| Option | Purpose |
+| Option | Description |
 |---|---|
-| `--config=<file>` | explicit path to `crest.php` |
-| `--directory=<dir>` | where Crest starts to look for `crest.php`; for `new` and `init`, the directory to use |
-| `--trace` | full exception trace |
-| `--help`, `-h` | usage for the current command |
-| `--quiet`, `-q` | suppress non-essential output |
-| `--no-interaction`, `-n` | ask no questions; use the default answers |
-| `--version`, `-V` | Crest version |
+| `--config=<value>` | Path to the project configuration file |
+| `--directory=<value>` | Directory to use instead of the working directory |
+| `--trace` | Show the full exception trace |
+| `--help`, `-h` | Show this help |
+| `--quiet`, `-q` | Suppress non-essential output |
+| `--no-interaction`, `-n` | Ask no questions; use the default answers |
+| `--version`, `-V` | Show the version |
+
+<!-- crest:commands:end -->
 
 ## References
 
