@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Docs;
 
 use Crest\Commands;
+use Crest\Tests\Support\Console\FakeCommand;
 use Crest\Tests\Support\Docs\CommandReference;
+use Crest\Tests\Support\InstalledPackages;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -38,6 +40,7 @@ use function sort;
  */
 final class CommandReferenceTest extends TestCase
 {
+    use InstalledPackages;
     use ScratchDirectory;
 
     protected function setUp(): void
@@ -47,6 +50,7 @@ final class CommandReferenceTest extends TestCase
 
     protected function tearDown(): void
     {
+        $this->uninstallPackages();
         $this->removeScratchDirectory();
     }
 
@@ -148,7 +152,7 @@ final class CommandReferenceTest extends TestCase
 
     public function testEachCommandOfTheRegistryIsAKeyOfTheSeeMap(): void
     {
-        $names = array_keys(Commands::registry()->all());
+        $names = array_keys(Commands::own()->all());
         $keys  = array_keys(CommandReference::SEE);
 
         sort($names);
@@ -208,6 +212,23 @@ final class CommandReferenceTest extends TestCase
         CommandReference::newestVersion($this->root);
     }
 
+    public function testTheAboutSectionIsTheSameAsItsTemplate(): void
+    {
+        // A section with no option table, the aliases in code spans and a
+        // "See" link to a heading.
+        $this->assertStringContainsString(
+            "## `about`\n\n"
+            . "Show environment and version information\n\n"
+            . "```text\ncrest about [options]\n```\n\n"
+            . 'Shows the environment and version report. In a project, a global crest gives this command to the '
+            . "crest of the project (vendor/bin/crest), with the same arguments.\n\n"
+            . "```bash\ncrest about\n```\n\n"
+            . 'Aliases: `info`, `i`. See [The global Crest and the project Crest]'
+            . "(/1.0/how-crest-works#the-global-crest-and-the-project-crest).\n\n",
+            (new CommandReference('1.0'))->commands()
+        );
+    }
+
     public function testTheCommandsHaveHeadingsOfTheSecondLevel(): void
     {
         $commands = (new CommandReference('1.0'))->commands();
@@ -215,6 +236,23 @@ final class CommandReferenceTest extends TestCase
         $this->assertStringStartsWith("## `about`\n", $commands);
         $this->assertStringContainsString("\n## Global options\n", $commands);
         $this->assertStringNotContainsString('###', $commands);
+    }
+
+    public function testTheDownSectionIsTheSameAsItsTemplate(): void
+    {
+        // A section with an option table, examples with aligned comments,
+        // no aliases and a "See" link to a page.
+        $this->assertStringContainsString(
+            "## `down`\n\n"
+            . "Stop and remove the project containers\n\n"
+            . "```text\ncrest down [options]\n```\n\n"
+            . 'Stops and removes the containers of the project with docker compose. Run it with a crest outside '
+            . "the vendor folder of the project, for example the global crest or the launcher ./crest.\n\n"
+            . "| Option | Description |\n|---|---|\n| `--volumes` | Remove the named volumes too |\n\n"
+            . "```bash\ncrest down\ncrest down --volumes  # also remove the named volumes\n```\n\n"
+            . "Aliases: none. See [Running a Project](/1.0/running).\n\n",
+            (new CommandReference('1.0'))->commands()
+        );
     }
 
     public function testTheFlavorTableGivesEachFlavorThatNewCanCreate(): void
@@ -256,6 +294,24 @@ final class CommandReferenceTest extends TestCase
         );
     }
 
+    public function testTheProseHasNoCharacterThatMarkdownReads(): void
+    {
+        // escape() covers | < > { }. A help text with *, _, [ or \ outside a
+        // code span renders in another way: escape it in the generator first.
+        // An underscore in a word (APP_PORT) is not emphasis.
+        $reference = new CommandReference('1.0');
+        $prose     = preg_replace(
+            ['/^```.*?^```$/ms', '/`[^`]*`/', '/See \[[^\]]*\]\([^)]*\)/', '/\\\\[|<>{}]/'],
+            '',
+            $reference->commands() . "\n" . $reference->flavors()
+        );
+
+        $this->assertDoesNotMatchRegularExpression(
+            '/[*\[\\\\]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/u',
+            (string) $prose
+        );
+    }
+
     public function testTheReferenceEscapesTheTextOfACommand(): void
     {
         $commands = (new CommandReference('1.0'))->commands();
@@ -269,6 +325,18 @@ final class CommandReferenceTest extends TestCase
         $reference = new CommandReference('1.0');
 
         $this->assertStringNotContainsString("\r", $reference->commands() . $reference->flavors());
+    }
+
+    public function testTheReferenceHasOnlyTheCommandsOfCrest(): void
+    {
+        // A package in the vendor folder adds a command (extra.crest.commands):
+        // the guide documents the commands of crest only.
+        $this->installPackages($this->root, [[Commands::KEY => ['commands' => ['zz:package' => FakeCommand::class]]]]);
+
+        $reference = new CommandReference('1.0');
+
+        $this->assertStringNotContainsString('zz:package', $reference->flavors());
+        $this->assertStringNotContainsString('## `fake`', $reference->commands());
     }
 
     public function testTheReferencePutsTheOptionsOfTheProseInCodeSpans(): void
