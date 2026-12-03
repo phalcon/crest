@@ -738,7 +738,7 @@ final class NewCommandDatabaseTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertMatchesRegularExpression(
-            '/--database +The database: none, mariadb, mysql, pgsql or sqlite\R/',
+            '/--database=<value> +The database: none, mariadb, mysql, pgsql or sqlite\. Default: none\R/',
             $this->readStdout()
         );
         $this->assertMatchesRegularExpression(

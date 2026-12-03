@@ -22,6 +22,7 @@ use Crest\Console\Registry;
 use Crest\Tests\Support\CapturesOutput;
 use Crest\Tests\Support\Console\AskingCommand;
 use Crest\Tests\Support\Console\FakeCommand;
+use Crest\Tests\Support\Console\NotedCommand;
 use Crest\Tests\Support\Console\ThrowingCommand;
 use PHPUnit\Framework\TestCase;
 
@@ -55,6 +56,11 @@ final class KernelTest extends TestCase
         yield 'the version' => [['-V'], null];
         yield 'the double dash' => [['--', 'x'], null];
         yield 'a command' => [['route:list', '--trace'], 'route:list'];
+    }
+
+    public function testACommandHasNoNotesByDefault(): void
+    {
+        $this->assertSame([], (new FakeCommand())->notes());
     }
 
     public function testAliasReachesTheOutput(): void
@@ -160,6 +166,35 @@ final class KernelTest extends TestCase
         $this->assertStringContainsString('Usage: demo fake', $output);
         $this->assertStringContainsString('--directory', $output);
         $this->assertStringNotContainsString('hello', $output);
+    }
+
+    public function testHelpShowsTheAliasesOfTheCommand(): void
+    {
+        $this->aliasedKernel()->handle(['demo', 'fake', '--help']);
+
+        $this->assertStringContainsString('Aliases: f, greet' . PHP_EOL, $this->readStdout());
+    }
+
+    public function testHelpShowsTheNotesOfTheCommand(): void
+    {
+        $registry = (new Registry())->add('noted', NotedCommand::class);
+        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+
+        $kernel->handle(['demo', 'noted', '--help']);
+
+        $this->assertStringEndsWith('Note one' . PHP_EOL . 'Note two' . PHP_EOL, $this->readStdout());
+    }
+
+    public function testHelpThroughAnAliasShowsTheAliases(): void
+    {
+        // The kernel takes the name from the definition, not from the token:
+        // `greet --help` shows the aliases of `fake`.
+        $this->aliasedKernel()->handle(['demo', 'greet', '--help']);
+
+        $output = $this->readStdout();
+
+        $this->assertStringContainsString('Usage: demo fake', $output);
+        $this->assertStringContainsString('Aliases: f, greet' . PHP_EOL, $output);
     }
 
     public function testKnownCommandRuns(): void
@@ -363,6 +398,13 @@ final class KernelTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertSame('hello world' . PHP_EOL, $this->readStdout());
+    }
+
+    private function aliasedKernel(): Kernel
+    {
+        $registry = (new Registry())->add('fake', FakeCommand::class, 'f', 'greet');
+
+        return new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
     }
 
     /**

@@ -88,11 +88,46 @@ final class DefinitionTest extends TestCase
         $this->assertSame(OptionMode::Required, $definition->findOption('stub')?->mode);
     }
 
+    public function testExamplesAreEmptyByDefault(): void
+    {
+        $this->assertSame([], Definition::for('x')->getExamples());
+    }
+
+    public function testExamplesKeepTheOrderOfTheCalls(): void
+    {
+        $definition = Definition::for('make:model');
+
+        $this->assertSame($definition, $definition->example('make:model users'));
+
+        $definition->example('make:model --all', 'all the tables');
+
+        $examples = $definition->getExamples();
+
+        $this->assertCount(2, $examples);
+        $this->assertSame('make:model users', $examples[0]->line);
+        $this->assertSame('', $examples[0]->comment);
+        $this->assertSame('make:model --all', $examples[1]->line);
+        $this->assertSame('all the tables', $examples[1]->comment);
+    }
+
     public function testFindOptionResolvesAShortAlias(): void
     {
         $definition = Definition::for('about')->option('help|h', 'Help');
 
         $this->assertSame('help', $definition->findOption('h')?->name);
+    }
+
+    public function testHelpIsEmptyByDefault(): void
+    {
+        $this->assertSame('', Definition::for('x')->getHelp());
+    }
+
+    public function testHelpIsExposed(): void
+    {
+        $definition = Definition::for('x');
+
+        $this->assertSame($definition, $definition->help("One.\n\nTwo."));
+        $this->assertSame("One.\n\nTwo.", $definition->getHelp());
     }
 
     public function testMergeKeepsBothSetsOfOptions(): void
@@ -105,6 +140,19 @@ final class DefinitionTest extends TestCase
         $this->assertNotNull($merged->findOption('trace'));
         $this->assertNotNull($merged->findOption('force'));
         $this->assertSame('make:action', $merged->getName());
+    }
+
+    public function testMergeKeepsTheHelpAndTheExamples(): void
+    {
+        $definition = Definition::for('make:model')
+            ->help('Help.')
+            ->example('make:model users');
+
+        $merged = $definition->merge(Definition::for('')->option('trace'));
+
+        $this->assertSame('Help.', $merged->getHelp());
+        $this->assertCount(1, $merged->getExamples());
+        $this->assertSame('make:model users', $merged->getExamples()[0]->line);
     }
 
     public function testMergeThrowsOnACollidingOptionName(): void

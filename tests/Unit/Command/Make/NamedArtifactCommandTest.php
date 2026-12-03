@@ -20,6 +20,16 @@ use PHPUnit\Framework\TestCase;
 
 final class NamedArtifactCommandTest extends TestCase
 {
+    public function testTheBaseAddsTheHelpAndTheFirstExample(): void
+    {
+        $definition = $this->definition();
+
+        $this->assertSame('Creates a widget.', $definition->getHelp());
+        $this->assertCount(1, $definition->getExamples());
+        $this->assertSame('make:widget Blue', $definition->getExamples()[0]->line);
+        $this->assertSame('', $definition->getExamples()[0]->comment);
+    }
+
     public function testTheBaseDeclaresTheForceOption(): void
     {
         $option = $this->definition()->findOption('force');
@@ -67,6 +77,11 @@ final class NamedArtifactCommandTest extends TestCase
             protected function flavors(): array
             {
                 return [Flavor::ADR];
+            }
+
+            protected function help(): string
+            {
+                return 'Creates a widget.';
             }
 
             protected function key(): string

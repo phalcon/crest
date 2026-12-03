@@ -855,7 +855,7 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertMatchesRegularExpression(
-            '/--directory +Directory to use instead of the working directory\R/',
+            '/--directory=<value> +Directory to use instead of the working directory\R/',
             $this->readStdout()
         );
     }
@@ -1173,6 +1173,18 @@ final class NewCommandTest extends TestCase
         $this->runCommand(['my-app']);
 
         $this->assertSame("/vendor/\n", $this->read('.gitignore'));
+    }
+
+    public function testTheHelpGivesThePhalconConstraints(): void
+    {
+        $status = $this->runInWorkingDirectory(['--help']);
+
+        $this->assertSame(0, $status);
+        $this->assertMatchesRegularExpression(
+            '/--phalcon=<value> +Phalcon: v5 \(ext-phalcon \^5\.24\.1\) or v6 \(phalcon\/phalcon \^6\.0\)'
+            . '\. Default: v5\R/',
+            $this->readStdout()
+        );
     }
 
     public function testTheLauncherIsExecutable(): void
