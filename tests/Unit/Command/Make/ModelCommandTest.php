@@ -232,7 +232,8 @@ final class ModelCommandTest extends TestCase
 
         $this->assertStops(
             ['users'],
-            "the project container has no 'db' service; register one with a provider (crest make:provider Db)"
+            "the project container has no 'db' service; add a database with crest make:database <driver> "
+            . '(mariadb, mysql, pgsql or sqlite), or register a Phalcon database adapter as db'
         );
     }
 

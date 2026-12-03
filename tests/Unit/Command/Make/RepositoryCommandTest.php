@@ -169,8 +169,9 @@ final class RepositoryCommandTest extends TestCase
 
         $this->assertStops(
             ['users'],
-            "the project container has no 'db' service; register a Phalcon\DataMapper\Pdo\Connection with the "
-            . 'alias db (crest make:provider Db)'
+            "the project container has no 'db' service; add a database with crest make:database <driver> "
+            . '(mariadb, mysql, pgsql or sqlite), or register a Phalcon\DataMapper\Pdo\Connection with the '
+            . 'alias db'
         );
     }
 
