@@ -12,8 +12,9 @@
 declare(strict_types=1);
 
 /**
- * `composer docs`: writes the Command reference and the flavor table of
- * docs/index.md from the command definitions.
+ * `composer docs`: writes the flavor table of introduction.mdx and the
+ * Command reference of commands.mdx, in the newest version folder of the
+ * documentation site, from the command definitions.
  */
 
 use Crest\Tests\Support\Docs\CommandReference;
@@ -22,6 +23,9 @@ $root = dirname(__DIR__, 3);
 
 require $root . '/vendor/autoload.php';
 
-$updated = (new CommandReference())->write($root . '/docs/index.md');
+$content = $root . '/docs/src/content';
+$version = CommandReference::newestVersion($content);
+$folder  = 'docs/src/content/docs-' . $version;
+$updated = (new CommandReference($version))->write($root . '/' . $folder);
 
-echo (true === $updated ? 'Updated docs/index.md' : 'docs/index.md is up to date') . "\n";
+echo (true === $updated ? 'Updated ' . $folder : $folder . ' is up to date') . "\n";

@@ -27,9 +27,11 @@ use RuntimeException;
 use function array_filter;
 use function array_map;
 use function array_values;
+use function basename;
 use function count;
 use function file_get_contents;
 use function file_put_contents;
+use function glob;
 use function implode;
 use function in_array;
 use function ksort;
@@ -45,54 +47,73 @@ use function strpos;
 use function strtr;
 use function substr;
 use function substr_count;
+use function usort;
+use function version_compare;
+
+use const GLOB_ONLYDIR;
 
 /**
- * Writes the Command reference and the flavor table of the guide from the
- * command definitions. Each block goes between its two markers. The rest of
- * the guide does not change.
+ * Writes the flavor table of `introduction.mdx` and the Command reference of
+ * `commands.mdx` from the command definitions, in a version folder of the
+ * documentation site. Each block goes between its two markers. The rest of
+ * the page does not change.
  *
  * The text uses "\n" for each line end, on each OS.
  */
 final class CommandReference
 {
-    public const COMMANDS_END = '<!-- crest:commands:end -->';
+    public const COMMANDS_END = '{/* crest:commands:end */}';
 
-    public const COMMANDS_START = '<!-- crest:commands:start -->';
+    public const COMMANDS_START = '{/* crest:commands:start */}';
 
-    public const FLAVORS_END = '<!-- crest:flavors:end -->';
+    public const FLAVORS_END = '{/* crest:flavors:end */}';
 
-    public const FLAVORS_START = '<!-- crest:flavors:start -->';
+    public const FLAVORS_START = '{/* crest:flavors:start */}';
 
     /**
-     * The heading of the guide section for each command. Null for a command
-     * that has no section.
+     * The page of the guide for each command: the link text and the path in
+     * the version. The text is the title of the page, or the heading of the
+     * anchor. Null for a command that has no page.
+     *
+     * @var array<string, array{string, string}|null>
      */
     public const SEE = [
-        'about'           => 'The global Crest and the project Crest',
-        'config:show'     => 'Configuration',
-        'container:list'  => 'Commands that boot the project',
-        'down'            => 'Running a project',
-        'event:list'      => 'Commands that boot the project',
-        'init'            => 'Adding Crest to an existing project',
-        'install'         => 'Running a project',
+        'about'           => [
+            'The global Crest and the project Crest',
+            'how-crest-works#the-global-crest-and-the-project-crest',
+        ],
+        'config:show'     => ['Configuration', 'configuration'],
+        'container:list'  => ['Commands that Boot the Project', 'booting'],
+        'down'            => ['Running a Project', 'running'],
+        'event:list'      => ['Commands that Boot the Project', 'booting'],
+        'init'            => ['Adding Crest to an Existing Project', 'existing-project'],
+        'install'         => ['Running a Project', 'running'],
         'list'            => null,
-        'make:action'     => 'Generating actions',
-        'make:command'    => 'Adding commands from a package',
-        'make:controller' => 'Generating controllers',
-        'make:database'   => 'Adding a database',
+        'make:action'     => ['Generating Actions', 'actions'],
+        'make:command'    => ['Adding Commands from a Package', 'package-commands'],
+        'make:controller' => ['Generating Controllers', 'controllers'],
+        'make:database'   => ['Adding a Database', 'database'],
         'make:middleware' => null,
-        'make:model'      => 'Generating models',
-        'make:module'     => 'Generating modules',
+        'make:model'      => ['Generating Models', 'models'],
+        'make:module'     => ['Generating Modules', 'modules'],
         'make:provider'   => null,
-        'make:repository' => 'Generating repositories',
+        'make:repository' => ['Generating Repositories', 'repositories'],
         'make:responder'  => null,
-        'make:scaffold'   => 'Generating scaffolds',
-        'new'             => 'Creating a project',
+        'make:scaffold'   => ['Generating Scaffolds', 'scaffolds'],
+        'new'             => ['Creating a Project', 'creating-a-project'],
         'route:list'      => null,
-        'serve'           => 'Running a project',
-        'stub:publish'    => 'Custom stubs',
-        'up'              => 'Running a project',
+        'serve'           => ['Running a Project', 'running'],
+        'stub:publish'    => ['Custom Stubs', 'stubs'],
+        'up'              => ['Running a Project', 'running'],
     ];
+
+    /**
+     * @param string $version The version of the folder, for example "1.0".
+     *                        The links of the "See" lines go to its pages.
+     */
+    public function __construct(private readonly string $version)
+    {
+    }
 
     /**
      * The anchor that GitHub gives a heading: lowercase, each character that
@@ -114,6 +135,27 @@ final class CommandReference
     }
 
     /**
+     * The newest version of the folders `docs-<major>.<minor>` in $content.
+     */
+    public static function newestVersion(string $content): string
+    {
+        $versions = [];
+        foreach (glob($content . '/docs-*', GLOB_ONLYDIR) ?: [] as $folder) {
+            if (1 === preg_match('/^docs-(\d+\.\d+)$/', basename($folder), $match)) {
+                $versions[] = $match[1];
+            }
+        }
+
+        if ([] === $versions) {
+            throw new RuntimeException(sprintf("no docs-<version> folder in '%s'", $content));
+        }
+
+        usort($versions, static fn (string $one, string $two): int => version_compare($two, $one));
+
+        return $versions[0];
+    }
+
+    /**
      * Plain text as Markdown prose: escape(), then each option (`--all`) in
      * a code span. The Phalcon site changes a bare `--` into a dash.
      */
@@ -123,13 +165,19 @@ final class CommandReference
     }
 
     /**
-     * The guide with the two blocks written again.
+     * The page with the Command reference written again.
      */
-    public function apply(string $guide): string
+    public function applyCommands(string $page): string
     {
-        $guide = $this->between($guide, self::FLAVORS_START, self::FLAVORS_END, $this->flavors());
+        return $this->between($page, self::COMMANDS_START, self::COMMANDS_END, $this->commands());
+    }
 
-        return $this->between($guide, self::COMMANDS_START, self::COMMANDS_END, $this->commands());
+    /**
+     * The page with the flavor table written again.
+     */
+    public function applyFlavors(string $page): string
+    {
+        return $this->between($page, self::FLAVORS_START, self::FLAVORS_END, $this->flavors());
     }
 
     /**
@@ -154,7 +202,7 @@ final class CommandReference
 
         $rows[] = ['`' . implode('`, `', Kernel::VERSION) . '`', Kernel::VERSION_DESCRIPTION];
 
-        $sections[] = '### Global options' . "\n\n" . $this->table('Option', $rows);
+        $sections[] = '## Global options' . "\n\n" . $this->table('Option', $rows);
 
         return implode("\n\n", $sections);
     }
@@ -190,47 +238,37 @@ final class CommandReference
     }
 
     /**
-     * Writes the blocks into the guide file. True when the file changed.
+     * Writes the flavor table into `introduction.mdx` and the Command
+     * reference into `commands.mdx` of $folder. True when a page changed.
      */
-    public function write(string $file): bool
+    public function write(string $folder): bool
     {
-        $guide = file_get_contents($file);
+        $introduction = $this->writePage($folder . '/introduction.mdx', $this->applyFlavors(...));
+        $commands     = $this->writePage($folder . '/commands.mdx', $this->applyCommands(...));
 
-        if (false === $guide) {
-            throw new RuntimeException(sprintf("cannot read '%s'", $file));
-        }
-
-        $updated = $this->apply($guide);
-
-        if ($updated === $guide) {
-            return false;
-        }
-
-        file_put_contents($file, $updated);
-
-        return true;
+        return $introduction || $commands;
     }
 
     /**
-     * The guide with $content between the two markers, with an empty line
+     * The page with $content between the two markers, with an empty line
      * before and after it.
      */
-    private function between(string $guide, string $start, string $end, string $content): string
+    private function between(string $page, string $start, string $end, string $content): string
     {
         foreach ([$start, $end] as $marker) {
-            if (1 !== substr_count($guide, $marker)) {
-                throw new RuntimeException(sprintf("the guide must have '%s' one time", $marker));
+            if (1 !== substr_count($page, $marker)) {
+                throw new RuntimeException(sprintf("the page must have '%s' one time", $marker));
             }
         }
 
-        $from = (int) strpos($guide, $start);
-        $to   = (int) strpos($guide, $end);
+        $from = (int) strpos($page, $start);
+        $to   = (int) strpos($page, $end);
 
         if ($to < $from) {
-            throw new RuntimeException(sprintf("the guide has '%s' before '%s'", $end, $start));
+            throw new RuntimeException(sprintf("the page has '%s' before '%s'", $end, $start));
         }
 
-        return substr($guide, 0, $from + strlen($start)) . "\n\n" . $content . "\n\n" . substr($guide, $to);
+        return substr($page, 0, $from + strlen($start)) . "\n\n" . $content . "\n\n" . substr($page, $to);
     }
 
     /**
@@ -298,10 +336,10 @@ final class CommandReference
             $parts[] = 'Flavors: ' . implode(', ', $names);
         }
 
-        $heading = self::SEE[$name] ?? null;
+        $see = self::SEE[$name] ?? null;
 
-        if (null !== $heading) {
-            $parts[] = 'See [' . self::escape($heading) . '](#' . self::anchor($heading) . ')';
+        if (null !== $see) {
+            $parts[] = 'See [' . self::escape($see[0]) . '](/' . $this->version . '/' . $see[1] . ')';
         }
 
         return implode('. ', $parts) . '.';
@@ -316,7 +354,7 @@ final class CommandReference
     {
         $definition = $command->define();
         $merged     = $command->define()->merge(Kernel::globals());
-        $blocks     = ['### `' . $definition->getName() . '`'];
+        $blocks     = ['## `' . $definition->getName() . '`'];
 
         if ('' !== $definition->getDescription()) {
             $blocks[] = self::prose($definition->getDescription());
@@ -370,5 +408,29 @@ final class CommandReference
         }
 
         return implode("\n", $lines);
+    }
+
+    /**
+     * Writes the page that $apply gives. True when the page changed.
+     *
+     * @param callable(string): string $apply
+     */
+    private function writePage(string $file, callable $apply): bool
+    {
+        $page = file_get_contents($file);
+
+        if (false === $page) {
+            throw new RuntimeException(sprintf("cannot read '%s'", $file));
+        }
+
+        $updated = $apply($page);
+
+        if ($updated === $page) {
+            return false;
+        }
+
+        file_put_contents($file, $updated);
+
+        return true;
     }
 }

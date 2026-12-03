@@ -15,58 +15,81 @@ namespace Crest\Tests\Unit\Docs;
 
 use Crest\Commands;
 use Crest\Tests\Support\Docs\CommandReference;
+use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 use function array_filter;
 use function array_keys;
+use function count;
 use function dirname;
 use function explode;
 use function file_get_contents;
-use function in_array;
+use function file_put_contents;
+use function is_file;
+use function mkdir;
+use function preg_quote;
 use function sort;
 
 /**
- * The Command reference and the flavor table of the guide come from the
- * command definitions. `composer docs` writes them.
+ * The Command reference and the flavor table of the documentation site come
+ * from the command definitions. `composer docs` writes them into the pages of
+ * the newest version folder.
  */
 final class CommandReferenceTest extends TestCase
 {
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public static function brokenGuides(): iterable
-    {
-        $flavors  = CommandReference::FLAVORS_START . "\n" . CommandReference::FLAVORS_END . "\n";
-        $commands = CommandReference::COMMANDS_START . "\n" . CommandReference::COMMANDS_END . "\n";
+    use ScratchDirectory;
 
+    protected function setUp(): void
+    {
+        $this->makeScratchDirectory('command-reference');
+    }
+
+    protected function tearDown(): void
+    {
+        $this->removeScratchDirectory();
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function brokenPages(): iterable
+    {
         yield 'no flavors start' => [
-            CommandReference::FLAVORS_END . "\n" . $commands,
-            "the guide must have '<!-- crest:flavors:start -->' one time",
+            'applyFlavors',
+            CommandReference::FLAVORS_END . "\n",
+            "the page must have '{/* crest:flavors:start */}' one time",
         ];
         yield 'no flavors end' => [
-            CommandReference::FLAVORS_START . "\n" . $commands,
-            "the guide must have '<!-- crest:flavors:end -->' one time",
+            'applyFlavors',
+            CommandReference::FLAVORS_START . "\n",
+            "the page must have '{/* crest:flavors:end */}' one time",
         ];
         yield 'no commands start' => [
-            $flavors . CommandReference::COMMANDS_END . "\n",
-            "the guide must have '<!-- crest:commands:start -->' one time",
+            'applyCommands',
+            CommandReference::COMMANDS_END . "\n",
+            "the page must have '{/* crest:commands:start */}' one time",
         ];
         yield 'no commands end' => [
-            $flavors . CommandReference::COMMANDS_START . "\n",
-            "the guide must have '<!-- crest:commands:end -->' one time",
+            'applyCommands',
+            CommandReference::COMMANDS_START . "\n",
+            "the page must have '{/* crest:commands:end */}' one time",
         ];
         yield 'two flavors starts' => [
-            CommandReference::FLAVORS_START . "\n" . $flavors . $commands,
-            "the guide must have '<!-- crest:flavors:start -->' one time",
+            'applyFlavors',
+            CommandReference::FLAVORS_START . "\n" . CommandReference::FLAVORS_START . "\n"
+                . CommandReference::FLAVORS_END . "\n",
+            "the page must have '{/* crest:flavors:start */}' one time",
         ];
         yield 'the flavors end first' => [
-            CommandReference::FLAVORS_END . "\n" . CommandReference::FLAVORS_START . "\n" . $commands,
-            "the guide has '<!-- crest:flavors:end -->' before '<!-- crest:flavors:start -->'",
+            'applyFlavors',
+            CommandReference::FLAVORS_END . "\n" . CommandReference::FLAVORS_START . "\n",
+            "the page has '{/* crest:flavors:end */}' before '{/* crest:flavors:start */}'",
         ];
         yield 'the commands end first' => [
-            $flavors . CommandReference::COMMANDS_END . "\n" . CommandReference::COMMANDS_START . "\n",
-            "the guide has '<!-- crest:commands:end -->' before '<!-- crest:commands:start -->'",
+            'applyCommands',
+            CommandReference::COMMANDS_END . "\n" . CommandReference::COMMANDS_START . "\n",
+            "the page has '{/* crest:commands:end */}' before '{/* crest:commands:start */}'",
         ];
     }
 
@@ -80,36 +103,47 @@ final class CommandReferenceTest extends TestCase
         $this->assertSame('makemodel', CommandReference::anchor('`make:model`'));
     }
 
-    public function testApplyChangesOnlyTheTextBetweenTheMarkers(): void
+    public function testApplyCommandsChangesOnlyTheTextBetweenItsMarkers(): void
     {
-        $reference = new CommandReference();
+        $reference = new CommandReference('1.0');
 
-        $guide = "before\n"
-            . CommandReference::FLAVORS_START . "\nold\n" . CommandReference::FLAVORS_END
-            . "\nmiddle\n"
-            . CommandReference::COMMANDS_START . "\nold\n" . CommandReference::COMMANDS_END
+        $page = "before\n" . CommandReference::COMMANDS_START . "\nold\n" . CommandReference::COMMANDS_END
             . "\nafter\n";
 
-        $expected = "before\n"
-            . CommandReference::FLAVORS_START . "\n\n" . $reference->flavors() . "\n\n"
-            . CommandReference::FLAVORS_END
-            . "\nmiddle\n"
-            . CommandReference::COMMANDS_START . "\n\n" . $reference->commands() . "\n\n"
-            . CommandReference::COMMANDS_END
+        $expected = "before\n" . CommandReference::COMMANDS_START . "\n\n" . $reference->commands() . "\n\n"
+            . CommandReference::COMMANDS_END . "\nafter\n";
+
+        $this->assertSame($expected, $reference->applyCommands($page));
+    }
+
+    public function testApplyFlavorsChangesOnlyTheTextBetweenItsMarkers(): void
+    {
+        $reference = new CommandReference('1.0');
+
+        $page = "before\n" . CommandReference::FLAVORS_START . "\nold\n" . CommandReference::FLAVORS_END
             . "\nafter\n";
 
-        $this->assertSame($expected, $reference->apply($guide));
+        $expected = "before\n" . CommandReference::FLAVORS_START . "\n\n" . $reference->flavors() . "\n\n"
+            . CommandReference::FLAVORS_END . "\nafter\n";
+
+        $this->assertSame($expected, $reference->applyFlavors($page));
     }
 
     /**
-     * @dataProvider brokenGuides
+     * @dataProvider brokenPages
      */
-    public function testApplyStopsOnABrokenGuide(string $guide, string $message): void
+    public function testApplyStopsOnABrokenPage(string $method, string $page, string $message): void
     {
+        $reference = new CommandReference('1.0');
+
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage($message);
 
-        (new CommandReference())->apply($guide);
+        if ('applyFlavors' === $method) {
+            $reference->applyFlavors($page);
+        } else {
+            $reference->applyCommands($page);
+        }
     }
 
     public function testEachCommandOfTheRegistryIsAKeyOfTheSeeMap(): void
@@ -123,14 +157,29 @@ final class CommandReferenceTest extends TestCase
         $this->assertSame($names, $keys);
     }
 
-    public function testEachSeeHeadingIsAHeadingOfTheGuide(): void
+    public function testEachSeeLinkIsAPageOrAHeadingOfTheGuide(): void
     {
-        $lines = explode("\n", $this->guide());
+        foreach (array_filter(CommandReference::SEE) as $command => [$text, $path]) {
+            $parts = explode('#', $path, 2);
+            $page  = $this->page($parts[0] . '.mdx');
 
-        foreach (array_filter(CommandReference::SEE) as $command => $heading) {
-            $this->assertTrue(
-                in_array('## ' . $heading, $lines, true) || in_array('### ' . $heading, $lines, true),
-                $command . ': the guide has no heading "' . $heading . '"'
+            $this->assertNotSame('', $page, $command . ': the guide has no page "' . $parts[0] . '"');
+
+            if (1 === count($parts)) {
+                $this->assertContains(
+                    'title: "' . $text . '"',
+                    explode("\n", $page),
+                    $command . ': the page "' . $parts[0] . '" does not have the title "' . $text . '"'
+                );
+
+                continue;
+            }
+
+            $this->assertSame($parts[1], CommandReference::anchor($text), $command . ': the anchor of "' . $text . '"');
+            $this->assertMatchesRegularExpression(
+                '/^#{2,6} ' . preg_quote($text, '/') . '$/m',
+                $page,
+                $command . ': the page "' . $parts[0] . '" has no heading "' . $text . '"'
             );
         }
     }
@@ -140,9 +189,37 @@ final class CommandReferenceTest extends TestCase
         $this->assertSame('a\|b \<c\> \{d\}', CommandReference::escape('a|b <c> {d}'));
     }
 
+    public function testNewestVersionIsTheHighestVersionFolder(): void
+    {
+        foreach (['docs', 'docs-1.0', 'docs-1.9', 'docs-1.10', 'partials'] as $folder) {
+            mkdir($this->root . '/' . $folder, 0o775, true);
+        }
+
+        $this->assertSame('1.10', CommandReference::newestVersion($this->root));
+    }
+
+    public function testNewestVersionStopsWithNoVersionFolder(): void
+    {
+        mkdir($this->root . '/docs', 0o775, true);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage("no docs-<version> folder in '" . $this->root . "'");
+
+        CommandReference::newestVersion($this->root);
+    }
+
+    public function testTheCommandsHaveHeadingsOfTheSecondLevel(): void
+    {
+        $commands = (new CommandReference('1.0'))->commands();
+
+        $this->assertStringStartsWith("## `about`\n", $commands);
+        $this->assertStringContainsString("\n## Global options\n", $commands);
+        $this->assertStringNotContainsString('###', $commands);
+    }
+
     public function testTheFlavorTableGivesEachFlavorThatNewCanCreate(): void
     {
-        $flavors = (new CommandReference())->flavors();
+        $flavors = (new CommandReference('1.0'))->flavors();
         $lines   = explode("\n", $flavors);
 
         $this->assertSame('| Command | ADR | MVC |', $lines[0]);
@@ -155,26 +232,33 @@ final class CommandReferenceTest extends TestCase
 
     public function testTheGlobalOptionsTableHasTheVersionRow(): void
     {
-        $commands = (new CommandReference())->commands();
+        $commands = (new CommandReference('1.0'))->commands();
 
         $this->assertStringContainsString("| `--version`, `-V` | Show the version |", $commands);
         $this->assertStringContainsString("| `--help`, `-h` | Show this help |", $commands);
     }
 
-    public function testTheGuideIsTheSameAsTheDefinitions(): void
+    public function testThePagesAreTheSameAsTheDefinitions(): void
     {
-        $guide = $this->guide();
+        $reference    = new CommandReference($this->version());
+        $introduction = $this->page('introduction.mdx');
+        $commands     = $this->page('commands.mdx');
 
         $this->assertSame(
-            (new CommandReference())->apply($guide),
-            $guide,
-            'docs/index.md is not the same as the command definitions; run composer docs'
+            $reference->applyFlavors($introduction),
+            $introduction,
+            'introduction.mdx is not the same as the command definitions; run composer docs'
+        );
+        $this->assertSame(
+            $reference->applyCommands($commands),
+            $commands,
+            'commands.mdx is not the same as the command definitions; run composer docs'
         );
     }
 
     public function testTheReferenceEscapesTheTextOfACommand(): void
     {
-        $commands = (new CommandReference())->commands();
+        $commands = (new CommandReference('1.0'))->commands();
 
         $this->assertStringContainsString('/company/\{id\}', $commands);
         $this->assertStringContainsString('\<path\>/index', $commands);
@@ -182,7 +266,7 @@ final class CommandReferenceTest extends TestCase
 
     public function testTheReferenceHasNoCarriageReturn(): void
     {
-        $reference = new CommandReference();
+        $reference = new CommandReference('1.0');
 
         $this->assertStringNotContainsString("\r", $reference->commands() . $reference->flavors());
     }
@@ -190,7 +274,7 @@ final class CommandReferenceTest extends TestCase
     public function testTheReferencePutsTheOptionsOfTheProseInCodeSpans(): void
     {
         // The Phalcon site changes a bare -- into a dash (smart punctuation).
-        $commands = (new CommandReference())->commands();
+        $commands = (new CommandReference('1.0'))->commands();
 
         $this->assertStringContainsString('or from each table with `--all` (relations', $commands);
         $this->assertStringContainsString('| With `--all`: the tables to skip', $commands);
@@ -198,8 +282,55 @@ final class CommandReferenceTest extends TestCase
         $this->assertStringContainsString('working directory, or in `--directory`.', $commands);
     }
 
-    private function guide(): string
+    public function testTheSeeLinkGoesToThePageOfTheVersion(): void
     {
-        return (string) file_get_contents(dirname(__DIR__, 3) . '/docs/index.md');
+        $commands = (new CommandReference('1.0'))->commands();
+
+        $this->assertStringContainsString('See [Running a Project](/1.0/running).', $commands);
+        $this->assertStringContainsString(
+            'See [The global Crest and the project Crest]'
+                . '(/1.0/how-crest-works#the-global-crest-and-the-project-crest).',
+            $commands
+        );
+        $this->assertStringContainsString(
+            'See [Running a Project](/2.0/running).',
+            (new CommandReference('2.0'))->commands()
+        );
+    }
+
+    public function testWriteWritesBothPagesAndChangesNothingOnTheSecondRun(): void
+    {
+        $flavors   = CommandReference::FLAVORS_START . "\n" . CommandReference::FLAVORS_END . "\n";
+        $commands  = CommandReference::COMMANDS_START . "\n" . CommandReference::COMMANDS_END . "\n";
+        $reference = new CommandReference('1.0');
+
+        file_put_contents($this->root . '/introduction.mdx', $flavors);
+        file_put_contents($this->root . '/commands.mdx', $commands);
+
+        $this->assertTrue($reference->write($this->root));
+        $this->assertSame(
+            $reference->applyFlavors($flavors),
+            file_get_contents($this->root . '/introduction.mdx')
+        );
+        $this->assertSame(
+            $reference->applyCommands($commands),
+            file_get_contents($this->root . '/commands.mdx')
+        );
+        $this->assertFalse($reference->write($this->root));
+    }
+
+    /**
+     * A page of the newest version folder, or '' when it does not exist.
+     */
+    private function page(string $name): string
+    {
+        $file = dirname(__DIR__, 3) . '/docs/src/content/docs-' . $this->version() . '/' . $name;
+
+        return true === is_file($file) ? (string) file_get_contents($file) : '';
+    }
+
+    private function version(): string
+    {
+        return CommandReference::newestVersion(dirname(__DIR__, 3) . '/docs/src/content');
     }
 }
