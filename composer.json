@@ -46,6 +46,7 @@
     "archive": {
         "exclude": [
             "/.github",
+            "/docs",
             "/resources/docker",
             "/resources/phpcs.xml",
             "/resources/phpstan.neon",

@@ -8,7 +8,7 @@ Hello!
 - [ ] I have checked that another pull request for this purpose does not exist
 - [ ] I wrote some tests for this PR
 - [ ] `composer test`, `composer cs` and `composer analyze` all pass
-- [ ] I have created a PR for the [documentation](https://github.com/phalcon/docs) about this change, if user facing
+- [ ] I have updated the documentation pages in `docs/src/content/` (the newest version folder) about this change, if user facing
 
 Small description of change:
 
