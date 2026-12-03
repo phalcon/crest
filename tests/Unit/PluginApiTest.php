@@ -21,6 +21,7 @@ use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Console\Parsing\Example;
 use Crest\Project\Config;
 use Crest\Project\ProjectContext;
 use PHPUnit\Framework\TestCase;
@@ -50,6 +51,7 @@ final class PluginApiTest extends TestCase
             [
                 Command::class,
                 Definition::class,
+                Example::class,
                 Exception::class,
                 Input::class,
                 Output::class,

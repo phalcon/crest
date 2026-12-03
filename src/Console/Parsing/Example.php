@@ -16,6 +16,8 @@ namespace Crest\Console\Parsing;
 /**
  * One example of a command line. The line has no tool name. The comment can
  * be empty.
+ *
+ * @api
  */
 final class Example
 {
