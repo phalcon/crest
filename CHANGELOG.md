@@ -194,6 +194,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Changed the help of `make:action --template` to the form of the other options (`Default: <path>/index`), and the help of `make:controller` and `make:module`: they name the view and the views folder only for a project with views. [#16](https://github.com/phalcon/crest/issues/16)
 - Changed `Crest\Console\Parsing\Example` to part of the API for a package (`@api`): `Definition::getExamples()` gives it. [#16](https://github.com/phalcon/crest/issues/16)
 - Changed `.gitattributes`: the `.mdx` pages have LF on each OS, so the drift test of the Command reference passes on a Windows checkout with `core.autocrlf`. [#16](https://github.com/phalcon/crest/issues/16)
+- Changed the error of `make:model` and `make:repository` in a project with no `db` service: it names `crest make:database <driver>`, which adds the whole database, before the other way (a service of your own). [#16](https://github.com/phalcon/crest/issues/16)
 
 ### Fixed
 
