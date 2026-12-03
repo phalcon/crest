@@ -108,6 +108,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Added a list of schemas to `models.schema`, for example `['public', 'billing']`; the first is the default schema. `make:model`, `make:model --all` and `make:scaffold` read the tables, the columns and the foreign keys of each schema, and each base calls `setSchema()` with the schema of its table. A table of another schema is `<schema>.<table>` in the commands, `--exclude`, `models.classes` and the `RelationAlias` keys, and `<default>.<table>` is the table. A foreign key between two schemas of the list gives a `belongsTo()` and a `hasMany()`. A table name in two schemas keeps its class in the default schema, and the other table stops until `models.classes` gives it a class. [#86](https://github.com/phalcon/crest/issues/86)
 - Added `ModelNames::schemas()`, `isList()`, `tableOf()`, `name()`, `nameOf()` and `withTables()`, `ModelTables::listed()` and `ModelProperties::ofName()`. [#86](https://github.com/phalcon/crest/issues/86)
 - Added a CI job for mutation testing: Infection on PHP 8.4 with `phalcon/phalcon`, for all of `src/`, on each push and pull request, gated at MSI 100. `infection/infection` is a dev dependency. [#16](https://github.com/phalcon/crest/issues/16)
+- Added the help of each command: `crest <command> --help` shows a help text, examples, the value marker and the default of each option, the aliases and the flavors. The Command reference of the guide comes from the same definitions (`composer docs`), and a test checks it. New: `Definition::help()`, `Definition::example()` and `Command::notes()`. [#16](https://github.com/phalcon/crest/issues/16)
 
 ### Changed
 
@@ -186,6 +187,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Changed `crest new` for the releases of Phalcon: a v5 project requires `ext-phalcon` `^5.24.1` (it was `^5.18`), also in the `pie install` line of its Dockerfile, and a v6 project requires `phalcon/phalcon` `^6.0` (it was `^6.0@RC`). cphalcon 5.24.1 and `phalcon/phalcon` 6.0.0 are the first releases with all the fixes that crest needs: the PIE build of cphalcon 5.24.0 does not have three of them. [#100](https://github.com/phalcon/crest/issues/100)
 - Changed the dev dependencies to the releases: `phalcon/phalcon` `^6.0` (it was the branch `v6.0.x-dev`), with `minimum-stability` `stable`. CI installs cphalcon `^5.24.1` for the v5 variant (it was `^5.18`), so the database tests that skipped before cphalcon 5.24.0 run there. [#100](https://github.com/phalcon/crest/issues/100)
 - Changed the coverage floor of CI (octocov) to 98.6% (it was 95%), below the measured 99.8%. A pull request also needs `diff >= 0`, as before. [#14](https://github.com/phalcon/crest/issues/14)
+- Changed the README: it is shorter, and it points to the documentation. [#16](https://github.com/phalcon/crest/issues/16)
 
 ### Fixed
 
