@@ -52,7 +52,12 @@ final class ShowCommand extends ProjectCommand
 
     public function define(): Definition
     {
-        return Definition::for('config:show', 'Show the resolved project configuration');
+        return Definition::for('config:show', 'Show the resolved project configuration')
+            ->help(
+                'Shows the configuration that crest resolved for the project, and where each value comes from: '
+                . 'declared in crest.php, or the default. It does not start the front controller of the project.'
+            )
+            ->example('config:show');
     }
 
     public function handle(Input $input, Output $output): int

@@ -64,7 +64,14 @@ final class PublishCommand extends ProjectCommand
         return Definition::for('stub:publish', 'Copy packaged stubs into the project for editing')
             ->argument('name', false, 'A single stub, e.g. action. Omit to publish them all')
             ->option('flavor=s', 'The flavor of a project stub, before the project exists. Default: mvc')
-            ->option('force', 'Overwrite stubs the project has already published');
+            ->option('force', 'Overwrite stubs the project has already published')
+            ->help(
+                'Copies the packaged stubs into resources/stubs of the project, where crest looks for them first. '
+                . 'Edit the copies to change what the generators write. A project stub, which new uses, is copied only '
+                . 'when you give its name.'
+            )
+            ->example('stub:publish', 'all the stubs')
+            ->example('stub:publish action');
     }
 
     public function handle(Input $input, Output $output): int

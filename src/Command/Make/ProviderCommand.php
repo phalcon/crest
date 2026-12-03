@@ -71,6 +71,12 @@ final class ProviderCommand extends NamedArtifactCommand
         parent::guidance($config, $output, $values + ['front' => $front], 'override');
     }
 
+    protected function help(): string
+    {
+        return 'Creates a service provider class. Then crest prints the line that registers it in the front '
+            . 'controller.';
+    }
+
     protected function key(): string
     {
         return 'provider';

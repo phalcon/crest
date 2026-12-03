@@ -112,7 +112,15 @@ final class ScaffoldCommand extends ProjectCommand
             ->argument('table', true, 'Table name, e.g. users')
             // No declared default: resolveOptions() supplies false for a flag.
             ->option('force', 'Overwrite the controller, the form and the views')
-            ->option('module=s', 'Write the pages into a module, e.g. admin');
+            ->option('module=s', 'Write the pages into a module, e.g. admin')
+            ->help(
+                'Writes CRUD pages for one table of the database: a model, a form, a controller and three views. The '
+                . 'pages have no login and no CSRF check.'
+                . "\n\n"
+                . 'Run it again when the table changes: crest writes the bases of the model and the form again.'
+            )
+            ->example('make:scaffold users')
+            ->example('make:scaffold users --module=admin');
     }
 
     public function handle(Input $input, Output $output): int

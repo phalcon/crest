@@ -40,7 +40,12 @@ final class AboutCommand extends Command
 
     public function define(): Definition
     {
-        return Definition::for('about', 'Show environment and version information');
+        return Definition::for('about', 'Show environment and version information')
+            ->help(
+                'Shows the environment and version report. In a project, a global crest gives this command to the '
+                . 'crest of the project (vendor/bin/crest), with the same arguments.'
+            )
+            ->example('about');
     }
 
     public function handle(Input $input, Output $output): int

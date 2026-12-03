@@ -71,7 +71,17 @@ final class InitCommand extends Command
         return Definition::for('init', 'Write crest.php for an existing project')
             ->option('flavor=s', 'The flavor of the project: mvc or adr. Default: what init finds')
             ->option('database=s', 'Add a database: none, mariadb, mysql, pgsql or sqlite. Default: none')
-            ->option('force', 'Overwrite an existing crest.php, and DbProvider with --database');
+            ->option('force', 'Overwrite an existing crest.php, and DbProvider with --database')
+            ->help(
+                'Writes crest.php for a project that exists. The project needs a psr-4 entry in composer.json.'
+                . "\n\n"
+                . 'It asks for the namespace, the flavor, the front controller, the folders, the runtime and the '
+                . 'database, and proposes a value that it finds in the project. --no-interaction accepts all the '
+                . 'proposals.'
+            )
+            ->example('init')
+            ->example('init --database=mysql', 'also add a MySQL database')
+            ->example('init --flavor=adr --force', 'overwrite crest.php');
     }
 
     public function handle(Input $input, Output $output): int

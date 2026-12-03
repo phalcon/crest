@@ -81,7 +81,16 @@ final class ServeCommand extends Command
     public function define(): Definition
     {
         return Definition::for('serve', "Start PHP's built-in web server for the project")
-            ->option('port=s', 'Port, 1 to 65535. Default: APP_PORT, then 8080');
+            ->option('port=s', 'Port, 1 to 65535. Default: APP_PORT, then 8080')
+            ->help(
+                'Starts the built-in web server of PHP for the project, with the router script .htrouter.php and the '
+                . 'document root public. The port is --port, else APP_PORT from the environment, else APP_PORT in '
+                . '.env, else 8080.'
+                . "\n\n"
+                . 'Press Ctrl+C to stop the server.'
+            )
+            ->example('serve')
+            ->example('serve --port=9000');
     }
 
     /**

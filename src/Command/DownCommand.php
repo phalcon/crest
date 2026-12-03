@@ -25,7 +25,13 @@ final class DownCommand extends ComposeCommand
     public function define(): Definition
     {
         return Definition::for('down', 'Stop and remove the project containers')
-            ->option('volumes', 'Remove the named volumes too');
+            ->option('volumes', 'Remove the named volumes too')
+            ->help(
+                'Stops and removes the containers of the project with docker compose. Run it with a crest outside '
+                . 'the vendor folder of the project, for example the global crest or the launcher ./crest.'
+            )
+            ->example('down')
+            ->example('down --volumes', 'also remove the named volumes');
     }
 
     public function handle(Input $input, Output $output): int

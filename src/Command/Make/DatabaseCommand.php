@@ -33,7 +33,14 @@ final class DatabaseCommand extends ProjectCommand
         return Definition::for('make:database', 'Add a database to the project')
             ->argument('driver', true, 'The database: mariadb, mysql, pgsql or sqlite')
             // No declared default: resolveOptions() supplies false for a flag.
-            ->option('force', 'Overwrite an existing DbProvider');
+            ->option('force', 'Overwrite an existing DbProvider')
+            ->help(
+                'Adds a database to a project that exists. It writes the new files, for example DbProvider, and '
+                . 'prints the lines to add to the files that exist. For a project with no crest.php, use init '
+                . '--database.'
+            )
+            ->example('make:database mysql')
+            ->example('make:database sqlite --force', 'overwrite DbProvider');
     }
 
     public function handle(Input $input, Output $output): int

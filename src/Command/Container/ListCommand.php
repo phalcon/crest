@@ -36,7 +36,12 @@ final class ListCommand extends ProjectCommand
 {
     public function define(): Definition
     {
-        return Definition::for('container:list', 'List the services registered in the container');
+        return Definition::for('container:list', 'List the services registered in the container')
+            ->help(
+                'Lists the services that the application registers in its container. This command boots the project: '
+                . 'it starts the front controller that the bootstrap key of crest.php names.'
+            )
+            ->example('container:list');
     }
 
     public function handle(Input $input, Output $output): int
