@@ -57,8 +57,9 @@ These types are the API for a package. Each type has `@api` in its docblock:
 
 | Type | Use |
 |---|---|
-| `Crest\Console\Command\Command` | the base class of a command |
-| `Crest\Console\Parsing\Definition` | `for()`, `argument()` and `option()` declare the arguments and options |
+| `Crest\Console\Command\Command` | the base class of a command; `notes()` gives lines for the end of its help |
+| `Crest\Console\Parsing\Definition` | `for()`, `argument()` and `option()` declare the arguments and options; `help()` and `example()` give the help text and the examples of `--help` |
+| `Crest\Console\Parsing\Example` | an example of `getExamples()`: its `line` and its `comment` |
 | `Crest\Console\Input` | the values of the call |
 | `Crest\Console\Output` | `line()`, `success()`, `error()`, `write()`, `table()`, `ask()` and `choice()` |
 | `Crest\Console\Exceptions\Exception` | throw it to stop with one clean error line |

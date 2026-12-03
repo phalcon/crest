@@ -171,7 +171,7 @@ A view action names a template, but crest does not create the template.
 |---|---|
 | `--responder=<value>` | The packaged responder stub to render: json or view. Default: json |
 | `--stub=<value>` | Render a named stub instead; not together with `--responder` |
-| `--template=<value>` | Template the view responder renders; defaults to \<path\>/index |
+| `--template=<value>` | Template the view responder renders. Default: \<path\>/index |
 | `--force` | Overwrite an existing action |
 
 ```bash
@@ -213,7 +213,7 @@ Create an MVC controller
 crest make:controller <name> [options]
 ```
 
-Creates an MVC controller with an empty indexAction(), and the base class CrestControllerBase that it extends. The name must give a class that the dispatcher can find from a URL: Users gives UsersController. Then crest prints the default namespace of the dispatcher, and the URL and the view of indexAction().
+Creates an MVC controller with an empty indexAction(), and the base class CrestControllerBase that it extends. The name must give a class that the dispatcher can find from a URL: Users gives UsersController. Then crest prints the default namespace of the dispatcher, the URL of indexAction(), and its view when the project has views.
 
 | Argument | Description |
 |---|---|
@@ -321,7 +321,7 @@ Create an MVC module
 crest make:module <name> [options]
 ```
 
-Creates an MVC module: Module.php, and the folders for its controllers, models and views. Then crest prints the lines to add to the front controller and the router. The key of the module is its folder in lowercase; use it in `--module`.
+Creates an MVC module: Module.php, and the folders for its controllers and models, and for its views when the project has views. Then crest prints the lines to add to the front controller and the router. The key of the module is its folder in lowercase; use it in `--module`.
 
 | Argument | Description |
 |---|---|
