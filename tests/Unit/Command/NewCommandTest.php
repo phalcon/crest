@@ -705,7 +705,7 @@ final class NewCommandTest extends TestCase
             [
                 'type'        => 'project',
                 'require'     => ['php' => '>=8.4', 'ext-phalcon' => '^5.24.1'],
-                'require-dev' => ['phalcon/crest' => 'dev-master'],
+                'require-dev' => ['phalcon/crest' => '^1.0'],
                 'autoload'    => ['psr-4' => ['App\\' => 'src/']],
                 'config'      => ['sort-packages' => true],
             ],

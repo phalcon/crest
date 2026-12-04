@@ -91,7 +91,7 @@ final class NewCommand extends Command
      * and the project crest (vendor/bin/crest) runs the project commands,
      * because they need the project autoloader and its Phalcon.
      */
-    private const CREST = 'dev-master';
+    private const CREST = '^1.0';
 
     /**
      * Stub name => path in the new project: the files of each flavor. Each
