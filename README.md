@@ -24,18 +24,16 @@ Crest is a command line application for Phalcon. It generates code, shows inform
 
 ## Install
 
-Crest has no tagged release yet. Packagist has only the version `dev-master`, and the default `minimum-stability` of composer is `stable`. Thus give the version in the `composer require` command.
-
 In a project, install Crest as a dev dependency. This copy is the project Crest, in `vendor/bin/crest` (see [The global Crest and the project Crest](https://crest.phalcon.io/latest/how-crest-works#the-global-crest-and-the-project-crest)):
 
 ```bash
-composer require --dev phalcon/crest:dev-master
+composer require --dev phalcon/crest
 ```
 
 To create projects, also install Crest globally. The global composer `vendor/bin` folder must be in your `PATH`:
 
 ```bash
-composer global require phalcon/crest:dev-master
+composer global require phalcon/crest
 ```
 
 On a host with docker and no PHP, one command creates a project, starts it and installs it (see [The setup script](https://crest.phalcon.io/latest/creating-a-project#the-setup-script)):
