@@ -1,0 +1,48 @@
+name: Release
+
+# When a release is published, this workflow attaches resources/setup.sh of
+# the tag of the release to the release, as setup.sh. The script of the
+# newest release is releases/latest/download/setup.sh, and the script of one
+# release is releases/download/<tag>/setup.sh.
+#
+# The attached script has crest_version set to the version of the tag (the
+# tag v1.1.0 gives 1.1.0). Thus the release does not need a change of
+# resources/setup.sh.
+
+on:
+  release:
+    types:
+      - published
+  # To attach the script to a release again, or to a release that was
+  # published before this workflow.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The tag of the release, for example v1.0.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  setup-script:
+    runs-on: ubuntu-latest
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+    steps:
+      - name: Checkout the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Set the crest version of the script
+        run: |
+          sed -i "s/^crest_version=.*/crest_version=${TAG#v}/" resources/setup.sh
+          grep -qx "crest_version=${TAG#v}" resources/setup.sh
+
+      - name: Attach the script to the release
+        run: gh release upload "$TAG" resources/setup.sh --clobber --repo "$GITHUB_REPOSITORY"
