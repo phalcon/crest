@@ -1,0 +1,25 @@
+# 1.0
+
+## Pages
+
+- [Generating Actions](https://crest.phalcon.io/1.0/actions/index.md) — Generate the actions of an ADR project with make:action.
+- [Commands that Boot the Project](https://crest.phalcon.io/1.0/booting/index.md) — The commands that start the front controller of the project to read its services, its listeners and its database.
+- [Changelog](https://crest.phalcon.io/1.0/changelog/index.md) — The changes of each release of Phalcon Crest 1.0.
+- [Command Reference](https://crest.phalcon.io/1.0/commands/index.md) — Each command of Crest, with its arguments, its options and examples.
+- [Configuration](https://crest.phalcon.io/1.0/configuration/index.md) — The keys of crest.php, the project file, with the file that crest new writes for each flavor.
+- [Generating Controllers](https://crest.phalcon.io/1.0/controllers/index.md) — Generate the controllers of an MVC project with make:controller.
+- [Creating a Project](https://crest.phalcon.io/1.0/creating-a-project/index.md) — How crest new writes an MVC or an ADR project, its options, and the setup script for a host with docker only.
+- [Adding a Database](https://crest.phalcon.io/1.0/database/index.md) — Add a database to a new project or to a project that exists, with make:database or the --database option.
+- [Moving from Devtools](https://crest.phalcon.io/1.0/devtools/index.md) — Move a project from Phalcon Devtools to Crest: the Crest command for each devtools command, and the steps for the models.
+- [Adding Crest to an Existing Project](https://crest.phalcon.io/1.0/existing-project/index.md) — Add Crest to a project that exists: crest init writes the project file, crest.php.
+- [How Crest Works](https://crest.phalcon.io/1.0/how-crest-works/index.md) — The project file, the global Crest and the project Crest, the runtime, the launcher and the stubs.
+- [Installation](https://crest.phalcon.io/1.0/installation/index.md) — What Crest needs, and how to install it in a project and globally.
+- [Introduction](https://crest.phalcon.io/1.0/introduction/index.md) — What Crest is, and the two flavors of project that it works with: MVC and ADR.
+- [Generating Models](https://crest.phalcon.io/1.0/models/index.md) — Generate the models of an MVC project from the tables of the database with make:model.
+- [Generating Modules](https://crest.phalcon.io/1.0/modules/index.md) — Generate the modules of an MVC project with make:module.
+- [Adding Commands from a Package](https://crest.phalcon.io/1.0/package-commands/index.md) — Add commands to Crest from a package, in the composer.json of the package.
+- [Quick Start](https://crest.phalcon.io/1.0/quick-start/index.md) — Create a project with crest new, then start it with docker or with PHP on the host.
+- [Generating Repositories](https://crest.phalcon.io/1.0/repositories/index.md) — Generate the repositories of an ADR project for the tables of the database with make:repository.
+- [Running a Project](https://crest.phalcon.io/1.0/running/index.md) — Run a project with docker or with PHP on the host: the commands up, down, install and serve.
+- [Generating Scaffolds](https://crest.phalcon.io/1.0/scaffolds/index.md) — Generate a model, a form, a controller and the views for a table of an MVC project with make:scaffold.
+- [Custom Stubs](https://crest.phalcon.io/1.0/stubs/index.md) — Change the templates that Crest fills in: copy a stub into your project with stub:publish.
