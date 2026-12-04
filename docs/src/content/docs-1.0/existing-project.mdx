@@ -3,10 +3,10 @@ title: "Adding Crest to an Existing Project"
 description: "Add Crest to a project that exists: crest init writes the project file, crest.php."
 ---
 
-For an existing project, `crest init` writes `crest.php` (see [The project file](/1.0/how-crest-works#the-project-file)). If the project does not require Crest yet, add it as a dev dependency first. The `composer require` command needs the version `dev-master` (see [Installation](/1.0/installation)). The commands are the same in both flavors:
+For an existing project, `crest init` writes `crest.php` (see [The project file](/1.0/how-crest-works#the-project-file)). If the project does not require Crest yet, add it as a dev dependency first. The commands are the same in both flavors:
 
 ```bash
-composer require --dev phalcon/crest:dev-master
+composer require --dev phalcon/crest
 crest init
 ```
 
@@ -23,7 +23,7 @@ crest init
 5. The runtime (see [The runtime](/1.0/how-crest-works#the-runtime)). The proposal is docker when the project has `compose.yaml`, `compose.yml`, `docker-compose.yaml` or `docker-compose.yml`. For docker, `init` also asks for the service. The proposal is `app`, or the first service.
 6. The database: `none`, `mariadb`, `mysql`, `pgsql` or `sqlite`. The proposal is `none`. `--database` answers the question. For another answer, `init` adds the database after it writes `crest.php`, as `make:database` does (see [Adding a database](/1.0/database)). When the `provider` folder already has `DbProvider.php`, `init` stops before it writes a file, unless `--force`. `init` does not start the front controller to look for a `db` service: it runs before the project has its autoloader.
 
-Press Enter to accept a proposal. `--no-interaction` accepts all the proposals (see [Global options](/1.0/commands#global-options)). `--force` overwrites an existing `crest.php`. If the project does not require Crest, `init` prints the `composer require` line. Add `:dev-master` to that line (see [Installation](/1.0/installation)).
+Press Enter to accept a proposal. `--no-interaction` accepts all the proposals (see [Global options](/1.0/commands#global-options)). `--force` overwrites an existing `crest.php`. If the project does not require Crest, `init` prints the `composer require` line.
 
 For an MVC project, `init` also writes the `models` key of `crest.php` (see [Configuration](/1.0/configuration)). It writes `'camelCase' => false`, so the models of the project keep their property names. It also writes `'getSet' => false`, so the properties of the models stay public. See [Names](/1.0/models#names) and [Getters and setters](/1.0/models#getters-and-setters).
 

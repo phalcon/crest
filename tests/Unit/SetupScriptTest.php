@@ -378,7 +378,7 @@ final class SetupScriptTest extends TestCase
                 $folder . ': info --format {{.SecurityOptions}}',
                 $folder . ': run --rm -v ' . $folder . ':' . $folder . ' -w ' . $folder
                 . ' -e COMPOSER_HOME=/composer -e APP_PORT composer:2'
-                . ' sh -c <script> setup dev-master 1234 5678 my-app',
+                . ' sh -c <script> setup 1.0.0 1234 5678 my-app',
                 $folder . '/my-app: compose up -d',
                 $folder . '/my-app: compose exec -T app composer install',
             ],
@@ -441,12 +441,12 @@ final class SetupScriptTest extends TestCase
         $this->assertSame(
             [
                 $this->root . ': compose version',
-                $this->root . ': run --rm -e COMPOSER_HOME=/composer composer:2 sh -c <script> setup dev-master',
+                $this->root . ': run --rm -e COMPOSER_HOME=/composer composer:2 sh -c <script> setup 1.0.0',
             ],
             $this->log('docker')
         );
         $this->assertSame(
-            ['global require --quiet --no-interaction phalcon/crest:dev-master'],
+            ['global require --quiet --no-interaction phalcon/crest:1.0.0'],
             $this->log('composer')
         );
     }
@@ -624,13 +624,13 @@ final class SetupScriptTest extends TestCase
                 $this->root . ': info --format {{.SecurityOptions}}',
                 $this->root . ': run --rm -v ' . $this->root . ':' . $this->root . ' -w ' . $this->root
                 . ' -e COMPOSER_HOME=/composer -e APP_PORT composer:2'
-                . ' sh -c <script> setup dev-master 1234 5678 my-app --phalcon v6',
+                . ' sh -c <script> setup 1.0.0 1234 5678 my-app --phalcon v6',
                 $this->root . '/my-app: compose up -d',
                 $this->root . '/my-app: compose exec -T app composer install',
             ],
             $this->log('docker')
         );
-        $this->assertSame(['global require --no-interaction phalcon/crest:dev-master'], $this->log('composer'));
+        $this->assertSame(['global require --no-interaction phalcon/crest:1.0.0'], $this->log('composer'));
         $this->assertSame(['-R 1234:5678 my-app'], $this->log('chown'));
     }
 
