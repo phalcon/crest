@@ -207,7 +207,7 @@ less crest-setup.sh
 sh crest-setup.sh my-app
 ```
 
-`https://phalcon.io/crest-setup` points to `https://raw.githubusercontent.com/phalcon/crest/master/resources/setup.sh`.
+`https://phalcon.io/crest-setup` points to the script of the newest release, `https://github.com/phalcon/crest/releases/latest/download/setup.sh`. The script of one release is `https://github.com/phalcon/crest/releases/download/<tag>/setup.sh`, for example with the tag `v1.0.0`. Each script installs the Crest version of its release.
 
 Do not add a `new` key to a published `project-config` stub for the setup command (see [Commands after `new`](#commands-after-new)). The script runs `new` in a container without docker, so `crest up` fails there. The script runs `./crest up` and `./crest install` itself.
 
