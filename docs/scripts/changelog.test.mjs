@@ -206,7 +206,16 @@ test("the changelog of the repository has the format of phalcon, cphalcon and cr
   assert.deepEqual(text.match(/^# .*$/gm), ["# Changelog"], "one first-level heading");
   assert.doesNotMatch(text, /^## (?!\[)/m, "a second-level heading that is not a release");
   assert.doesNotMatch(text, /\(\[[^\]]+\]\([^)]+\)(?:, ?\[[^\]]+\]\([^)]+\))*\):?$/m, "a reference in parentheses at the end of an entry");
-  assert.match(text, /\n\[Unreleased\]: https:\/\/github\.com\/phalcon\/crest\/commits\/master\n/);
+  // A release has the link of its tag and its date, as in cphalcon. The link of [Unreleased] is there only with its
+  // heading.
+  for (const heading of text.match(/^## .*$/gm)) {
+    assert.match(heading, /^## (?:\[Unreleased\]|\[(\d+\.\d+\.\d+)\]\(https:\/\/github\.com\/phalcon\/crest\/releases\/tag\/v\1\) \(\d{4}-\d{2}-\d{2}\))$/, heading);
+  }
+  assert.equal(
+    /^\[Unreleased\]: https:\/\/github\.com\/phalcon\/crest\/commits\/master$/m.test(text),
+    /^## \[Unreleased\]$/m.test(text),
+    "the link of Unreleased, only with its heading",
+  );
 });
 
 test("the changelog of the repository: each release is on one page, and each version has its own releases", () => {
@@ -218,8 +227,9 @@ test("the changelog of the repository: each release is on one page, and each ver
   const pages = changelogPages(sources, versions, { ...CHANGELOG, name: "Phalcon Crest" });
 
   assert.deepEqual([...pages.keys()], versions);
-  assert.deepEqual(headings(pages.get("1.0")), ["Unreleased"]);
-  assert.ok(pages.get("1.0").endsWith("\n[Unreleased]: https://github.com/phalcon/crest/commits/master\n"), "the link of Unreleased");
+  assert.deepEqual(headings(pages.get("1.0")), ["1.0.0"]);
+  assert.ok(pages.get("1.0").includes("\n## [1.0.0](https://github.com/phalcon/crest/releases/tag/v1.0.0) ("), "the link of the tag");
+  assert.doesNotMatch(pages.get("1.0"), /^\[Unreleased\]:/m, "the link of Unreleased");
 
   const total = sources.reduce((count, source) => count + releases(source.text, source.file).length, 0);
 
