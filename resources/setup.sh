@@ -15,7 +15,7 @@
 set -eu
 
 # The crest that creates the project. The release step sets the release version.
-crest_version=1.0.0
+crest_version=dev-master
 
 usage='usage: setup.sh <name> [options of crest new]'
 
