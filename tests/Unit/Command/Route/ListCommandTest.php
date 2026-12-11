@@ -171,15 +171,22 @@ final class ListCommandTest extends TestCase
 
     public function testNonPhpFilesAreIgnored(): void
     {
+        // Two folders, each with an Action and a file that is not PHP. The walk
+        // does not sort the files, but it completes one folder before it starts
+        // the next. Thus, in each order that the filesystem gives, a file that
+        // is not PHP comes before the Action of the second folder.
         $this->writeAction('Health', 'GetHealth', 'App\Action\Health');
+        $this->writeAction('Status', 'GetStatus', 'App\Action\Status');
         file_put_contents($this->root . '/src/Action/Health/notes.md', 'not an action');
         file_put_contents($this->root . '/src/Action/Health/.gitkeep', '');
+        file_put_contents($this->root . '/src/Action/Status/notes.md', 'not an action');
 
         $this->runCommand();
 
         $output = $this->readStdout();
 
         $this->assertStringContainsString('/health', $output);
+        $this->assertStringContainsString('/status', $output);
         $this->assertStringNotContainsString('notes', $output);
     }
 
