@@ -10,10 +10,14 @@
 # The SQLite files of the database suites (tests/Support/assets).
 /tests/Support/assets/*.sqlite*
 # The documentation site (docs/). pnpm keeps its store at the root of the mount.
-/.pnpm-store/
 docs/node_modules/
 docs/dist/
 docs/.astro/
 docs/.nimbus/
 docs/.tmp/
+docs/src/components.ts
+docs/src/content.config.ts
+docs/src/versions.generated.mjs
+docs/src/pages/
 docs/src/content/docs-*/changelog.md
+/.pnpm-store/
