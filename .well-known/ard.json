@@ -1,0 +1,30 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Phalcon Crest",
+    "identifier": "https://crest.phalcon.io/",
+    "documentationUrl": "https://crest.phalcon.io/"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:crest.phalcon.io:docs:index",
+      "displayName": "Phalcon Crest documentation index",
+      "type": "text/plain",
+      "url": "https://crest.phalcon.io/llms.txt",
+      "representativeQueries": [
+        "Find the Phalcon Crest documentation",
+        "List topics covered by Phalcon Crest"
+      ]
+    },
+    {
+      "identifier": "urn:air:crest.phalcon.io:docs:home",
+      "displayName": "Phalcon Crest overview",
+      "type": "text/markdown",
+      "url": "https://crest.phalcon.io/index.md",
+      "representativeQueries": [
+        "Get started with Phalcon Crest",
+        "Read an overview of Phalcon Crest"
+      ]
+    }
+  ]
+}
