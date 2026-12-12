@@ -5,7 +5,7 @@
     "license": "BSD-3-Clause",
     "keywords": ["phalcon", "cli", "console", "generator", "scaffolding"],
     "require": {
-        "php": "^8.2",
+        "php": ">=8.2 <9.0",
         "ext-tokenizer": "*"
     },
     "require-dev": {
@@ -39,7 +39,9 @@
             "pds/skeleton": false,
             "dealerdirect/phpcodesniffer-composer-installer": true
         },
-        "platform": { "php": "8.2.0" }
+        "platform": {
+            "php": "8.2.99"
+        }
     },
     "minimum-stability": "stable",
     "prefer-stable": true,
