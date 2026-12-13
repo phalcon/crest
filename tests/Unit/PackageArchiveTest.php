@@ -54,6 +54,13 @@ final class PackageArchiveTest extends TestCase
         }
     }
 
+    public function testTheSkeletonScriptsAreNotInThePackage(): void
+    {
+        // Only the release workflow and the tests use them.
+        $this->assertContains('/resources/skeleton', $this->excluded());
+        $this->assertContains('/resources/skeleton', $this->ignored());
+    }
+
     /**
      * The paths of archive.exclude in composer.json, sorted.
      *
