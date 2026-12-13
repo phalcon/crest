@@ -82,7 +82,7 @@ crest: /path/to/my-app has no vendor/bin/crest; run 'crest install' or 'composer
 crest: /path/to/my-app does not require phalcon/crest; run 'composer require --dev phalcon/crest'
 ```
 
-The second message is for a project that does not require Crest.
+The second message is for a project that does not require Crest. With the docker runtime, its command runs composer in the service, for example `docker compose exec app composer require --dev phalcon/crest`: the host can lack the PHP extensions of the project (`ext-phalcon` for v5).
 
 ## The runtime
 

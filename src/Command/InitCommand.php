@@ -156,7 +156,7 @@ final class InitCommand extends Command
         $output->success(sprintf('Created %s', $file));
 
         if (false === Manifest::requires($root, Commands::PACKAGE)) {
-            $output->line(sprintf('Next: composer require --dev %s', Commands::PACKAGE));
+            $output->line('Next: ' . $runtime->command('composer require --dev ' . Commands::PACKAGE));
         }
 
         // make:database does the same from crest.php (#95).

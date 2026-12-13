@@ -132,6 +132,20 @@ final class Runtime
         return $service;
     }
 
+    /**
+     * The command line that runs a command where the project runs: in its
+     * service for a docker runtime, else on the host. The host can lack the
+     * extensions of the project, for example ext-phalcon for v5.
+     */
+    public function command(string $command): string
+    {
+        if (true === $this->isDocker()) {
+            return sprintf('docker compose exec %s %s', $this->service, $command);
+        }
+
+        return $command;
+    }
+
     public function isDocker(): bool
     {
         return self::DOCKER === $this->type;
