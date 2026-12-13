@@ -25,6 +25,7 @@ use SplFileInfo;
 use function array_keys;
 use function chmod;
 use function copy;
+use function dirname;
 use function fclose;
 use function file_get_contents;
 use function file_put_contents;
@@ -145,7 +146,8 @@ final class SkeletonTest extends TestCase
 
         $this->assertSame(3, $status);
         $this->assertSame(
-            "crest-skeleton.php: 'composer update --lock' failed; run it in my-app" . PHP_EOL,
+            "crest-skeleton.php: 'composer update --lock --no-install --ignore-platform-reqs' failed;"
+            . ' run it in my-app' . PHP_EOL,
             $stderr
         );
         // All the values are set, and no half-run script stays.
@@ -167,7 +169,8 @@ final class SkeletonTest extends TestCase
         $this->assertSame(1, $status);
         $this->assertSame(
             "crest-skeleton.php: '" . $name . "' is not a valid project name:"
-            . " use letters, digits, '-' and '_', with a letter or digit first" . PHP_EOL,
+            . " use letters, digits, '-' and '_', with a letter or digit first;"
+            . " rename the folder, then run 'php crest-skeleton.php' in it" . PHP_EOL,
             $stderr
         );
         $this->assertSame($before, $this->tree($project));
@@ -307,9 +310,36 @@ final class SkeletonTest extends TestCase
         $this->assertSame(0, $status);
         $this->assertFileExists($this->root . '/composer.log');
         $this->assertSame(
-            'update --lock --no-interaction' . "\n",
+            'update --lock --no-install --ignore-platform-reqs --no-interaction' . "\n",
             (string) file_get_contents($this->root . '/composer.log')
         );
+    }
+
+    public function testTheNameStepSkipsGitVendorAndComposerLock(): void
+    {
+        // git and composer wrote these files: the skeleton name stays.
+        $project = $this->project('mvc', 'my-app');
+        $files   = [
+            '.git/config'       => 'crest-skeleton-mvc',
+            'composer.lock'     => '{"name": "crest-skeleton-mvc"}',
+            'vendor/x/file.txt' => 'crest-skeleton-mvc',
+        ];
+
+        foreach ($files as $file => $content) {
+            if (false === is_dir(dirname($project . '/' . $file))) {
+                mkdir(dirname($project . '/' . $file), 0o775, true);
+            }
+
+            file_put_contents($project . '/' . $file, $content);
+        }
+
+        [$status, $stdout, $stderr] = $this->runScript($project);
+
+        $this->assertSame(0, $status, $stdout . $stderr);
+
+        foreach ($files as $file => $content) {
+            $this->assertSame($content, (string) file_get_contents($project . '/' . $file), $file);
+        }
     }
 
     /**
@@ -335,7 +365,10 @@ final class SkeletonTest extends TestCase
         [$status, $stdout] = $this->runScript($project);
 
         $this->assertSame(0, $status);
-        $this->assertStringContainsString('composer update --lock', $stdout);
+        $this->assertStringContainsString(
+            'Run: composer update --lock --no-install --ignore-platform-reqs' . PHP_EOL,
+            $stdout
+        );
     }
 
     /**
