@@ -648,3 +648,19 @@ jobs:
         uses: k1LoW/octocov-action@a167dc0dee441b7ffc45e1b862ab55ec0d87f278 # v1.5.2
         with:
           config: ${{ github.event_name == 'pull_request' && 'resources/octocov.pr.yml' || 'resources/octocov.yml' }}
+
+  # The skeleton packages of composer create-project (#31): build and test
+  # both, with no push. release.yml publishes them.
+  skeletons:
+    name: "Skeletons"
+
+    permissions:
+      contents: read
+
+    needs:
+      - quality
+
+    uses: ./.github/workflows/skeletons.yml
+    with:
+      ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      publish: false

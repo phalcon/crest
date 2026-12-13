@@ -13,6 +13,7 @@
     <rule ref="Phalcon"/>
 
     <!-- Files to scan -->
+    <file>../resources/skeleton</file>
     <file>../src</file>
     <file>../tests</file>
 

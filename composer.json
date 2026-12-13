@@ -60,6 +60,7 @@
             "/resources/phpunit.pgsql.xml",
             "/resources/phpunit.sqlite.xml",
             "/resources/.env.example",
+            "/resources/skeleton",
             "/tests",
             "docker-compose.yml"
         ]
