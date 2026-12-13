@@ -8,6 +8,10 @@ name: Release
 # The attached script has crest_version set to the version of the tag (the
 # tag v1.1.0 gives 1.1.0). Thus the release does not need a change of
 # resources/setup.sh.
+#
+# The second job publishes the skeleton packages of composer create-project
+# (#31), phalcon/crest-skeleton-mvc and phalcon/crest-skeleton-adr, from the
+# crest new of the tag, with the tag (skeletons.yml). Not for a pre-release.
 
 on:
   release:
@@ -46,3 +50,17 @@ jobs:
 
       - name: Attach the script to the release
         run: gh release upload "$TAG" resources/setup.sh --clobber --repo "$GITHUB_REPOSITORY"
+
+  skeletons:
+    if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-') }}
+
+    permissions:
+      contents: read
+
+    uses: ./.github/workflows/skeletons.yml
+    with:
+      ref: ${{ github.event.release.tag_name || inputs.tag }}
+      publish: true
+    secrets:
+      SKELETON_MVC_DEPLOY_KEY: ${{ secrets.SKELETON_MVC_DEPLOY_KEY }}
+      SKELETON_ADR_DEPLOY_KEY: ${{ secrets.SKELETON_ADR_DEPLOY_KEY }}

@@ -1,6 +1,7 @@
 parameters:
     level: max
     paths:
+        - %currentWorkingDirectory%/resources/skeleton
         - %currentWorkingDirectory%/src
         - %currentWorkingDirectory%/tests
     excludePaths:

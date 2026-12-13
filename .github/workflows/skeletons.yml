@@ -1,0 +1,147 @@
+# This file is part of the Phalcon Crest.
+#
+# (c) Phalcon Team <team@phalcon.io>
+#
+# For the full copyright and license information, please view
+# the LICENSE file that was distributed with this source code.
+
+name: "Skeletons"
+
+# The skeleton packages of `composer create-project` (#31). For each flavor,
+# this workflow builds the skeleton from the `crest new` of `ref`, and tests
+# it as a user gets it: `composer create-project`, `./crest up`, GET /.
+#
+# main.yml calls it on each push and pull request, so a change that breaks a
+# skeleton fails CI before a release. release.yml calls it with `publish`:
+# then it also pushes each skeleton to its repository, with `ref` as the tag.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'What to check out: a commit, or the tag of a release'
+        required: true
+        type: string
+      publish:
+        description: 'Push each skeleton to its repository, with ref as the tag'
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      SKELETON_MVC_DEPLOY_KEY:
+        required: false
+      SKELETON_ADR_DEPLOY_KEY:
+        required: false
+
+permissions: { }
+
+jobs:
+  skeleton:
+    name: "Skeleton (${{ matrix.flavor }})"
+
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: mvc
+            secret: SKELETON_MVC_DEPLOY_KEY
+          - flavor: adr
+            secret: SKELETON_ADR_DEPLOY_KEY
+
+    env:
+      FLAVOR: ${{ matrix.flavor }}
+      REF: ${{ inputs.ref }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+          fetch-depth: 1
+
+      # The PHP floor of the skeletons: the test proves that a host with PHP
+      # 8.2 can run create-project. The extensions are the ones that the
+      # packages of a new project need on the host.
+      - name: "Setup PHP"
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.2'
+          extensions: ctype, fileinfo, mbstring, pdo, tokenizer, xml, zip
+          tools: composer
+        env:
+          COMPOSER_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # bin/crest of this checkout makes the skeleton.
+      - name: "Install crest"
+        uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # v4
+        with:
+          composer-options: "--prefer-dist --no-dev"
+
+      - name: "Build the skeleton"
+        run: |
+          mkdir -p "$RUNNER_TEMP/build"
+          php resources/skeleton/build.php "$FLAVOR" "$RUNNER_TEMP/build"
+
+      # A path repository gives the skeleton a version. The other packages
+      # come from Packagist: the crest of the project can be the release
+      # before this one.
+      - name: "Create a project from the skeleton"
+        working-directory: ${{ runner.temp }}
+        run: |
+          package="phalcon/crest-skeleton-$FLAVOR"
+          repository=$(printf '{"type":"path","url":"%s","options":{"symlink":false,"versions":{"%s":"1.0.0"}}}' \
+            "$RUNNER_TEMP/build/crest-skeleton-$FLAVOR" "$package")
+          composer create-project "$package:1.0.0" my-app --no-interaction --repository="$repository"
+          cd my-app
+          if [ -e crest-skeleton.php ]; then
+            echo 'crest-skeleton.php did not run' >&2
+            exit 1
+          fi
+          if composer validate --no-check-publish 2>&1 | grep -i 'lock file is not up to date'; then
+            echo 'composer.lock is out of date' >&2
+            exit 1
+          fi
+
+      - name: "Start the project and request GET /"
+        working-directory: ${{ runner.temp }}/my-app
+        run: |
+          ./crest up
+          port=$(sed -n 's/^APP_PORT=//p' .env)
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors \
+            "http://localhost:$port/" > /dev/null
+
+      - name: "Stop the project"
+        if: always()
+        run: |
+          if [ -x "$RUNNER_TEMP/my-app/crest" ]; then
+            cd "$RUNNER_TEMP/my-app" && ./crest down
+          fi
+
+      - name: "Publish the skeleton"
+        if: inputs.publish
+        env:
+          DEPLOY_KEY: ${{ secrets[matrix.secret] }}
+          SECRET: ${{ matrix.secret }}
+        run: |
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "The secret $SECRET is not set" >&2
+            exit 1
+          fi
+          key="$RUNNER_TEMP/deploy_key"
+          printf '%s\n' "$DEPLOY_KEY" > "$key"
+          chmod 600 "$key"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone "git@github.com:phalcon/crest-skeleton-$FLAVOR.git" "$RUNNER_TEMP/clone"
+          refs=$(sh resources/skeleton/publish.sh "$RUNNER_TEMP/build/crest-skeleton-$FLAVOR" "$RUNNER_TEMP/clone" "$REF")
+          if [ -n "$refs" ]; then
+            # One ref on each line: each is a separate argument.
+            # shellcheck disable=SC2086
+            git -C "$RUNNER_TEMP/clone" push origin $refs
+          else
+            echo "crest-skeleton-$FLAVOR has $REF already"
+          fi
