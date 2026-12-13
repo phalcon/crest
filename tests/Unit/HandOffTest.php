@@ -350,6 +350,23 @@ final class HandOffTest extends TestCase
         $this->assertStays($this->handOff(['route:list', '--directory=' . $this->root . '/missing']));
     }
 
+    public function testADockerProjectThatDoesNotRequireCrestIsReported(): void
+    {
+        // The host can lack the extensions of the project (ext-phalcon for
+        // v5), so composer runs in the service.
+        $this->runtime("['type' => 'docker', 'service' => 'web']");
+        file_put_contents($this->app . '/composer.json', '{"require": {"ext-phalcon": "^5.24.1"}}');
+        unlink($this->app . '/vendor/bin/crest');
+
+        $this->assertSame(1, $this->handOff(['route:list']));
+        $this->assertSame([], $this->runner->calls);
+        $this->assertSame(
+            'crest: ' . $this->app . ' does not require phalcon/crest;'
+            . " run 'docker compose exec web composer require --dev phalcon/crest'" . PHP_EOL,
+            $this->readStderr()
+        );
+    }
+
     public function testADockerRuntimeRunsTheProjectCrestInItsService(): void
     {
         $this->runtime("['type' => 'docker', 'service' => 'web']");

@@ -418,7 +418,7 @@ final class InitCommandTest extends TestCase
         $this->assertSame('app', $config->runtime()->service);
         $this->assertSame(
             'Created ' . $this->root . '/crest.php' . PHP_EOL
-            . 'Next: composer require --dev phalcon/crest' . PHP_EOL,
+            . 'Next: docker compose exec app composer require --dev phalcon/crest' . PHP_EOL,
             $this->readStdout()
         );
     }
