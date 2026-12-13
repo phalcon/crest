@@ -1,4 +1,4 @@
-# Phalcon Crest
+# <img src="docs/public/crest-mark.svg" height="22" alt=""> Phalcon Crest
 
 [![Latest Version][packagist-version-badge]][packagist-version-link]
 [![PHP Version][php-version-badge]][packagist-version-link]

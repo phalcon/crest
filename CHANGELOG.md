@@ -8,6 +8,10 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 
 - Added the skeleton packages `phalcon/crest-skeleton-mvc` and `phalcon/crest-skeleton-adr` for `composer create-project`: each crest release makes them from the `crest new` output (Phalcon v6, PHP 8.2 or later), and CI builds and tests them on each push and pull request. [#31](https://github.com/phalcon/crest/issues/31)
 
+### Changed
+
+- The README heading and the nav of the documentation site show the crest mark of phalcon/assets, from the site copy `docs/public/crest-mark.svg`. The nav and the footer of the site show the copies of the docs kit 2.5.1 in `docs/public/`, not files of assets.phalcon.io. [#150](https://github.com/phalcon/crest/issues/150)
+
 ## [1.0.1](https://github.com/phalcon/crest/releases/tag/v1.0.1) (2026-12-12)
 
 ### Fixed
