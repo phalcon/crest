@@ -10,6 +10,8 @@ composer require --dev phalcon/crest
 crest init
 ```
 
+In a project that runs in docker, run composer in its service, for example `docker compose exec app composer require --dev phalcon/crest`. The host can lack the PHP extensions of the project (`ext-phalcon` for v5).
+
 `init` writes `crest.php` in the nearest folder with a `composer.json`. The psr-4 map is the `autoload.psr-4` part of `composer.json`: it gives a folder to each namespace prefix, for example `"App\\": "src/"`. The generators (the `make:*` commands) get their namespaces from this map. Thus `init` needs a psr-4 entry in `composer.json`. Without one, `init` stops and tells you to add one, for example `"App\\": "app/"`, and to run `composer dump-autoload`.
 
 `init` asks these questions, in this order. For each question, it proposes a value that it finds in the project:
@@ -23,7 +25,7 @@ crest init
 5. The runtime (see [The runtime](/1.0/how-crest-works#the-runtime)). The proposal is docker when the project has `compose.yaml`, `compose.yml`, `docker-compose.yaml` or `docker-compose.yml`. For docker, `init` also asks for the service. The proposal is `app`, or the first service.
 6. The database: `none`, `mariadb`, `mysql`, `pgsql` or `sqlite`. The proposal is `none`. `--database` answers the question. For another answer, `init` adds the database after it writes `crest.php`, as `make:database` does (see [Adding a database](/1.0/database)). When the `provider` folder already has `DbProvider.php`, `init` stops before it writes a file, unless `--force`. `init` does not start the front controller to look for a `db` service: it runs before the project has its autoloader.
 
-Press Enter to accept a proposal. `--no-interaction` accepts all the proposals (see [Global options](/1.0/commands#global-options)). `--force` overwrites an existing `crest.php`. If the project does not require Crest, `init` prints the `composer require` line.
+Press Enter to accept a proposal. `--no-interaction` accepts all the proposals (see [Global options](/1.0/commands#global-options)). `--force` overwrites an existing `crest.php`. If the project does not require Crest, `init` prints the `composer require` line. With the docker runtime, the line runs composer in the service.
 
 For an MVC project, `init` also writes the `models` key of `crest.php` (see [Configuration](/1.0/configuration)). It writes `'camelCase' => false`, so the models of the project keep their property names. It also writes `'getSet' => false`, so the properties of the models stay public. See [Names](/1.0/models#names) and [Getters and setters](/1.0/models#getters-and-setters).
 
