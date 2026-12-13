@@ -33,7 +33,8 @@ $fail = static function (string $message, int $status = 1): never {
 // container prefix.
 if (1 !== preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]*\z/', $name)) {
     $fail(
-        "'" . $name . "' is not a valid project name: use letters, digits, '-' and '_', with a letter or digit first"
+        "'" . $name . "' is not a valid project name: use letters, digits, '-' and '_', with a letter or digit first;"
+        . " rename the folder, then run 'php crest-skeleton.php' in it"
     );
 }
 
@@ -129,21 +130,26 @@ unlink(__FILE__);
 
 // The name of composer.json is in the content hash of composer.lock. With
 // `create-project --no-install`, there is no composer.lock.
+// `--lock` keeps the versions. `--no-install` keeps the vendor/ of the
+// create-project of the user (`--no-dev` too). `--ignore-platform-reqs`: the
+// create-project checked the host, or the user told it not to.
 if (true === is_file($root . '/composer.lock')) {
     $composerBinary = getenv('COMPOSER_BINARY');
+    $update         = ['update', '--lock', '--no-install', '--ignore-platform-reqs'];
+    $command        = 'composer ' . implode(' ', $update);
 
     if (false === $composerBinary || '' === $composerBinary) {
-        echo 'Run: composer update --lock', PHP_EOL;
+        echo 'Run: ', $command, PHP_EOL;
     } else {
         $process = proc_open(
-            [PHP_BINARY, $composerBinary, 'update', '--lock', '--no-interaction'],
+            [PHP_BINARY, $composerBinary, ...$update, '--no-interaction'],
             [0 => STDIN, 1 => STDOUT, 2 => STDERR],
             $pipes
         );
         $status  = false === $process ? 1 : proc_close($process);
 
         if (0 !== $status) {
-            $fail("'composer update --lock' failed; run it in " . $name, $status);
+            $fail("'" . $command . "' failed; run it in " . $name, $status);
         }
     }
 }

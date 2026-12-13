@@ -133,15 +133,16 @@ jobs:
             exit 1
           fi
           key="$RUNNER_TEMP/deploy_key"
-          printf '%s\n' "$DEPLOY_KEY" > "$key"
-          chmod 600 "$key"
+          # The key file is never readable by others, not for a moment.
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key")
           export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
           git clone "git@github.com:phalcon/crest-skeleton-$FLAVOR.git" "$RUNNER_TEMP/clone"
           refs=$(sh resources/skeleton/publish.sh "$RUNNER_TEMP/build/crest-skeleton-$FLAVOR" "$RUNNER_TEMP/clone" "$REF")
           if [ -n "$refs" ]; then
-            # One ref on each line: each is a separate argument.
+            # One ref on each line: each is a separate argument. Atomic: when
+            # one ref is refused, no ref goes, and a re-run pushes them again.
             # shellcheck disable=SC2086
-            git -C "$RUNNER_TEMP/clone" push origin $refs
+            git -C "$RUNNER_TEMP/clone" push --atomic origin $refs
           else
             echo "crest-skeleton-$FLAVOR has $REF already"
           fi
