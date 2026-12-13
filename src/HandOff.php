@@ -310,17 +310,17 @@ final class HandOff
      * folder yet. Another project must require crest first: this crest does
      * not have the autoloader and the Phalcon of the project.
      */
-    private function missing(string $root, string $binary): string
+    private function missing(string $root, string $binary, Runtime $runtime): string
     {
         if (true === Manifest::requires($root, Commands::PACKAGE)) {
             return sprintf("%s has no %s; run 'crest install' or 'composer install' first", $root, $binary);
         }
 
         return sprintf(
-            "%s does not require %s; run 'composer require --dev %s'",
+            "%s does not require %s; run '%s'",
             $root,
             Commands::PACKAGE,
-            Commands::PACKAGE
+            $runtime->command('composer require --dev ' . Commands::PACKAGE)
         );
     }
 
@@ -340,7 +340,7 @@ final class HandOff
         $binary  = $this->binDir($root, $docker) . '/crest';
 
         if (false === is_file(Vendor::path($root, $binary))) {
-            $output->error(Commands::NAME . ': ' . $this->missing($root, $binary));
+            $output->error(Commands::NAME . ': ' . $this->missing($root, $binary, $runtime));
 
             return 1;
         }
