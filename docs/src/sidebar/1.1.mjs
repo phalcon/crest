@@ -1,4 +1,4 @@
-// The rail of version 1.0: one entry for each page, in the order of reading.
+// The rail of version 1.1: one entry for each page, in the order of reading.
 export default [
   {
     "label": "Getting Started",
