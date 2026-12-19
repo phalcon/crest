@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Support\Process;
 
-use Crest\Process\Runner;
+use Crest\Contracts\Process\Runner;
 
 use function array_values;
 use function count;

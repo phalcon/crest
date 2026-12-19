@@ -13,13 +13,13 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Command\Route;
 
-use Crest\ADR\ActionResolver;
 use Crest\Command\Route\ListCommand;
 use Crest\Commands;
 use Crest\Console\Input;
 use Crest\Console\Kernel;
 use Crest\Console\Output;
 use Crest\Console\Registry;
+use Crest\Contracts\Generator\Action\ActionResolver;
 use Crest\Tests\Support\ADR\StubActionResolver;
 use Crest\Tests\Support\CapturesOutput;
 use Crest\Tests\Support\ScratchDirectory;

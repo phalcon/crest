@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Generator;
 
-use Crest\Generator\GeneratorTypes;
+use Crest\Contracts\Generator\GeneratorTypes;
 use Crest\Generator\RelationAliases;
 use PHPUnit\Framework\TestCase;
 

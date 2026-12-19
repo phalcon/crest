@@ -14,11 +14,11 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit;
 
 use Crest\Command\ServeCommand;
-use Crest\Command\TakesATable;
 use Crest\Commands;
 use Crest\Console\Command\Command;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Kernel;
+use Crest\Contracts\Command\TakesATable;
 use PHPUnit\Framework\TestCase;
 
 use function array_column;
