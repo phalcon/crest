@@ -41,7 +41,14 @@ final class IsolationTest extends TestCase
      */
     private const CONSOLE = ['Crest\\Console', 'Crest\\Contracts\\Console'];
 
-    private const IDENTITY = [
+    /**
+     * The text that a file of the console may not have, comments included.
+     */
+    private const FORBIDDEN_IN_CONSOLE = [
+        'Crest\\Command',
+        'Crest\\Project',
+        'Crest\\ADR',
+        'Crest\\Generator',
         'crest',
         'Crest ',
         // Matching is case-sensitive and has to stay that way - every file here
@@ -103,7 +110,7 @@ final class IsolationTest extends TestCase
     {
         $contents = (string) file_get_contents($path);
 
-        foreach (self::IDENTITY as $needle) {
+        foreach (self::FORBIDDEN_IN_CONSOLE as $needle) {
             $this->assertStringNotContainsString(
                 $needle,
                 $contents,
