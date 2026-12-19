@@ -40,6 +40,7 @@ use Crest\Project\Runtime;
 use Crest\Project\Settings;
 use Crest\Project\Steps;
 use FilesystemIterator;
+use LogicException;
 use Throwable;
 
 use function array_filter;
@@ -287,15 +288,10 @@ final class NewCommand extends Command
             ? $input->optionString('phalcon')
             : $output->choice('Phalcon version', array_keys(self::PHALCON), $input->optionString('phalcon'));
 
-        // The rules of the command check a given value. An empty value reads
-        // as not given for them, so it stops here.
-        if (false === isset(self::PHALCON[$variant])) {
-            throw new Exception(
-                sprintf("unknown phalcon '%s'; expected %s", $variant, implode(' or ', array_keys(self::PHALCON)))
-            );
-        }
-
-        [$package, $constraint] = self::PHALCON[$variant];
+        // Only a direct call of handle() can give an unknown version: the
+        // kernel applies the rules first.
+        [$package, $constraint] = self::PHALCON[$variant]
+            ?? throw new LogicException(sprintf("phalcon '%s' was not checked; new runs through the kernel", $variant));
 
         $runtime = Questions::runtime(
             $output,

@@ -45,7 +45,7 @@ final class Excludes implements Rule
 
     public function line(): string
     {
-        return sprintf('--%s, --%s: one of them, not both', $this->first, $this->second);
+        return sprintf('--%s, --%s: not both', $this->first, $this->second);
     }
 
     public function options(): array

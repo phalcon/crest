@@ -25,6 +25,8 @@ use const SORT_STRING;
  * The tables of the database of a project, for the questions of `guide`:
  * the `db` service of the project gives them, as it does for make:model and
  * make:repository. The list is sorted, and has no views.
+ *
+ * @internal Only `guide` uses it.
  */
 final class ProjectTables
 {

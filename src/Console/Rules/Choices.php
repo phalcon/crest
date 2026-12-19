@@ -26,7 +26,9 @@ use function strcasecmp;
 
 /**
  * A value that must be one of a list. The match ignores the case, and the
- * command gets the value as the list spells it.
+ * command gets the value as the list spells it. An empty value that the
+ * user gives is not in the list: `--responder=` is an error, not the
+ * default.
  *
  * @internal For the console core and the tool that runs it.
  */
@@ -81,12 +83,11 @@ final class Choices implements Rule
 
     public function check(Bound $bound): void
     {
-        $given = $this->argument
-            ? Given::argument($bound, $this->name)
-            : Given::option($bound, $this->name);
-        $value = $this->argument ? $bound->argument($this->name) : $bound->option($this->name);
+        // An option that the user does not give has its default: no check.
+        $value   = $this->argument ? $bound->argument($this->name) : $bound->option($this->name);
+        $present = $this->argument || $bound->hasOption($this->name);
 
-        if ($given && is_string($value) && null === $this->spell($value)) {
+        if ($present && is_string($value) && null === $this->spell($value)) {
             throw new Exception(
                 sprintf("unknown %s '%s'; expected %s", $this->name, $value, self::listed($this->values))
             );

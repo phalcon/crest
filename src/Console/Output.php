@@ -30,6 +30,7 @@ use function fgets;
 use function fwrite;
 use function getenv;
 use function implode;
+use function in_array;
 use function is_bool;
 use function is_scalar;
 use function ksort;
@@ -439,8 +440,9 @@ final class Output
     }
 
     /**
-     * Shows the values as a numbered list, then asks. A number from 1 to the
-     * count gives that value; each other answer is the answer, so a value
+     * Shows the values as a numbered list, then asks. A value of the list is
+     * that value, also when it is only digits. Then a number from 1 to the
+     * count gives that value. Each other answer is the answer, so a value
      * that is not in the list is also allowed. The check runs on the answer
      * as ask() runs it.
      *
@@ -455,6 +457,10 @@ final class Output
         }
 
         $answer = $this->ask($question, $default, $check);
+
+        if (true === in_array($answer, $values, true)) {
+            return $answer;
+        }
 
         foreach ($values as $index => $value) {
             if ((string) ($index + 1) === $answer) {

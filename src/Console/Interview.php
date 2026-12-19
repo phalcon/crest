@@ -20,6 +20,7 @@ use Crest\Console\Parsing\Option;
 use Crest\Console\Parsing\OptionMode;
 use Crest\Console\Rules\Rules;
 
+use function array_combine;
 use function array_filter;
 use function array_map;
 use function end;
@@ -28,7 +29,9 @@ use function implode;
 use function is_float;
 use function is_int;
 use function is_string;
+use function sprintf;
 use function str_starts_with;
+use function strtolower;
 use function trim;
 
 /**
@@ -168,7 +171,7 @@ final class Interview
             $question = '' === $argument->description
                 ? $argument->name
                 : $argument->name . ' (' . $argument->description . ')';
-            $choices  = $rules->choices($argument->name);
+            $choices  = $rules->choices($argument);
             /** @var non-empty-list<string>|null $offered */
             $offered  = null === $suggestions ? null : $suggestions($argument->name);
 
@@ -198,6 +201,27 @@ final class Interview
     }
 
     /**
+     * One of the choices as the list spells it, or an empty answer for no
+     * value. The case of the answer does not matter.
+     *
+     * @param list<string> $choices
+     */
+    private function optionalChoice(string $question, array $choices): string
+    {
+        $list    = implode(', ', $choices);
+        $byLower = array_combine(array_map(strtolower(...), $choices), $choices);
+        $answer  = $this->output->ask(
+            $question . ' (' . $list . '; Enter for no value)',
+            '',
+            static fn (string $answer): ?string => '' === $answer || true === isset($byLower[strtolower($answer)])
+                ? null
+                : sprintf("'%s' is not one of: %s", $answer, $list)
+        );
+
+        return $byLower[strtolower($answer)] ?? '';
+    }
+
+    /**
      * @return list<string>
      */
     private function options(Definition $definition, Rules $rules): array
@@ -211,7 +235,7 @@ final class Interview
 
         $tokens = [];
         foreach ($this->output->pick('Change any options?', $items) as $flag) {
-            $tokens[] = $this->token($byFlag[$flag], $rules->choices($byFlag[$flag]->name));
+            $tokens[] = $this->token($byFlag[$flag], $rules->choices($byFlag[$flag]));
         }
 
         return $tokens;
@@ -258,7 +282,11 @@ final class Interview
         ?callable $check = null,
     ): string {
         if (null !== $choices) {
-            return $this->output->choice($question, $choices, $default);
+            // Only an optional argument has no check: with no default, it can
+            // stay empty.
+            return '' === $default && null === $check
+                ? $this->optionalChoice($question, $choices)
+                : $this->output->choice($question, $choices, $default);
         }
 
         if (null !== $offered) {

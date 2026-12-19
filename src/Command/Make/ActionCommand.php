@@ -69,7 +69,7 @@ final class ActionCommand extends ProjectCommand
      */
     private static function responder(string $name): string
     {
-        return self::RESPONDERS['' === $name ? 'json' : $name]
+        return self::RESPONDERS[$name]
             ?? throw new LogicException(
                 sprintf("responder '%s' was not checked; make:action runs through the kernel", $name)
             );

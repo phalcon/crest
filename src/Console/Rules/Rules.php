@@ -114,14 +114,17 @@ final class Rules
 
     /**
      * The allowed values of an argument or an option, or null when no rule
-     * gives a list for the name.
+     * gives a list for it. An argument and an option can have one name: the
+     * kind comes from the object.
      *
      * @return list<string>|null
      */
-    public function choices(string $name): ?array
+    public function choices(Argument | Option $parameter): ?array
     {
         foreach ($this->rules as $rule) {
-            if ($rule instanceof Choices && $rule->name() === $name) {
+            $names = $parameter instanceof Argument ? $rule->arguments() : $rule->options();
+
+            if ($rule instanceof Choices && in_array($parameter->name, $names, true)) {
                 return $rule->values();
             }
         }

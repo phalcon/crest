@@ -223,14 +223,17 @@ final class Kernel
         $rules      = $command->rules();
 
         if (true === in_array('--help', $flags, true) || true === in_array('-h', $flags, true)) {
+            $lines = $rules->lines();
+            $notes = $command->notes();
+
+            // An empty line separates the rules from the notes.
+            if ([] !== $lines && [] !== $notes) {
+                $lines[] = '';
+            }
+
             // The registry resolves $name: through an alias, the help shows
             // the aliases of the command.
-            $this->output->usage(
-                $this->name,
-                $definition,
-                $this->registry->aliasesOf($name),
-                [...$rules->lines(), ...$command->notes()]
-            );
+            $this->output->usage($this->name, $definition, $this->registry->aliasesOf($name), [...$lines, ...$notes]);
 
             return 0;
         }
