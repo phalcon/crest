@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Contracts\Generator;
 
 /**
  * The array shapes of the Generator namespace, in one place. A class imports

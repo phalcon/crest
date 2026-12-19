@@ -24,6 +24,7 @@ use Crest\Console\Input;
 use Crest\Console\Interview;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Contracts\Command\TakesATable;
 use Crest\Generator\ProjectTables;
 use Crest\HandOff;
 use Crest\Project\Config;

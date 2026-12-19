@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\ADR;
 
 use Crest\Console\Exceptions\Exception;
+use Crest\Contracts\Generator\Action\ActionResolver;
 use Crest\Paths;
 use Phalcon\ADR\Router\Router;
 

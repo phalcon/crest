@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Process;
 
 use Crest\Console\Exceptions\Exception;
+use Crest\Contracts\Process\Runner;
 
 use function basename;
 use function explode;

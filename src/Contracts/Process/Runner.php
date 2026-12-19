@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Process;
+namespace Crest\Contracts\Process;
 
 /**
  * Runs an external program.

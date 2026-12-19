@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace Crest\Command;
 
 use Crest\Console\Input;
+use Crest\Contracts\Project\ProjectContext;
 use Crest\Project\Config;
-use Crest\Project\ProjectContext;
 
 /**
  * The project of a call, by the root rule of all commands: the file that

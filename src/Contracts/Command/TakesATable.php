@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Command;
+namespace Crest\Contracts\Command;
 
 /**
  * A command whose only argument, `table`, takes the name of a table of the

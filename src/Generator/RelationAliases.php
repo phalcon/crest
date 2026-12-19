@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Generator;
 
 use Crest\Attribute\RelationAlias;
+use Crest\Contracts\Generator\GeneratorTypes;
 
 use function sprintf;
 use function var_export;

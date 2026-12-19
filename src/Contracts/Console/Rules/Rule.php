@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Console\Rules;
+namespace Crest\Contracts\Console\Rules;
 
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Parsing\Bound;

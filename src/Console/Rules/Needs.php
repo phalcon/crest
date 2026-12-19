@@ -15,6 +15,7 @@ namespace Crest\Console\Rules;
 
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Parsing\Bound;
+use Crest\Contracts\Console\Rules\Rule;
 
 use function sprintf;
 

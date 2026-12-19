@@ -18,7 +18,7 @@ use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
-use Crest\Process\Runner;
+use Crest\Contracts\Process\Runner;
 use Crest\Process\ShellRunner;
 use Crest\Project\Config;
 use Crest\Project\Layout;

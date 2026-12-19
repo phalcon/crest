@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\ADR;
 
 use Crest\Console\Exceptions\Exception;
+use Crest\Contracts\Generator\Action\ActionResolver;
 
 use function explode;
 use function implode;

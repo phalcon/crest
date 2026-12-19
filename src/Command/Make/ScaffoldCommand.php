@@ -14,11 +14,11 @@ declare(strict_types=1);
 namespace Crest\Command\Make;
 
 use Crest\Command\ProjectCommand;
-use Crest\Command\TakesATable;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Contracts\Command\TakesATable;
 use Crest\Generator\ClassName;
 use Crest\Generator\ControllerBase;
 use Crest\Generator\ControllerRoute;
