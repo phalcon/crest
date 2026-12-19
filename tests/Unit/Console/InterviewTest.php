@@ -33,6 +33,20 @@ final class InterviewTest extends TestCase
         $this->closeStreams();
     }
 
+    public function testABareOptionalOptionBeforeAnArgumentGetsTheSeparator(): void
+    {
+        $definition = Definition::for('demo', 'Demo')
+            ->argument('method', true)
+            ->option('output=s?', '', 'out.txt');
+
+        $tokens = $this->interview($definition, "GET\n1\n\n");
+        $bound  = $definition->bind($tokens);
+
+        $this->assertSame(['--output', '--', 'GET'], $tokens);
+        $this->assertSame('GET', $bound->argument('method'));
+        $this->assertSame('out.txt', $bound->option('output'));
+    }
+
     public function testABareOptionalOptionBindsToItsDefault(): void
     {
         $definition = Definition::for('demo', 'Demo')->option('output=s?', '', 'out.txt');
@@ -133,6 +147,14 @@ final class InterviewTest extends TestCase
 
         $this->assertSame(['--responder=json'], $this->interview($definition, "1\n\n"));
         $this->assertStringContainsString('--responder [json]: ', $this->readStderr());
+    }
+
+    public function testARequiredOptionWithAFloatDefault(): void
+    {
+        $definition = Definition::for('demo', 'Demo')->option('ratio=s', '', 1.5);
+
+        $this->assertSame(['--ratio=1.5'], $this->interview($definition, "1\n\n"));
+        $this->assertStringContainsString('--ratio [1.5]: ', $this->readStderr());
     }
 
     public function testARequiredOptionWithAnIntDefault(): void
