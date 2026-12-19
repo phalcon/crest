@@ -9,6 +9,12 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Added the section "With composer create-project" to the page Creating a project: the two skeleton packages, what the host needs, the values that `crest-skeleton.php` sets, the lock command, `--no-install`, `--no-scripts`, and what to do after an error. Installation, Quick Start and the README link to it. [#31](https://github.com/phalcon/crest/issues/31)
 - Added the command `guide`: it asks what you want to do, then shows the crest command to run, with its arguments and the options that you change. Outside a project, it shows `crest new` or `crest init`. [#126](https://github.com/phalcon/crest/issues/126)
 - Added the 1.1 version of the documentation, as a pre-release. [#126](https://github.com/phalcon/crest/issues/126)
+- Added the rules between options to the commands: `--help` and the command reference show them, and `guide` offers the allowed values and asks again when a choice breaks a rule. [#155](https://github.com/phalcon/crest/issues/155)
+- Added the tables of the database to `guide`, for `make:model`, `make:repository` and `make:scaffold`. [#155](https://github.com/phalcon/crest/issues/155)
+
+### Changed
+
+- The command checks the rules between its options before it starts. Some error texts change, for example `make:database` gives `unknown driver 'oracle'; expected mariadb, mysql, pgsql or sqlite`. [#155](https://github.com/phalcon/crest/issues/155)
 
 ## [1.0.2](https://github.com/phalcon/crest/releases/tag/v1.0.2) (2026-12-18)
 
