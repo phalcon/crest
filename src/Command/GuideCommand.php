@@ -74,7 +74,9 @@ final class GuideCommand extends Command
                 'Asks some questions, then shows the crest command to run. In a folder without crest.php, it shows '
                 . 'crest new or crest init. In a project, it shows the commands for the flavor of the project, asks '
                 . 'the arguments of the command that you pick, and the options that you want to change. It does not '
-                . 'run the command. It needs a terminal: with --no-interaction, or without a terminal, it stops.'
+                . 'run the command. To show the tables for make:model, make:repository and make:scaffold, it boots '
+                . 'the project and reads the database, as make:model does. It needs a terminal: with '
+                . '--no-interaction, or without a terminal, it stops.'
             )
             ->example('guide');
     }
