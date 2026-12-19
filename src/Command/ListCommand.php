@@ -68,9 +68,6 @@ final class ListCommand extends Command
             return null;
         }
 
-        $flavor = $config->flavor();
-
-        return static fn (Command $command): bool => false === $command instanceof ProjectCommand
-            || true === $command->supports($flavor);
+        return ProjectCommand::shownIn($config->flavor());
     }
 }

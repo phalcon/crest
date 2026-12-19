@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Command;
 
+use Closure;
 use Crest\Console\Command\Command;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
@@ -45,7 +46,8 @@ use function sprintf;
  *
  * Each subclass declares the flavors that it runs in (flavors()). supports()
  * is the one rule for them: config() stops a command for a different flavor
- * with it, and `crest list` hides the command with it.
+ * with it, and `crest list` and `crest guide` hide the command with it
+ * (shownIn()).
  *
  * Not for packages: a package that adds commands extends
  * Crest\Console\Command\Command and calls Project::context().
@@ -54,6 +56,19 @@ use function sprintf;
  */
 abstract class ProjectCommand extends Command
 {
+    /**
+     * The rule of the commands that a project of the flavor shows: each
+     * command that is not a ProjectCommand, and each ProjectCommand that
+     * supports the flavor.
+     *
+     * @return Closure(Command): bool
+     */
+    public static function shownIn(Flavor $flavor): Closure
+    {
+        return static fn (Command $command): bool => false === $command instanceof self
+            || true === $command->supports($flavor);
+    }
+
     /**
      * The flavors of shownFlavors() for the end of the help. No line when
      * there is no flavor to show.
