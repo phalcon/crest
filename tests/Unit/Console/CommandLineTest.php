@@ -43,6 +43,7 @@ final class CommandLineTest extends TestCase
         yield 'an empty value' => ['--name=', "--name=''"];
         yield 'a space' => ['a b', "'a b'"];
         yield 'an at sign' => ['user@host', 'user@host'];
+        yield 'a leading equals sign' => ['=ls', "'=ls'"];
     }
 
     /**
@@ -56,6 +57,7 @@ final class CommandLineTest extends TestCase
         yield 'a double quote' => ['say "hi"', '"say \\"hi\\""'];
         yield 'an empty token' => ['', '""'];
         yield 'a plain word' => ['invoices', 'invoices'];
+        yield 'a trailing backslash' => ['App\\Models\\', '"App\\Models\\\\"'];
     }
 
     public function testAPosixLineIsAlwaysExact(): void
