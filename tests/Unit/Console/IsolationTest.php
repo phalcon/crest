@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console;
 
+use Crest\Tests\Support\CrestNames;
 use FilesystemIterator;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -21,28 +22,30 @@ use SplFileInfo;
 
 use function dirname;
 use function file_get_contents;
-use function preg_match_all;
+use function implode;
 use function sprintf;
-use function str_starts_with;
 
 /**
- * Two boundaries that keep the console core independent of the tool built on it:
+ * Two boundaries that keep the console core independent of the tool built on
+ * it, so that it can move to a package of its own (#15):
  *
- *  - Nothing under Crest\Console may name crest or reach into the rest of the
- *    tree.
- *  - Crest\Console\Parsing may never reach back into Crest\Console.
+ *  - A file of Crest\Console or Crest\Contracts\Console uses only these two
+ *    namespaces, and does not name the tool.
+ *  - A file of Crest\Console\Parsing or Crest\Contracts\Console\Parsing uses
+ *    only these two namespaces: it never reaches back into Crest\Console.
  */
 final class IsolationTest extends TestCase
 {
-    private const FORBIDDEN_IN_CONSOLE = [
-        'Crest\\Command',
-        'Crest\\Project',
-        'Crest\\ADR',
-        'Crest\\Generator',
+    /**
+     * The namespaces that a file of the console may use.
+     */
+    private const CONSOLE = ['Crest\\Console', 'Crest\\Contracts\\Console'];
+
+    private const IDENTITY = [
         'crest',
         'Crest ',
         // Matching is case-sensitive and has to stay that way - every file here
-        // declares `namespace Crest\Console`. So the shouted form is listed
+        // declares a `Crest\` namespace. So the shouted form is listed
         // separately: a constant named CREST slipped past the lowercase needle
         // once, and naming a tool from inside this cluster is the one thing
         // these tests exist to prevent.
@@ -50,11 +53,17 @@ final class IsolationTest extends TestCase
     ];
 
     /**
+     * The namespaces that a file of the parser may use.
+     */
+    private const PARSING = ['Crest\\Console\\Parsing', 'Crest\\Contracts\\Console\\Parsing'];
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function consoleFiles(): iterable
     {
         yield from self::filesUnder(dirname(__DIR__, 3) . '/src/Console');
+        yield from self::filesUnder(dirname(__DIR__, 3) . '/src/Contracts/Console');
     }
 
     /**
@@ -63,6 +72,7 @@ final class IsolationTest extends TestCase
     public static function parsingFiles(): iterable
     {
         yield from self::filesUnder(dirname(__DIR__, 3) . '/src/Console/Parsing');
+        yield from self::filesUnder(dirname(__DIR__, 3) . '/src/Contracts/Console/Parsing');
     }
 
     /**
@@ -93,7 +103,7 @@ final class IsolationTest extends TestCase
     {
         $contents = (string) file_get_contents($path);
 
-        foreach (self::FORBIDDEN_IN_CONSOLE as $needle) {
+        foreach (self::IDENTITY as $needle) {
             $this->assertStringNotContainsString(
                 $needle,
                 $contents,
@@ -103,30 +113,36 @@ final class IsolationTest extends TestCase
     }
 
     /**
-     * The arrow only ever points application -> parsing. Any
-     * `use Crest\Console\X` that is not itself under Parsing reverses it.
+     * An allow list: a name of another namespace, in a `use` line or in the
+     * code, fails.
+     *
+     * @dataProvider consoleFiles
+     */
+    public function testConsoleFileUsesOnlyTheConsole(string $path): void
+    {
+        $outside = CrestNames::outside(CrestNames::of($path), self::CONSOLE);
+
+        $this->assertSame(
+            [],
+            $outside,
+            sprintf('%s may use only the console; it uses %s', $path, implode(', ', $outside))
+        );
+    }
+
+    /**
+     * The arrow only ever points application -> parsing. A name of the
+     * console that is not under Parsing reverses it.
      *
      * @dataProvider parsingFiles
      */
     public function testParsingFileNeverReachesIntoTheApplicationCluster(string $path): void
     {
-        $contents = (string) file_get_contents($path);
-
-        preg_match_all('/^use\s+(Crest\\\\Console\\\\[^;]+);/m', $contents, $matches);
-
-        // Collected, then asserted once. Asserting inside the loop leaves every
-        // file that imports nothing marked risky for performing no assertions.
-        $violations = [];
-        foreach ($matches[1] as $import) {
-            if (false === str_starts_with($import, 'Crest\Console\Parsing\\')) {
-                $violations[] = $import;
-            }
-        }
+        $outside = CrestNames::outside(CrestNames::of($path), self::PARSING);
 
         $this->assertSame(
             [],
-            $violations,
-            sprintf('%s may not depend on the application cluster', $path)
+            $outside,
+            sprintf('%s may not depend on the application cluster; it uses %s', $path, implode(', ', $outside))
         );
     }
 }
