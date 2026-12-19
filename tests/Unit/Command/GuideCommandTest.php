@@ -164,8 +164,15 @@ final class GuideCommandTest extends TestCase
     public function testAPickedOptionIsInTheCommand(): void
     {
         $this->writeCrestPhp("['flavor' => 'adr']");
+        $this->answers("make:action\nGET\n/company/{id}\n4\n");
 
-        $this->assertSame(0, $this->guide("make:action\nGET\n/company/{id}\n4\n"));
+        $status = $this->handleDirectly(
+            new GuideCommand(new CommandLine(false)),
+            ['--directory=' . $this->root],
+            true
+        );
+
+        $this->assertSame(0, $status);
         $this->assertStringContainsString(
             "    crest make:action --force GET '/company/{id}'" . PHP_EOL,
             $this->readStdout()
