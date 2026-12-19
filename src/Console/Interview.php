@@ -19,8 +19,10 @@ use Crest\Console\Parsing\OptionMode;
 
 use function array_filter;
 use function array_map;
+use function end;
 use function explode;
 use function implode;
+use function is_float;
 use function is_int;
 use function is_string;
 use function str_starts_with;
@@ -34,12 +36,30 @@ use function trim;
  *
  * The tokens bind to the answers with the same definition: the options come
  * first, and `--` comes before the arguments when an argument starts with
- * `-`.
+ * `-`, or when the last option is an optional option with no value (the
+ * parser gives such an option the next token).
  */
 final class Interview
 {
     public function __construct(private readonly Output $output)
     {
+    }
+
+    /**
+     * True when the last option token is an optional option with no value.
+     *
+     * @param list<string> $options
+     */
+    private static function open(Definition $definition, array $options): bool
+    {
+        $last = end($options);
+        foreach ($definition->getOptions() as $option) {
+            if ('--' . $option->name === $last && OptionMode::Optional === $option->mode) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function required(string $answer): ?string
@@ -48,12 +68,14 @@ final class Interview
     }
 
     /**
-     * A default that the question can show: a string or an int. Each other
-     * default shows nothing.
+     * A default that the question can show: a string, an int or a float.
+     * Each other default shows nothing.
      */
     private static function text(mixed $value): string
     {
-        return true === is_string($value) || true === is_int($value) ? (string) $value : '';
+        return true === is_string($value) || true === is_int($value) || true === is_float($value)
+            ? (string) $value
+            : '';
     }
 
     /**
@@ -77,9 +99,10 @@ final class Interview
     {
         $arguments = $this->arguments($definition);
         $options   = $this->options($definition);
+        $open      = self::open($definition, $options);
 
         foreach ($arguments as $argument) {
-            if (true === str_starts_with($argument, '-')) {
+            if (true === $open || true === str_starts_with($argument, '-')) {
                 return [...$options, '--', ...$arguments];
             }
         }
