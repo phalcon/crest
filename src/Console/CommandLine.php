@@ -16,6 +16,7 @@ namespace Crest\Console;
 use function array_map;
 use function implode;
 use function preg_match;
+use function preg_replace;
 use function str_contains;
 use function str_replace;
 
@@ -27,15 +28,18 @@ use const PHP_OS_FAMILY;
  * change a token.
  *
  * POSIX shells get single quotes. Windows gets double quotes, the form that
- * cmd and PowerShell both read. A Windows token with a double quote cannot be
- * quoted for both: isExact() tells the caller to add a note.
+ * cmd and PowerShell both read; the backslashes at the end of a token are
+ * doubled, so that the closing quote stays a quote. A Windows token with a
+ * double quote cannot be quoted for both: isExact() tells the caller to add a
+ * note.
  */
 final class CommandLine
 {
     /**
-     * The characters that a POSIX shell does not change.
+     * The characters that a POSIX shell does not change. zsh changes a word
+     * that starts with `=`.
      */
-    private const POSIX_SAFE = '/\A[A-Za-z0-9_.\/:=,@%+-]+\z/';
+    private const POSIX_SAFE = '/\A[A-Za-z0-9_.\/:,@%+-][A-Za-z0-9_.\/:=,@%+-]*\z/';
 
     /**
      * A token `--<name>=<value>`: only the value gets quotes.
@@ -90,7 +94,7 @@ final class CommandLine
         }
 
         return true === $this->windows
-            ? '"' . str_replace('"', '\\"', $value) . '"'
+            ? '"' . preg_replace('/\\\\+\z/', '$0$0', str_replace('"', '\\"', $value)) . '"'
             : "'" . str_replace("'", "'\\''", $value) . "'";
     }
 
