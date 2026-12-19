@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 
 import { SITE_DESCRIPTION, SITE_TITLE, STABLE_VERSIONS } from "./site.mjs";
 
-test("the site is the documentation of Phalcon Crest, and 1.0 is the stable version", () => {
+test("the site is the documentation of Phalcon Crest, and 1.1 is the newest stable version", () => {
   assert.equal(SITE_TITLE, "Phalcon Crest");
   assert.match(SITE_DESCRIPTION, /command line/);
-  assert.deepEqual(STABLE_VERSIONS, ["1.0"]);
+  assert.deepEqual(STABLE_VERSIONS, ["1.1", "1.0"]);
 });

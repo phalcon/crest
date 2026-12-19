@@ -17,7 +17,7 @@ phalcon-devtools is the Phalcon Devtools command line tool (see [References](/1.
 | `module` (`create-module`) | `make:module`; see [Generating modules](/1.1/modules) |
 | `scaffold` (`create-scaffold`) | `make:scaffold`; see [Generating scaffolds](/1.1/scaffolds) |
 | `migration` (`create-migration`) | `vendor/bin/phalcon-migrations`, the command of the package `phalcon/migrations`; see [References](/1.1/introduction#references) |
-| `console` (`shell`, `psysh`) | not in Crest 1.0. Install PsySH with `composer require --dev psy/psysh`. `vendor/bin/psysh <file>` loads `<file>` first, as `console --include=<file>` did |
+| `console` (`shell`, `psysh`) | not in Crest 1.1. Install PsySH with `composer require --dev psy/psysh`. `vendor/bin/psysh <file>` loads `<file>` first, as `console --include=<file>` did |
 | `webtools` (`create-webtools`) | none: Crest has no web interface |
 
 **A project of devtools.** Crest writes each class with a namespace, and `init` needs a psr-4 entry in `composer.json` (see [Adding Crest to an existing project](/1.1/existing-project)). devtools wrote no `composer.json`: `app/config/loader.php` loads the classes with `Phalcon\Loader`. In a `simple` project of devtools, the classes have no namespace. Before you run `init`:
