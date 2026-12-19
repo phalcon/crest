@@ -19,6 +19,7 @@ use Crest\Console\Parsing\Option;
 use Crest\Console\Parsing\OptionMode;
 
 use function array_combine;
+use function array_fill_keys;
 use function array_keys;
 use function array_map;
 use function array_slice;
@@ -29,6 +30,7 @@ use function fgets;
 use function fwrite;
 use function getenv;
 use function implode;
+use function in_array;
 use function is_bool;
 use function is_scalar;
 use function ksort;
@@ -438,6 +440,38 @@ final class Output
     }
 
     /**
+     * Shows the values as a numbered list, then asks. A value of the list is
+     * that value, also when it is only digits. Then a number from 1 to the
+     * count gives that value. Each other answer is the answer, so a value
+     * that is not in the list is also allowed. The check runs on the answer
+     * as ask() runs it.
+     *
+     * @internal Only the tool itself uses it. A command does not.
+     *
+     * @param non-empty-list<string> $values
+     */
+    public function suggest(string $question, array $values, string $default, ?callable $check = null): string
+    {
+        if (true === $this->interactive) {
+            $this->numbered(array_fill_keys($values, ''));
+        }
+
+        $answer = $this->ask($question, $default, $check);
+
+        if (true === in_array($answer, $values, true)) {
+            return $answer;
+        }
+
+        foreach ($values as $index => $value) {
+            if ((string) ($index + 1) === $answer) {
+                return $value;
+            }
+        }
+
+        return $answer;
+    }
+
+    /**
      * @param list<string>       $headers
      * @param list<list<string>> $rows
      * @param bool               $withHeaders False aligns the columns without
@@ -641,8 +675,9 @@ final class Output
 
         foreach ($items as $key => $description) {
             $number++;
+            // A name of digits is an int key.
             $row = '  [' . str_pad((string) $number, $numberWidth, ' ', STR_PAD_LEFT) . '] '
-                . str_pad($key, $keyWidth) . '  ' . $description;
+                . str_pad((string) $key, $keyWidth) . '  ' . $description;
 
             fwrite($this->stderr, $this->lineEnds($this->aliased(rtrim($row))) . PHP_EOL);
         }

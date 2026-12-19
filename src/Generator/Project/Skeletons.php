@@ -18,7 +18,6 @@ use Crest\Console\Exceptions\Exception;
 use function array_keys;
 use function implode;
 use function sprintf;
-use function strtolower;
 
 /**
  * The flavors that `new` can create, each with its skeleton. `new` and
@@ -44,13 +43,11 @@ final class Skeletons
     }
 
     /**
-     * The skeleton of the flavor. The value is made lowercase first, as
-     * --phalcon is.
+     * The skeleton of the flavor. The rules of the command give the value as
+     * the list spells it.
      */
     public static function for(string $flavor): Skeleton
     {
-        $flavor = strtolower($flavor);
-
         if (false === isset(self::SKELETONS[$flavor])) {
             throw new Exception(
                 sprintf("unknown flavor '%s'; expected %s", $flavor, implode(' or ', self::flavors()))

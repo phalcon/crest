@@ -100,7 +100,7 @@ Ask what you want to do, and show the crest command for it
 crest guide [options]
 ```
 
-Asks some questions, then shows the crest command to run. In a folder without crest.php, it shows crest new or crest init. In a project, it shows the commands for the flavor of the project, asks the arguments of the command that you pick, and the options that you want to change. It does not run the command. It needs a terminal: with `--no-interaction`, or without a terminal, it stops.
+Asks some questions, then shows the crest command to run. In a folder without crest.php, it shows crest new or crest init. In a project, it shows the commands for the flavor of the project, asks the arguments of the command that you pick, and the options that you want to change. It does not run the command. To show the tables for make:model, make:repository and make:scaffold, it boots the project and reads the database, as make:model does. It needs a terminal: with `--no-interaction`, or without a terminal, it stops.
 
 ```bash
 crest guide
@@ -122,9 +122,14 @@ It asks for the namespace, the flavor, the front controller, the folders, the ru
 
 | Option | Description |
 |---|---|
-| `--flavor=<value>` | The flavor of the project: mvc or adr. Default: what init finds |
-| `--database=<value>` | Add a database: none, mariadb, mysql, pgsql or sqlite. Default: none |
+| `--flavor=<value>` | The flavor of the project. Default: what init finds |
+| `--database=<value>` | Add a database. Default: none |
 | `--force` | Overwrite an existing crest.php, and DbProvider with `--database` |
+
+Rules:
+
+- `--flavor: mvc or adr`
+- `--database: none, mariadb, mysql, pgsql or sqlite`
 
 ```bash
 crest init
@@ -185,10 +190,15 @@ A view action names a template, but crest does not create the template.
 
 | Option | Description |
 |---|---|
-| `--responder=<value>` | The packaged responder stub to render: json or view. Default: json |
-| `--stub=<value>` | Render a named stub instead; not together with `--responder` |
+| `--responder=<value>` | The packaged responder stub to render. Default: json |
+| `--stub=<value>` | Render a named stub instead |
 | `--template=<value>` | Template the view responder renders. Default: \<path\>/index |
 | `--force` | Overwrite an existing action |
+
+Rules:
+
+- `--responder: json or view`
+- `--stub, --responder: not both`
 
 ```bash
 crest make:action GET /company/all
@@ -259,11 +269,15 @@ Adds a database to a project that exists. It writes the new files, for example D
 
 | Argument | Description |
 |---|---|
-| `driver` | The database: mariadb, mysql, pgsql or sqlite |
+| `driver` | The database |
 
 | Option | Description |
 |---|---|
 | `--force` | Overwrite an existing DbProvider |
+
+Rules:
+
+- `<driver>: mariadb, mysql, pgsql or sqlite`
 
 ```bash
 crest make:database mysql
@@ -310,16 +324,23 @@ This command boots the project: it reads the db service through the front contro
 
 | Argument | Description |
 |---|---|
-| `table` | Table name, e.g. users. Omit it with `--all` |
+| `table` | Table name, e.g. users |
 
 | Option | Description |
 |---|---|
 | `--all` | Create a model for each table of the database |
-| `--exclude=<value>` | With `--all`: the tables to skip, separated by commas |
+| `--exclude=<value>` | The tables to skip, separated by commas |
 | `--force` | Overwrite an existing model |
 | `--module=<value>` | Write the models into a module, e.g. admin |
-| `--property=<value>` | For one table: property names, as column=name, separated by commas |
-| `--views` | With `--all`: also create a model for each view |
+| `--property=<value>` | Property names, as column=name, separated by commas |
+| `--views` | Also create a model for each view |
+
+Rules:
+
+- `<table> or --all: one of them`
+- `--exclude: only with --all`
+- `--views: only with --all`
+- `--property, --all: not both`
 
 ```bash
 crest make:model users
@@ -476,12 +497,19 @@ By default, new runs nothing: no composer, no docker, no network. It writes the 
 | `--namespace=<value>` | Root namespace for the generated code. Default: App |
 | `--php=<value>` | PHP version for composer.json and the Dockerfile, major.minor, 8.2 or later. Default: 8.4 |
 | `--phalcon=<value>` | Phalcon: v5 (ext-phalcon ^5.24.1) or v6 (phalcon/phalcon ^6.0). Default: v5 |
-| `--runtime=<value>` | Where the project commands run (the runtime key of crest.php): host or docker. Default: docker |
+| `--runtime=<value>` | Where the project commands run (the runtime key of crest.php). Default: docker |
 | `--service=<value>` | The docker compose service, for docker. Default: app |
-| `--database=<value>` | The database: none, mariadb, mysql, pgsql or sqlite. Default: none |
+| `--database=<value>` | The database. Default: none |
 | `--camel-case` | MVC: property names in camelCase (models.camelCase of crest.php) |
 | `--get-set` | MVC: protected properties with a getter and a setter (models.getSet of crest.php) |
 | `--force` | Write into a directory that is not empty, and overwrite files with the same names |
+
+Rules:
+
+- `--flavor: mvc or adr`
+- `--phalcon: v5 or v6`
+- `--runtime: host or docker`
+- `--database: none, mariadb, mysql, pgsql or sqlite`
 
 ```bash
 crest new my-app                              # an MVC project
@@ -548,6 +576,10 @@ Copies the packaged stubs into resources/stubs of the project, where crest looks
 |---|---|
 | `--flavor=<value>` | The flavor of a project stub, before the project exists. Default: mvc |
 | `--force` | Overwrite stubs the project has already published |
+
+Rules:
+
+- `--flavor: mvc or adr`
 
 ```bash
 crest stub:publish         # all the stubs

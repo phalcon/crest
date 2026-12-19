@@ -40,14 +40,15 @@ use function substr;
 final class Questions
 {
     /**
+     * The runtime types, in the order of the question. The rules of `new`
+     * take the list from here.
+     */
+    public const RUNTIMES = [Runtime::HOST, Runtime::DOCKER];
+
+    /**
      * The answer that means no front controller.
      */
     private const NONE = 'none';
-
-    /**
-     * The runtime types, in the order of the question.
-     */
-    private const RUNTIMES = [Runtime::HOST, Runtime::DOCKER];
 
     /**
      * The front controller class. `none`, in any case, means no front
@@ -222,16 +223,15 @@ final class Questions
     }
 
     /**
-     * A given runtime type, in any case, as the list spells it.
+     * A given runtime type. The rules of the command give it as the list
+     * spells it.
      */
     private static function type(string $type): string
     {
-        $lower = strtolower($type);
-
-        if (false === in_array($lower, self::RUNTIMES, true)) {
+        if (false === in_array($type, self::RUNTIMES, true)) {
             throw new Exception(sprintf("unknown runtime '%s'; expected host or docker", $type));
         }
 
-        return $lower;
+        return $type;
     }
 }

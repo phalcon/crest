@@ -220,21 +220,25 @@ final class Kernel
 
         $definition = $command->define()->merge(self::globals());
         $flags      = $this->beforeLiteral($tokens);
+        $rules      = $command->rules();
 
         if (true === in_array('--help', $flags, true) || true === in_array('-h', $flags, true)) {
+            $lines = $rules->lines();
+            $notes = $command->notes();
+
+            // An empty line separates the rules from the notes.
+            if ([] !== $lines && [] !== $notes) {
+                $lines[] = '';
+            }
+
             // The registry resolves $name: through an alias, the help shows
             // the aliases of the command.
-            $this->output->usage(
-                $this->name,
-                $definition,
-                $this->registry->aliasesOf($name),
-                $command->notes()
-            );
+            $this->output->usage($this->name, $definition, $this->registry->aliasesOf($name), [...$lines, ...$notes]);
 
             return 0;
         }
 
-        $bound = $definition->bind($tokens);
+        $bound = $rules->apply($definition, $definition->bind($tokens));
 
         if (true === $bound->option('no-interaction')) {
             $this->output->disableInteraction();

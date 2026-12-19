@@ -14,10 +14,15 @@ declare(strict_types=1);
 namespace Crest\Command\Make;
 
 use Crest\Command\ProjectCommand;
+use Crest\Command\TakesATable;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Console\Rules\Excludes;
+use Crest\Console\Rules\Needs;
+use Crest\Console\Rules\OneOf;
+use Crest\Console\Rules\Rules;
 use Crest\Generator\ArtifactWriter;
 use Crest\Generator\BaseAttributes;
 use Crest\Generator\ClassName;
@@ -110,7 +115,7 @@ use function var_export;
  *
  * @phpstan-import-type Parts from MakeTypes
  */
-final class ModelCommand extends ProjectCommand
+final class ModelCommand extends ProjectCommand implements TakesATable
 {
     private const BASE_FOLDER = 'Base';
 
@@ -412,14 +417,14 @@ final class ModelCommand extends ProjectCommand
     public function define(): Definition
     {
         return Definition::for('make:model', self::DESCRIPTION)
-            ->argument('table', false, 'Table name, e.g. users. Omit it with --all')
+            ->argument('table', false, 'Table name, e.g. users')
             // No declared default: resolveOptions() supplies false for a flag.
             ->option('all', 'Create a model for each table of the database')
-            ->option('exclude=s', 'With --all: the tables to skip, separated by commas')
+            ->option('exclude=s', 'The tables to skip, separated by commas')
             ->option('force', 'Overwrite an existing model')
             ->option('module=s', 'Write the models into a module, e.g. admin')
-            ->option('property=s', 'For one table: property names, as column=name, separated by commas')
-            ->option('views', 'With --all: also create a model for each view')
+            ->option('property=s', 'Property names, as column=name, separated by commas')
+            ->option('views', 'Also create a model for each view')
             ->help(
                 'Reads a table from the database of the project, and writes an MVC model and the base class that it '
                 . 'extends. Relations come only from FOREIGN KEY constraints.'
@@ -438,30 +443,10 @@ final class ModelCommand extends ProjectCommand
         $all      = true === $input->option('all');
         $exclude  = $input->optionStringOrNull('exclude');
         $property = $input->optionStringOrNull('property');
+        $views    = true === $input->option('views');
 
-        // These checks read only the command line, so they come first.
-        if ('' === $table && false === $all) {
-            throw new Exception('give a table name, or --all');
-        }
-
-        if ('' !== $table && true === $all) {
-            throw new Exception('give a table name or --all, not both');
-        }
-
-        if (null !== $exclude && false === $all) {
-            throw new Exception('--exclude is only for --all');
-        }
-
-        $views = true === $input->option('views');
-
-        if (true === $views && false === $all) {
-            throw new Exception('--views is only for --all');
-        }
-
-        if (null !== $property && true === $all) {
-            throw new Exception('--property is only for one table, not --all');
-        }
-
+        // This check reads only the command line, so it comes first. The
+        // rules of the command check the rest before handle().
         $excluded = null === $exclude
             ? []
             : array_map(static fn (string $name): string => trim($name), explode(',', $exclude));
@@ -542,6 +527,16 @@ final class ModelCommand extends ProjectCommand
             $namespace,
             self::command($module),
             [$table]
+        );
+    }
+
+    public function rules(): Rules
+    {
+        return new Rules(
+            new OneOf('table', 'all'),
+            new Needs('exclude', 'all'),
+            new Needs('views', 'all'),
+            new Excludes('property', 'all')
         );
     }
 

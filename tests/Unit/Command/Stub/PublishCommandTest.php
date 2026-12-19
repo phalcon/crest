@@ -131,6 +131,16 @@ final class PublishCommandTest extends TestCase
         );
     }
 
+    public function testAnUnknownFlavorForAnArtifactStubIsUnknown(): void
+    {
+        // The rules of the command check the value first.
+        $status = $this->runCommand(['action', '--flavor', 'cli']);
+
+        $this->assertSame(1, $status);
+        $this->assertStringContainsString("unknown flavor 'cli'; expected mvc or adr", $this->readStderr());
+        $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
+    }
+
     public function testAnUnknownFlavorForAProjectStubIsRejected(): void
     {
         $status = $this->runCommand(['project-front', '--flavor', 'cli']);
@@ -138,6 +148,14 @@ final class PublishCommandTest extends TestCase
         $this->assertSame(1, $status);
         $this->assertStringContainsString("unknown flavor 'cli'; expected mvc or adr", $this->readStderr());
         $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
+    }
+
+    public function testAProjectStubFlavorIgnoresTheCase(): void
+    {
+        $status = $this->runCommand(['project-front', '--flavor', 'ADR']);
+
+        $this->assertSame(0, $status);
+        $this->assertFileExists($this->root . '/resources/stubs/adr/project-front.stub');
     }
 
     public function testAProjectStubGoesIntoTheDirectoryOptionAndNotAParentProject(): void

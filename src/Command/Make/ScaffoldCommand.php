@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Command\Make;
 
 use Crest\Command\ProjectCommand;
+use Crest\Command\TakesATable;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
@@ -69,7 +70,7 @@ use function ucfirst;
  * table of the default schema. Only the model needs the schema: its base
  * calls setSchema(), and the controller and the form use the model.
  */
-final class ScaffoldCommand extends ProjectCommand
+final class ScaffoldCommand extends ProjectCommand implements TakesATable
 {
     private const BASE_FOLDER = 'Base';
 

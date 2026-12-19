@@ -252,9 +252,13 @@ final class QuestionsTest extends TestCase
         $this->assertSame('Docker compose service [app]: ', $this->readStderr());
     }
 
-    public function testRuntimeAGivenTypeIgnoresTheCase(): void
+    public function testRuntimeAGivenTypeInCapitalsIsRefused(): void
     {
-        $this->assertFalse(Questions::runtime($this->interactive(), Runtime::docker(), 'HOST')->isDocker());
+        // The rules of the command give the value as the list spells it.
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage("unknown runtime 'HOST'; expected host or docker");
+
+        Questions::runtime($this->interactive(), Runtime::docker(), 'HOST');
     }
 
     public function testRuntimeAnUnknownGivenTypeIsRefused(): void

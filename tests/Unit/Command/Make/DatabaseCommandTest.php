@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command\Make;
 
 use Crest\Command\Make\DatabaseCommand;
+use Crest\Console\Exceptions\Exception;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use Crest\Tests\Support\Project\EmptyFront;
 use Crest\Tests\Support\Project\FailingDatabaseFront;
@@ -21,6 +22,7 @@ use Crest\Tests\Support\Project\FailingFront;
 use Crest\Tests\Support\Project\NotAConnectionFront;
 use Crest\Tests\Support\Project\ProvidersFront;
 use Crest\Tests\Support\Project\WrongContainerFront;
+use Crest\Tests\Support\RunsACommandDirectly;
 use Phalcon\Di\Di;
 use PHPUnit\Framework\TestCase;
 
@@ -40,6 +42,7 @@ use const PHP_EOL;
 final class DatabaseCommandTest extends TestCase
 {
     use GeneratesInAScratchProject;
+    use RunsACommandDirectly;
 
     protected function setUp(): void
     {
@@ -106,6 +109,14 @@ final class DatabaseCommandTest extends TestCase
             '    new \Shop\Services\DbProvider($this->projectRoot),' . PHP_EOL,
             $this->readStdout()
         );
+    }
+
+    public function testADriverInCapitalsAddsTheDatabase(): void
+    {
+        $this->writeCrestPhp("['flavor' => 'adr']");
+
+        $this->assertSame(0, $this->runCommand(['SQLite']));
+        $this->assertFileExists($this->root . '/storage/database.sqlite');
     }
 
     public function testAFrontThatDoesNotBootGoesOn(): void
@@ -203,7 +214,7 @@ final class DatabaseCommandTest extends TestCase
     {
         $this->assertDatabaseStops(
             ['oracle'],
-            "unknown database 'oracle'; expected none, mariadb, mysql, pgsql or sqlite"
+            "unknown driver 'oracle'; expected mariadb, mysql, pgsql or sqlite"
         );
     }
 
@@ -392,9 +403,19 @@ final class DatabaseCommandTest extends TestCase
         );
     }
 
+    public function testNoneInADirectCallStopsAtTheSetup(): void
+    {
+        // Only the kernel applies the rules. A direct call skips them, so the
+        // setup refuses the choice none itself.
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('no database to add; choose mariadb, mysql, pgsql or sqlite');
+
+        $this->handleDirectly(new DatabaseCommand(), ['none', '--directory=' . $this->root]);
+    }
+
     public function testNoneStops(): void
     {
-        $this->assertDatabaseStops(['none'], 'no database to add; choose mariadb, mysql, pgsql or sqlite');
+        $this->assertDatabaseStops(['none'], "unknown driver 'none'; expected mariadb, mysql, pgsql or sqlite");
     }
 
     public function testSqliteInAnAdrProject(): void
@@ -492,7 +513,7 @@ final class DatabaseCommandTest extends TestCase
         $this->assertCount(1, $arguments);
         $this->assertSame('driver', $arguments[0]->name);
         $this->assertTrue($arguments[0]->required);
-        $this->assertSame('The database: mariadb, mysql, pgsql or sqlite', $arguments[0]->description);
+        $this->assertSame('The database', $arguments[0]->description);
         $this->assertNotNull($force);
         $this->assertSame('Overwrite an existing DbProvider', $force->description);
     }

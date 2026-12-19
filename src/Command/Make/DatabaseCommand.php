@@ -17,9 +17,14 @@ use Crest\Command\ProjectCommand;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Console\Rules\Choices;
+use Crest\Console\Rules\Rules;
 use Crest\Generator\Project\DatabaseChoice;
 use Crest\Generator\Project\DatabaseSetup;
 use Crest\Project\Flavor;
+
+use function array_diff;
+use function array_values;
 
 /**
  * Adds a database to a project that exists (#95), as `crest new --database`
@@ -31,7 +36,7 @@ final class DatabaseCommand extends ProjectCommand
     public function define(): Definition
     {
         return Definition::for('make:database', 'Add a database to the project')
-            ->argument('driver', true, 'The database: mariadb, mysql, pgsql or sqlite')
+            ->argument('driver', true, 'The database')
             // No declared default: resolveOptions() supplies false for a flag.
             ->option('force', 'Overwrite an existing DbProvider')
             ->help(
@@ -55,6 +60,13 @@ final class DatabaseCommand extends ProjectCommand
         $setup->add($database, $output, true === $input->option('force'));
 
         return 0;
+    }
+
+    public function rules(): Rules
+    {
+        $drivers = array_values(array_diff(DatabaseChoice::names(), [DatabaseChoice::NONE->value]));
+
+        return new Rules(Choices::argument('driver', $drivers));
     }
 
     protected function flavors(): array

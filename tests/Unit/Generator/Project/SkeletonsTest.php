@@ -26,22 +26,26 @@ final class SkeletonsTest extends TestCase
         $this->assertInstanceOf(AdrSkeleton::class, Skeletons::for('adr'));
     }
 
+    public function testAFlavorInCapitalsIsUnknown(): void
+    {
+        // The rules of the command give the value as the list spells it.
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage("unknown flavor 'ADR'; expected mvc or adr");
+
+        Skeletons::for('ADR');
+    }
+
     public function testAnUnknownFlavorIsRefused(): void
     {
         $this->expectException(Exception::class);
         $this->expectExceptionMessage("unknown flavor 'cli'; expected mvc or adr");
 
-        Skeletons::for('CLI');
+        Skeletons::for('cli');
     }
 
     public function testMvcHasASkeleton(): void
     {
         $this->assertInstanceOf(MvcSkeleton::class, Skeletons::for('mvc'));
-    }
-
-    public function testTheFlavorIsMadeLowercase(): void
-    {
-        $this->assertInstanceOf(AdrSkeleton::class, Skeletons::for('ADR'));
     }
 
     public function testTheFlavorsAreListed(): void

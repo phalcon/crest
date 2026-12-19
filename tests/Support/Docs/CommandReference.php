@@ -385,6 +385,16 @@ final class CommandReference
             $blocks[] = $this->table('Option', $rows);
         }
 
+        // In code font, so a name such as <table> needs no escape.
+        $rules = array_map(
+            static fn (string $rule): string => '- `' . $rule . '`',
+            $command->rules()->descriptions()
+        );
+
+        if ([] !== $rules) {
+            $blocks[] = "Rules:\n\n" . implode("\n", $rules);
+        }
+
         if ([] !== $definition->getExamples()) {
             $blocks[] = $this->examples($definition);
         }
