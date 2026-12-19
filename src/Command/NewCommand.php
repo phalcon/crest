@@ -87,6 +87,20 @@ use const PHP_BINARY;
 final class NewCommand extends Command
 {
     /**
+     * A project name: letters, digits, '-' and '_', with a letter or digit
+     * first. It is a directory name, not a path. It is also the docker
+     * container prefix, which must start with a letter or digit. `crest guide`
+     * checks a name with the same rule.
+     */
+    public const NAME = '/^[A-Za-z0-9][A-Za-z0-9_-]*\z/';
+
+    /**
+     * The error for a name that NAME refuses (a sprintf format: the name).
+     */
+    public const NAME_ERROR = "'%s' is not a usable project name; expected letters, digits, '-' and '_', "
+        . 'starting with a letter or digit';
+
+    /**
      * The crest that the new project requires. This crest creates the project,
      * and the project crest (vendor/bin/crest) runs the project commands,
      * because they need the project autoloader and its Phalcon.
@@ -117,13 +131,6 @@ final class NewCommand extends Command
      * only: PHP on the host is not necessary.
      */
     private const LAUNCHER = 'crest';
-
-    /**
-     * A project name: letters, digits, '-' and '_', with a letter or digit
-     * first. It is a directory name, not a path. It is also the docker
-     * container prefix, which must start with a letter or digit.
-     */
-    private const NAME = '/^[A-Za-z0-9][A-Za-z0-9_-]*\z/';
 
     /**
      * Variant => the composer requirement and its constraint. cphalcon 5.24.1
@@ -573,13 +580,7 @@ final class NewCommand extends Command
     private function name(string $name): string
     {
         if (0 === preg_match(self::NAME, $name)) {
-            throw new Exception(
-                sprintf(
-                    "'%s' is not a usable project name; expected letters, digits, '-' and '_', "
-                    . 'starting with a letter or digit',
-                    $name
-                )
-            );
+            throw new Exception(sprintf(self::NAME_ERROR, $name));
         }
 
         return $name;

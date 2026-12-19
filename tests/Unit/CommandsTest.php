@@ -43,6 +43,7 @@ final class CommandsTest extends TestCase
                 'container:list',
                 'down',
                 'event:list',
+                'guide',
                 'init',
                 'install',
                 'list',

@@ -19,22 +19,29 @@ use Crest\Console\Parsing\Option;
 use Crest\Console\Parsing\OptionMode;
 
 use function array_combine;
+use function array_keys;
 use function array_map;
 use function array_slice;
+use function array_values;
+use function count;
+use function explode;
 use function fgets;
 use function fwrite;
 use function getenv;
 use function implode;
 use function is_bool;
 use function is_scalar;
+use function ksort;
 use function max;
 use function mb_strlen;
 use function preg_quote;
 use function preg_replace_callback;
+use function range;
 use function rtrim;
 use function sprintf;
 use function str_pad;
 use function stream_isatty;
+use function strlen;
 use function strtolower;
 use function strtr;
 use function trim;
@@ -43,6 +50,7 @@ use const PHP_EOL;
 use const STDERR;
 use const STDIN;
 use const STDOUT;
+use const STR_PAD_LEFT;
 
 /**
  * Everything the console writes goes through here, and the answers to its
@@ -171,6 +179,36 @@ final class Output
         }
 
         return $line;
+    }
+
+    /**
+     * The keys that an answer of pick() names, in the order of the list:
+     * numbers of $byNumber separated by commas. An empty answer names no key.
+     * Null for an answer that is not such a list.
+     *
+     * @param array<int, string> $byNumber Number => key.
+     *
+     * @return list<string>|null
+     */
+    private static function picked(string $answer, array $byNumber): ?array
+    {
+        if ('' === $answer) {
+            return [];
+        }
+
+        $picked = [];
+        foreach (explode(',', $answer) as $part) {
+            $number = trim($part);
+            if (false === isset($byNumber[$number])) {
+                return null;
+            }
+
+            $picked[$number] = $byNumber[$number];
+        }
+
+        ksort($picked);
+
+        return array_values($picked);
     }
 
     /**
@@ -311,9 +349,87 @@ final class Output
         fwrite($this->stderr, $this->lineEnds($this->decorate($this->aliased($text), self::COLOR_RED)) . PHP_EOL);
     }
 
+    /**
+     * True when the run asks questions: stdin is a terminal, or the
+     * constructor said so, and interaction is not disabled.
+     *
+     * @internal Only the tool itself uses it. A command does not.
+     */
+    public function isInteractive(): bool
+    {
+        return $this->interactive;
+    }
+
     public function line(string $text = ''): void
     {
         $this->raw($this->aliased($text));
+    }
+
+    /**
+     * Shows the items as a numbered list on stderr, then asks for some of
+     * them: numbers separated by commas, or an empty answer for none. The
+     * result is the keys of the items, each one time, in the order of the
+     * list. A run that is not interactive asks nothing and picks nothing.
+     *
+     * @internal Only the tool itself uses it. A command does not.
+     *
+     * @param array<string, string> $items Key => description.
+     *
+     * @return list<string>
+     */
+    public function pick(string $question, array $items): array
+    {
+        if (false === $this->interactive || [] === $items) {
+            return [];
+        }
+
+        $byNumber = array_combine(range(1, count($items)), array_keys($items));
+
+        $this->numbered($items);
+
+        $answer = $this->ask(
+            $question,
+            '',
+            static fn (string $answer): ?string => null === self::picked($answer, $byNumber)
+                ? sprintf("'%s' is not a list of numbers from 1 to %d", $answer, count($byNumber))
+                : null
+        );
+
+        return self::picked($answer, $byNumber) ?? [];
+    }
+
+    /**
+     * Shows the items as a numbered list on stderr, then asks for one of
+     * them: its number or its key. The result is the key. A run that is not
+     * interactive cannot answer, so it stops with the error of an empty
+     * answer. No items is an error too: no answer is possible.
+     *
+     * @internal Only the tool itself uses it. A command does not.
+     *
+     * @param array<string, string> $items Key => description.
+     */
+    public function select(string $question, array $items): string
+    {
+        if ([] === $items) {
+            throw new Exception('there is nothing to select');
+        }
+
+        $keys     = array_keys($items);
+        $byAnswer = array_combine(range(1, count($keys)), $keys) + array_combine($keys, $keys);
+
+        if (true === $this->interactive) {
+            $this->numbered($items);
+        }
+
+        $answer = $this->ask(
+            $question,
+            '',
+            static fn (string $answer): ?string => true === isset($byAnswer[$answer])
+                ? null
+                : sprintf("'%s' is not a number from 1 to %d, or a name of the list", $answer, count($keys))
+        );
+
+        return $byAnswer[$answer];
     }
 
     public function success(string $text): void
@@ -508,6 +624,28 @@ final class Output
     private function lineEnds(string $text): string
     {
         return strtr($text, ["\r\n" => PHP_EOL, "\n" => PHP_EOL]);
+    }
+
+    /**
+     * The items as numbered rows on stderr, for pick() and select(). The
+     * numbers and the keys are padded, so that the descriptions are in one
+     * column.
+     *
+     * @param non-empty-array<string, string> $items
+     */
+    private function numbered(array $items): void
+    {
+        $numberWidth = strlen((string) count($items));
+        $keyWidth    = max(array_map(strlen(...), array_keys($items)));
+        $number      = 0;
+
+        foreach ($items as $key => $description) {
+            $number++;
+            $row = '  [' . str_pad((string) $number, $numberWidth, ' ', STR_PAD_LEFT) . '] '
+                . str_pad($key, $keyWidth) . '  ' . $description;
+
+            fwrite($this->stderr, $this->lineEnds($this->aliased(rtrim($row))) . PHP_EOL);
+        }
     }
 
     /**

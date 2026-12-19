@@ -18,6 +18,7 @@ use Crest\Command\Config\ShowCommand as ConfigShowCommand;
 use Crest\Command\Container\ListCommand as ContainerListCommand;
 use Crest\Command\DownCommand;
 use Crest\Command\Event\ListCommand as EventListCommand;
+use Crest\Command\GuideCommand;
 use Crest\Command\InitCommand;
 use Crest\Command\InstallCommand;
 use Crest\Command\ListCommand;
@@ -106,6 +107,7 @@ final class Commands
             ->add('container:list', ContainerListCommand::class)
             ->add('down', DownCommand::class)
             ->add('event:list', EventListCommand::class)
+            ->add('guide', GuideCommand::class)
             ->add('init', InitCommand::class)
             ->add('install', InstallCommand::class)
             ->add('list', ListCommand::class, 'commands', 'enumerate')

@@ -1,0 +1,152 @@
+<?php
+
+/**
+ * This file is part of the Phalcon Crest.
+ *
+ * (c) Phalcon Team <team@phalcon.io>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace Crest\Command;
+
+use Crest\Command\Guide\Menu;
+use Crest\Command\Guide\Program;
+use Crest\Commands;
+use Crest\Console\Command\Command;
+use Crest\Console\CommandLine;
+use Crest\Console\Exceptions\Exception;
+use Crest\Console\Input;
+use Crest\Console\Interview;
+use Crest\Console\Output;
+use Crest\Console\Parsing\Definition;
+use Crest\HandOff;
+use Crest\Project\Config;
+use Crest\Project\Locator;
+
+use function getenv;
+use function is_file;
+use function preg_match;
+use function sprintf;
+
+/**
+ * Asks what the user wants to do, and shows the crest command for it. It
+ * runs nothing.
+ *
+ * Without crest.php, it shows `crest new <name>` or `crest init`: these
+ * commands ask their own questions. In a project, it shows a menu of the
+ * commands for the flavor, then asks the arguments and the options of the
+ * command that the user picks (Interview).
+ *
+ * Not a ProjectCommand: it also runs without a project.
+ */
+final class GuideCommand extends Command
+{
+    private CommandLine $line;
+
+    /**
+     * @param CommandLine|null $line The quotes of the shown line. Null for
+     *                               the quotes of this OS.
+     */
+    public function __construct(?CommandLine $line = null)
+    {
+        $this->line = $line ?? new CommandLine();
+    }
+
+    public function define(): Definition
+    {
+        return Definition::for('guide', 'Ask what you want to do, and show the crest command for it')
+            ->help(
+                'Asks some questions, then shows the crest command to run. In a folder without crest.php, it shows '
+                . 'crest new or crest init. In a project, it shows the commands for the flavor of the project, asks '
+                . 'the arguments of the command that you pick, and the options that you want to change. It does not '
+                . 'run the command. It needs a terminal: with --no-interaction, or without a terminal, it stops.'
+            )
+            ->example('guide');
+    }
+
+    public function handle(Input $input, Output $output): int
+    {
+        if (false === $output->isInteractive()) {
+            throw new Exception('guide asks questions; run it in a terminal, without --no-interaction');
+        }
+
+        // The words of the command line, as bin/crest gives them to the kernel.
+        /** @var list<string> $argv */
+        $argv    = $_SERVER['argv'] ?? [];
+        $program = Program::name(getenv(HandOff::VARIABLE), getenv(HandOff::ROOT_VARIABLE), $argv[0] ?? '');
+        $config  = Config::find($input->optionStringOrNull('directory'), $input->optionStringOrNull('config'));
+
+        if (null === $config) {
+            $this->outside($input, $output, $program);
+
+            return 0;
+        }
+
+        $output->line(sprintf('Project: %s (flavor: %s)', $config->root(), $config->flavor()->value));
+
+        $registry = Commands::registry();
+        $name     = $output->select('What do you want to do?', Menu::entries($registry, $config->flavor()));
+        $class    = $registry->get($name);
+
+        /** @var Command $command */
+        $command = new $class();
+
+        $this->show($output, $config->root(), $program, $name, (new Interview($output))->ask($command->define()));
+
+        return 0;
+    }
+
+    /**
+     * A folder without crest.php: `crest new` for a new project, `crest init`
+     * for a project that exists.
+     */
+    private function outside(Input $input, Output $output, string $program): void
+    {
+        $folder = Locator::start($input->optionStringOrNull('directory'));
+        $answer = $output->choice(
+            'A new project or a project that exists?',
+            ['new', 'existing'],
+            true === is_file($folder . '/composer.json') ? 'existing' : 'new'
+        );
+
+        if ('existing' === $answer) {
+            $this->show($output, $folder, $program, 'init', []);
+            $output->line(sprintf('%s init asks for the values that it cannot find in the project.', $program));
+
+            return;
+        }
+
+        $name = $output->ask(
+            'Project name',
+            '',
+            static fn (string $name): ?string => 1 === preg_match(NewCommand::NAME, $name)
+                ? null
+                : sprintf(NewCommand::NAME_ERROR, $name)
+        );
+
+        $this->show($output, $folder, $program, 'new', [$name]);
+        $output->line(
+            sprintf('%s new asks for the flavor, the versions, the database and the other values.', $program)
+        );
+    }
+
+    /**
+     * @param list<string> $tokens
+     */
+    private function show(Output $output, string $folder, string $program, string $command, array $tokens): void
+    {
+        $output->line();
+        $output->line(sprintf('Run this command in %s:', $folder));
+        $output->line();
+        $output->line('    ' . $this->line->format($program, $command, $tokens));
+        $output->line();
+
+        if (false === $this->line->isExact($tokens)) {
+            $output->line('A value has a ": check the quotes for your shell.');
+        }
+    }
+}
