@@ -42,7 +42,7 @@ export const CARD = {
 export const STABLE_VERSIONS = ["1.0"];
 
 /** Versions that are published but not stable yet, with their tag. */
-export const PRERELEASES = {};
+export const PRERELEASES = { "1.1": "dev" };
 
 /** Versions that are no longer maintained. */
 export const DEPRECATED = [];
