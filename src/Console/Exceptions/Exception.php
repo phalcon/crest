@@ -13,7 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Console\Exceptions;
 
-use RuntimeException;
+use Crest\Contracts\Console\Exceptions\ConsoleThrowable;
+use Exception as BaseException;
 
 /**
  * The exception type the kernel catches from the application cluster and
@@ -24,6 +25,6 @@ use RuntimeException;
  *
  * @api
  */
-class Exception extends RuntimeException
+class Exception extends BaseException implements ConsoleThrowable
 {
 }
