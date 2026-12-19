@@ -14,12 +14,16 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit;
 
 use Crest\Command\ServeCommand;
+use Crest\Command\TakesATable;
 use Crest\Commands;
 use Crest\Console\Command\Command;
 use Crest\Console\Exceptions\Exception;
+use Crest\Console\Kernel;
 use PHPUnit\Framework\TestCase;
 
+use function array_column;
 use function array_keys;
+use function sort;
 use function sprintf;
 
 final class CommandsTest extends TestCase
@@ -140,6 +144,30 @@ final class CommandsTest extends TestCase
         $this->assertSame(ServeCommand::class, Commands::registry()->get('server'));
     }
 
+    public function testTheCommandsThatTakeATable(): void
+    {
+        $names = [];
+
+        foreach (Commands::registry()->all() as $name => $class) {
+            $command = new $class();
+
+            if ($command instanceof TakesATable) {
+                $names[] = $name;
+
+                // guide offers the tables for each argument of the command.
+                $this->assertSame(
+                    ['table'],
+                    array_column($command->define()->getArguments(), 'name'),
+                    sprintf('%s must have only the argument <table>', $name)
+                );
+            }
+        }
+
+        sort($names);
+
+        $this->assertSame(['make:model', 'make:repository', 'make:scaffold'], $names);
+    }
+
     public function testTheDefaultCommandIsList(): void
     {
         // `crest` and `crest list` are the same listing.
@@ -151,5 +179,21 @@ final class CommandsTest extends TestCase
         $this->assertSame(['down', 'install', 'up'], Commands::COMPOSE);
         $this->assertSame(['down', 'install', 'up', 'init', 'new'], Commands::HOST);
         $this->assertSame(['serve', 'server'], Commands::ON_HOST);
+    }
+
+    /**
+     * @dataProvider registeredCommands
+     *
+     * @param class-string<Command> $class
+     */
+    public function testTheRulesOfEachCommandNameItsOwnArgumentsAndOptions(string $class): void
+    {
+        // A wrong name is a programming error. The kernel finds it only when
+        // a user runs the command, so this test finds it first.
+        $command = new $class();
+
+        $command->rules()->verify($command->define()->merge(Kernel::globals()));
+
+        $this->addToAssertionCount(1);
     }
 }

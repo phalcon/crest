@@ -18,6 +18,7 @@ use Crest\Console\Command\Command;
 use Crest\Console\Interview;
 use Crest\Console\Output;
 use Crest\Console\Parsing\OptionMode;
+use Crest\Console\Rules\Rules;
 use Crest\Tests\Support\CapturesOutput;
 use PHPUnit\Framework\TestCase;
 
@@ -27,7 +28,7 @@ use function range;
 
 /**
  * The questions of `crest guide` for each command of crest give tokens that
- * the command reads back as the answers. A new argument or option of a
+ * the command reads back as the answers. A new argument, option or rule of a
  * command is in these tests with no change to them.
  */
 final class RoundTripTest extends TestCase
@@ -52,6 +53,35 @@ final class RoundTripTest extends TestCase
         foreach (Commands::own()->all() as $name => $class) {
             yield $name => [$class];
         }
+    }
+
+    /**
+     * The first value of each list, a text for each other argument, and no
+     * option: the tokens pass the rules of the command.
+     *
+     * @dataProvider ownCommands
+     *
+     * @param class-string<Command> $class
+     */
+    public function testTheMinimalAnswersOfEachOwnCommandPassItsRules(string $class): void
+    {
+        $command    = new $class();
+        $definition = $command->define();
+        $rules      = $command->rules();
+        $answers    = '';
+
+        foreach ($definition->getArguments() as $argument) {
+            $answers .= ($rules->choices($argument->name)[0] ?? 'value-' . $argument->name) . "\n";
+        }
+
+        $this->answers($answers . "\n");
+
+        $tokens = (new Interview(new Output($this->stdout, $this->stderr, false, $this->stdin, true)))
+            ->ask($definition, $rules);
+
+        $rules->apply($definition, $definition->bind($tokens));
+
+        $this->addToAssertionCount(1);
     }
 
     /**
@@ -84,7 +114,7 @@ final class RoundTripTest extends TestCase
         $this->answers($answers);
 
         $tokens = (new Interview(new Output($this->stdout, $this->stderr, false, $this->stdin, true)))
-            ->ask($definition);
+            ->ask($definition, new Rules());
         $bound  = $definition->bind($tokens);
 
         $this->assertCount(count($definition->getArguments()) + count($options), $tokens);

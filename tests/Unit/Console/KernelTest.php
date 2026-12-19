@@ -21,8 +21,10 @@ use Crest\Console\Parsing\Option;
 use Crest\Console\Registry;
 use Crest\Tests\Support\CapturesOutput;
 use Crest\Tests\Support\Console\AskingCommand;
+use Crest\Tests\Support\Console\BadlyRuledCommand;
 use Crest\Tests\Support\Console\FakeCommand;
 use Crest\Tests\Support\Console\NotedCommand;
+use Crest\Tests\Support\Console\RuledCommand;
 use Crest\Tests\Support\Console\ThrowingCommand;
 use PHPUnit\Framework\TestCase;
 
@@ -58,9 +60,28 @@ final class KernelTest extends TestCase
         yield 'a command' => [['route:list', '--trace'], 'route:list'];
     }
 
+    public function testABrokenRuleStopsTheCommand(): void
+    {
+        $status = $this->ruledKernel()->handle(['demo', 'ruled', '--a', '--b']);
+
+        $this->assertSame(1, $status);
+        $this->assertSame('demo: pass --a or --b, not both' . PHP_EOL, $this->readStderr());
+        $this->assertSame('', $this->readStdout());
+    }
+
     public function testACommandHasNoNotesByDefault(): void
     {
         $this->assertSame([], (new FakeCommand())->notes());
+    }
+
+    public function testACommandWithNoRulesHasNoRulesBlock(): void
+    {
+        $registry = (new Registry())->add('noted', NotedCommand::class);
+        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+
+        $kernel->handle(['demo', 'noted', '--help']);
+
+        $this->assertStringNotContainsString('Rules:', $this->readStdout());
     }
 
     public function testAliasReachesTheOutput(): void
@@ -92,6 +113,20 @@ final class KernelTest extends TestCase
 
         $this->assertSame(1, $status);
         $this->assertSame("demo: unknown option '--bogus'" . PHP_EOL, $this->readStderr());
+    }
+
+    public function testARuleWithAnUndeclaredNameIsAProgrammingError(): void
+    {
+        $registry = (new Registry())->add('badly-ruled', BadlyRuledCommand::class);
+        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+
+        $status = $kernel->handle(['demo', 'badly-ruled']);
+
+        $this->assertSame(1, $status);
+        $this->assertStringContainsString(
+            "a rule names the option '--x', which 'badly-ruled' does not declare",
+            $this->readStderr()
+        );
     }
 
     public function testBindingErrorIsAOneLineStderrMessage(): void
@@ -289,6 +324,14 @@ final class KernelTest extends TestCase
         $this->assertStringStartsWith(Output::MARK . ' demo ', $this->readStdout());
     }
 
+    public function testTheCommandGetsTheSpellingOfTheList(): void
+    {
+        $status = $this->ruledKernel()->handle(['demo', 'ruled', '--mode=FAST']);
+
+        $this->assertSame(0, $status);
+        $this->assertSame('fast' . PHP_EOL, $this->readStdout());
+    }
+
     public function testTheDefaultCommandGetsAllTheTokens(): void
     {
         $status = $this->defaultKernel()->handle(['demo', '--help']);
@@ -309,6 +352,26 @@ final class KernelTest extends TestCase
         $this->asking(['tool', '-n'], true);
 
         $this->assertSame('answer: default' . PHP_EOL, $this->readStdout());
+    }
+
+    public function testTheHelpShowsAlsoWithTokensThatBreakARule(): void
+    {
+        $status = $this->ruledKernel()->handle(['demo', 'ruled', '--a', '--b', '--help']);
+
+        $this->assertSame(0, $status);
+        $this->assertStringContainsString('Rules:', $this->readStdout());
+    }
+
+    public function testTheHelpShowsTheRules(): void
+    {
+        $this->ruledKernel()->handle(['demo', 'ruled', '--help']);
+
+        $this->assertStringEndsWith(
+            'Rules:' . PHP_EOL
+            . '  --mode: fast or slow' . PHP_EOL
+            . '  --a, --b: one of them, not both' . PHP_EOL,
+            $this->readStdout()
+        );
     }
 
     public function testTheShortNoInteractionFlagAsksNoQuestion(): void
@@ -469,6 +532,13 @@ final class KernelTest extends TestCase
     private function names(Definition $definition): array
     {
         return array_map(static fn (Option $option): string => $option->name, $definition->getOptions());
+    }
+
+    private function ruledKernel(): Kernel
+    {
+        $registry = (new Registry())->add('ruled', RuledCommand::class);
+
+        return new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
     }
 
     private function throwingKernel(): Kernel

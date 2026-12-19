@@ -97,6 +97,14 @@ final class CommandReferenceTest extends TestCase
         ];
     }
 
+    public function testACommandWithNoRulesHasNoRulesBlock(): void
+    {
+        $sections = explode("\n## ", (new CommandReference('1.0'))->commands());
+
+        $this->assertStringStartsWith('## `about`', $sections[0]);
+        $this->assertStringNotContainsString('Rules:', $sections[0]);
+    }
+
     public function testAnchorFollowsTheRuleOfGitHub(): void
     {
         $this->assertSame(
@@ -345,9 +353,22 @@ final class CommandReferenceTest extends TestCase
         $commands = (new CommandReference('1.0'))->commands();
 
         $this->assertStringContainsString('or from each table with `--all` (relations', $commands);
-        $this->assertStringContainsString('| With `--all`: the tables to skip', $commands);
+        $this->assertStringContainsString('and DbProvider with `--database` |', $commands);
         $this->assertStringContainsString('`--no-interaction` accepts all the proposals', $commands);
         $this->assertStringContainsString('working directory, or in `--directory`.', $commands);
+    }
+
+    public function testTheRulesShowAfterTheOptions(): void
+    {
+        // In code font, so a name such as <table> needs no escape.
+        $this->assertStringContainsString(
+            "| `--force` | Overwrite an existing action |\n\n"
+            . "Rules:\n\n"
+            . "- `--responder: json or view`\n"
+            . "- `--stub, --responder: one of them, not both`\n\n"
+            . "```bash\ncrest make:action GET /company/all\n",
+            (new CommandReference('1.0'))->commands()
+        );
     }
 
     public function testTheSeeLinkGoesToThePageOfTheVersion(): void

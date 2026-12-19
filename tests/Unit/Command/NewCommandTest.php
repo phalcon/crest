@@ -250,6 +250,17 @@ final class NewCommandTest extends TestCase
         $this->assertFileExists($this->root . '/my-app/composer.json');
     }
 
+    public function testAnEmptyPhalconVersionIsRejected(): void
+    {
+        // An empty value reads as not given for the rules. The command then
+        // refuses it, as it refuses an empty --flavor.
+        $status = $this->runCommand(['my-app', '--phalcon=']);
+
+        $this->assertSame(1, $status);
+        $this->assertStringContainsString("unknown phalcon ''; expected v5 or v6", $this->readStderr());
+        $this->assertDirectoryDoesNotExist($this->root . '/my-app');
+    }
+
     public function testAnMvcProjectGetsEveryFile(): void
     {
         $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'mvc']));
@@ -409,7 +420,7 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(1, $status);
         $this->assertStringContainsString(
-            "unknown Phalcon version 'v7'; expected v5 or v6",
+            "unknown phalcon 'v7'; expected v5 or v6",
             $this->readStderr()
         );
         $this->assertDirectoryDoesNotExist($this->root . '/my-app');
@@ -1466,6 +1477,13 @@ final class NewCommandTest extends TestCase
             . "require_once __DIR__ . '/public/index.php';\n",
             $this->read('.htrouter.php')
         );
+    }
+
+    public function testTheRuntimeIsCaseInsensitive(): void
+    {
+        $this->runCommand(['my-app', '--runtime', 'HOST']);
+
+        $this->assertStringContainsString("'runtime'   => ['type' => 'host'],", $this->read('crest.php'));
     }
 
     public function testTheRuntimeOptionsSkipTheirQuestions(): void

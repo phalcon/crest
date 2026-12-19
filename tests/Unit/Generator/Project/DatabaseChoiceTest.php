@@ -111,9 +111,18 @@ final class DatabaseChoiceTest extends TestCase
         $this->assertSame("\n  database:\n    image: mysql:9.1\n", $values['databaseService']);
     }
 
-    public function testAValueInAnyCaseIsAccepted(): void
+    public function testAValueInCapitalsStops(): void
     {
-        $this->assertSame(DatabaseChoice::MARIADB, DatabaseChoice::select('MariaDB'));
+        // The rules of the command give the value as the list spells it.
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage("unknown database 'MariaDB'; expected none, mariadb, mysql, pgsql or sqlite");
+
+        DatabaseChoice::select('MariaDB');
+    }
+
+    public function testAValueOfTheListIsAccepted(): void
+    {
+        $this->assertSame(DatabaseChoice::MARIADB, DatabaseChoice::select('mariadb'));
         $this->assertSame(DatabaseChoice::NONE, DatabaseChoice::select('none'));
     }
 

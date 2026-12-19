@@ -609,6 +609,53 @@ final class OutputTest extends TestCase
         $this->assertSame("\033[32mdone\033[0m" . PHP_EOL, $this->readStdout());
     }
 
+    public function testSuggestChecksTheAnswer(): void
+    {
+        $this->answers("\n2\n");
+
+        $value = $this->interactive()->suggest(
+            'table',
+            ['invoices', 'users'],
+            '',
+            static fn (string $answer): ?string => '' === $answer ? 'a value is required' : null
+        );
+
+        $this->assertSame('users', $value);
+        $this->assertStringContainsString('a value is required', $this->readStderr());
+    }
+
+    public function testSuggestShowsANameOfDigits(): void
+    {
+        $this->answers("1\n");
+
+        $this->assertSame('2024', $this->interactive()->suggest('table', ['2024', 'users'], ''));
+        $this->assertStringStartsWith('  [1] 2024' . PHP_EOL . '  [2] users' . PHP_EOL, $this->readStderr());
+    }
+
+    public function testSuggestShowsNothingWhenTheRunIsNotInteractive(): void
+    {
+        $output = new Output($this->stdout, $this->stderr, false, $this->stdin, false);
+
+        $this->assertSame('users', $output->suggest('table', ['invoices'], 'users'));
+        $this->assertSame('', $this->readStderr());
+    }
+
+    public function testSuggestTakesANumberOrAName(): void
+    {
+        $this->answers("2\nother\n\n3\n");
+
+        $output = $this->interactive();
+
+        $this->assertSame('users', $output->suggest('table', ['invoices', 'users'], 'x'));
+        $this->assertSame('other', $output->suggest('table', ['invoices', 'users'], 'x'));
+        $this->assertSame('x', $output->suggest('table', ['invoices', 'users'], 'x'));
+        $this->assertSame('3', $output->suggest('table', ['invoices', 'users'], 'x'));
+        $this->assertStringStartsWith(
+            '  [1] invoices' . PHP_EOL . '  [2] users' . PHP_EOL . 'table [x]: ',
+            $this->readStderr()
+        );
+    }
+
     public function testSynopsisIsTheUsageLineWithoutThePrefix(): void
     {
         $definition = Definition::for('make:action')
