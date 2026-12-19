@@ -86,6 +86,7 @@ final class CommandReference
         'container:list'  => ['Commands that Boot the Project', 'booting'],
         'down'            => ['Running a Project', 'running'],
         'event:list'      => ['Commands that Boot the Project', 'booting'],
+        'guide'           => ['Quick Start', 'quick-start'],
         'init'            => ['Adding Crest to an Existing Project', 'existing-project'],
         'install'         => ['Running a Project', 'running'],
         'list'            => null,

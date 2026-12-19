@@ -21,11 +21,18 @@ use Crest\Console\Parsing\OptionMode;
 use Crest\Tests\Support\CapturesOutput;
 use PHPUnit\Framework\TestCase;
 
+use function explode;
+use function range;
+
 use const PHP_EOL;
 
 final class OutputTest extends TestCase
 {
     use CapturesOutput;
+
+    private const MENU = ['about' => 'Show the tool', 'make:model' => 'Create a model'];
+
+    private const THREE = ['a' => 'The first', 'b' => 'The second', 'c' => 'The third'];
 
     protected function setUp(): void
     {
@@ -413,6 +420,18 @@ final class OutputTest extends TestCase
         $this->assertSame('', $this->readStdout());
     }
 
+    public function testIsInteractiveFollowsTheConstructorAndDisableInteraction(): void
+    {
+        $output = $this->interactive();
+
+        $this->assertTrue($output->isInteractive());
+
+        $output->disableInteraction();
+
+        $this->assertFalse($output->isInteractive());
+        $this->assertFalse((new Output($this->stdout, $this->stderr, false, $this->stdin, false))->isInteractive());
+    }
+
     public function testLineWithNoArgumentWritesOnlyANewline(): void
     {
         $output = new Output($this->stdout, $this->stderr, false);
@@ -458,6 +477,118 @@ final class OutputTest extends TestCase
         } finally {
             putenv('NO_COLOR');
         }
+    }
+
+    public function testPickAsksAgainAfterAWrongAnswer(): void
+    {
+        $this->answers("1,,2\n4\nx\n2\n");
+
+        $this->assertSame(['b'], $this->interactive()->pick('Change any options?', self::THREE));
+
+        $stderr = $this->readStderr();
+
+        $this->assertStringContainsString("'1,,2' is not a list of numbers from 1 to 3", $stderr);
+        $this->assertStringContainsString("'4' is not a list of numbers from 1 to 3", $stderr);
+        $this->assertStringContainsString("'x' is not a list of numbers from 1 to 3", $stderr);
+    }
+
+    public function testPickGivesNothingWhenTheRunIsNotInteractive(): void
+    {
+        $this->answers("1\n");
+
+        $output = new Output($this->stdout, $this->stderr, false, $this->stdin, false);
+
+        $this->assertSame([], $output->pick('Change any options?', self::THREE));
+        $this->assertSame('', $this->readStdout());
+        $this->assertSame('', $this->readStderr());
+    }
+
+    public function testPickTakesEachKeyOneTime(): void
+    {
+        $this->answers("2,2\n");
+
+        $this->assertSame(['b'], $this->interactive()->pick('Change any options?', self::THREE));
+    }
+
+    public function testPickTakesNumbersSeparatedByCommas(): void
+    {
+        $this->answers(" 3, 1 \n");
+
+        $this->assertSame(['a', 'c'], $this->interactive()->pick('Change any options?', self::THREE));
+        $this->assertSame(
+            '  [1] a  The first' . PHP_EOL . '  [2] b  The second' . PHP_EOL . '  [3] c  The third' . PHP_EOL
+            . 'Change any options?: ',
+            $this->readStderr()
+        );
+    }
+
+    public function testPickWithAnEmptyAnswerGivesNothing(): void
+    {
+        $this->answers("\n");
+
+        $this->assertSame([], $this->interactive()->pick('Change any options?', self::THREE));
+    }
+
+    public function testPickWithNoItemsAsksNothing(): void
+    {
+        $this->answers("1\n");
+
+        $this->assertSame([], $this->interactive()->pick('Change any options?', []));
+        $this->assertSame('', $this->readStderr());
+    }
+
+    public function testSelectAsksAgainAfterAWrongAnswer(): void
+    {
+        $this->answers("0\n3\nabc\n1\n");
+
+        $this->assertSame('about', $this->interactive()->select('What do you want to do?', self::MENU));
+
+        $stderr = $this->readStderr();
+
+        $this->assertStringContainsString("'0' is not a number from 1 to 2, or a name of the list", $stderr);
+        $this->assertStringContainsString("'3' is not a number from 1 to 2, or a name of the list", $stderr);
+        $this->assertStringContainsString("'abc' is not a number from 1 to 2, or a name of the list", $stderr);
+    }
+
+    public function testSelectStopsWhenThereIsNothingToSelect(): void
+    {
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('there is nothing to select');
+
+        $this->interactive()->select('What do you want to do?', []);
+    }
+
+    public function testSelectStopsWhenTheRunIsNotInteractive(): void
+    {
+        $output = new Output($this->stdout, $this->stderr, false, $this->stdin, false);
+
+        try {
+            $output->select('What do you want to do?', self::MENU);
+            $this->fail('select() gave an answer without a question');
+        } catch (Exception $exception) {
+            $this->assertSame("'' is not a number from 1 to 2, or a name of the list", $exception->getMessage());
+        }
+
+        $this->assertSame('', $this->readStderr());
+    }
+
+    public function testSelectTakesAName(): void
+    {
+        $this->answers("about\n");
+
+        $this->assertSame('about', $this->interactive()->select('What do you want to do?', self::MENU));
+    }
+
+    public function testSelectTakesANumber(): void
+    {
+        $this->answers("2\n");
+
+        $this->assertSame('make:model', $this->interactive()->select('What do you want to do?', self::MENU));
+        $this->assertSame(
+            '  [1] about       Show the tool' . PHP_EOL . '  [2] make:model  Create a model' . PHP_EOL
+            . 'What do you want to do?: ',
+            $this->readStderr()
+        );
     }
 
     public function testSuccessIsUndecoratedWhenDecorationIsOff(): void
@@ -546,6 +677,23 @@ final class OutputTest extends TestCase
 
         // 'z' must not be padded out to 'longer' width - the row is rtrimmed.
         $this->assertStringEndsWith('y  z' . PHP_EOL, $this->readStdout());
+    }
+
+    public function testTheNumbersArePaddedToTheWidestNumber(): void
+    {
+        $this->answers("10\n");
+
+        $items = [];
+        foreach (range(1, 10) as $number) {
+            $items['k' . $number] = '';
+        }
+
+        $this->assertSame('k10', $this->interactive()->select('Pick', $items));
+
+        $rows = explode(PHP_EOL, $this->readStderr());
+
+        $this->assertSame('  [ 1] k1', $rows[0]);
+        $this->assertSame('  [10] k10', $rows[9]);
     }
 
     public function testUndecoratedIsDetectedForANonTtyStream(): void
