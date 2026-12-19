@@ -42,6 +42,12 @@ On a host with docker and no PHP, one command creates a project, starts it and i
 curl -fsSL https://phalcon.io/crest-setup | sh -s -- my-app
 ```
 
+With PHP and composer on the host, `composer create-project` creates a project with no global Crest (see [With composer create-project](https://crest.phalcon.io/latest/creating-a-project#with-composer-create-project)):
+
+```bash
+composer create-project phalcon/crest-skeleton-mvc my-app
+```
+
 ## Quick start
 
 ```bash

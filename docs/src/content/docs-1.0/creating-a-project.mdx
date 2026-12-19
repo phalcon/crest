@@ -1,6 +1,6 @@
 ---
 title: "Creating a Project"
-description: "How crest new writes an MVC or an ADR project, its options, and the setup script for a host with docker only."
+description: "How crest new writes an MVC or an ADR project, its options, composer create-project, and the setup script for a host with docker only."
 ---
 
 `crest new` creates a project. It writes an MVC or an ADR project that runs:
@@ -182,6 +182,69 @@ crest: my-app/crest.php: 'new' entry 2 in crest.php must be a list of strings, e
 `new` also checks that the written `crest.php` has the flavor of the project. Keep `'flavor' => '{{ flavor }}'` in a published `project-config`. A copy with a fixed flavor stops `new` in the same way, before the first command.
 
 The key stays in the `crest.php` of the project. No other command reads it. `config:show` shows the configuration of the project, but not this key (see [Command reference](/1.0/commands)). `init` uses the same stub: it writes the key, but runs nothing (see [Adding Crest to an existing project](/1.0/existing-project)).
+
+## With composer create-project
+
+With PHP and composer on the host, `composer create-project` creates a project with no global Crest. There is one package for each flavor:
+
+```bash
+composer create-project phalcon/crest-skeleton-mvc my-app
+composer create-project phalcon/crest-skeleton-adr my-app
+```
+
+Each Crest release from 1.0.2 makes the two packages. A package is the project that the `new` of that release writes with these options (see [`new`](/1.0/commands#new)):
+
+```bash
+crest new my-app --flavor=mvc --phalcon=v6 --php=8.2 --no-interaction
+```
+
+For another project, for example with Phalcon v5, a database or Volt, use `crest new` with its options.
+
+`create-project` installs the dependencies with the PHP of the host. Thus the host needs PHP 8.2 or later, with the extensions `ctype`, `fileinfo`, `mbstring`, `pdo`, `tokenizer` and `xml`. Then the script of the package, `crest-skeleton.php`, sets the values of the new project:
+
+- the project name: the name of the folder (`my-app`), in each file where `new` writes the name
+- `ARG PHP_VERSION` in `resources/docker/Dockerfile`: the PHP version of the host, because that PHP installed `vendor/`
+- `UID` and `GID` in `.env`: your user and group IDs, or `0` with rootless docker, as in [The setup script](#the-setup-script)
+- the execute bit of the launcher `./crest`
+
+The script also removes the keys of the package (`name`, `description`, `license` and `scripts`) from `composer.json`, because a project of `new` does not have them. Then it deletes itself and runs `composer update --lock --no-install --ignore-platform-reqs`. This command makes `composer.lock` match the changed `composer.json`. It installs and removes no package, and it keeps the versions. Thus `--no-dev` and `--ignore-platform-reqs` of your `create-project` stay in effect.
+
+Then start the project:
+
+```bash
+cd my-app
+./crest up
+```
+
+`create-project` installed `vendor/`, so `./crest install` is not necessary. `GET /` answers on http://localhost:8080/. `./crest up` needs docker with the `compose` and `buildx` plugins (see [Requirements](/1.0/installation#requirements)).
+
+With `--no-install`, composer installs nothing and writes no `composer.lock`. The script sets the values and does not run the lock command. Then run `./crest up` and `./crest install`.
+
+With `--no-scripts`, the script does not run, and the project keeps the values of the package, for example the name `crest-skeleton-mvc`. Then run the script in the project folder:
+
+```bash
+php crest-skeleton.php
+```
+
+When composer does not start the script, the script does not run the lock command. It prints the command, and you run it:
+
+```text
+Run: composer update --lock --no-install --ignore-platform-reqs
+```
+
+The name of the folder must be a valid project name, as for `new`: letters, digits, `-` and `_`, with a letter or a digit first. Else the script stops, and `create-project` fails:
+
+```text
+crest-skeleton.php: 'my.app' is not a valid project name: use letters, digits, '-' and '_', with a letter or digit first; rename the folder, then run 'php crest-skeleton.php' in it
+```
+
+The project then keeps the values of the package, and `vendor/` stays. Rename the folder, run `php crest-skeleton.php` in it, and then run the command that it prints.
+
+If the lock command fails, the project already has its values. Run the command in the project folder:
+
+```text
+crest-skeleton.php: 'composer update --lock --no-install --ignore-platform-reqs' failed; run it in my-app
+```
 
 ## The setup script
 
