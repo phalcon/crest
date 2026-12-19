@@ -365,7 +365,7 @@ final class CommandReferenceTest extends TestCase
             "| `--force` | Overwrite an existing action |\n\n"
             . "Rules:\n\n"
             . "- `--responder: json or view`\n"
-            . "- `--stub, --responder: one of them, not both`\n\n"
+            . "- `--stub, --responder: not both`\n\n"
             . "```bash\ncrest make:action GET /company/all\n",
             (new CommandReference('1.0'))->commands()
         );

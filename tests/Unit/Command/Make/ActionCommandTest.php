@@ -100,16 +100,13 @@ final class ActionCommandTest extends TestCase
         );
     }
 
-    public function testAnEmptyResponderWritesTheJsonAction(): void
+    public function testAnEmptyResponderIsUnknown(): void
     {
-        // `--responder=` reads as absent, as `--stub=` does: the default json.
         $status = $this->runCommand(['GET', '/health', '--responder=']);
 
-        $this->assertSame(0, $status);
-        $this->assertStringContainsString(
-            'use Phalcon\\Contracts\\ADR\\Responder\\Responder;',
-            (string) file_get_contents($this->root . '/src/Action/Health/GetHealth.php')
-        );
+        $this->assertSame(1, $status);
+        $this->assertStringContainsString("unknown responder ''; expected json or view", $this->readStderr());
+        $this->assertFileDoesNotExist($this->root . '/src/Action/Health/GetHealth.php');
     }
 
     public function testAnEmptyStubOptionFallsBackToTheResponderDefault(): void

@@ -157,6 +157,32 @@ final class InterviewTest extends TestCase
         $this->assertSame(['y'], $this->interview($definition, "y\n\n"));
     }
 
+    public function testAnOptionalArgumentWithChoicesAndNoDefaultCanStayEmpty(): void
+    {
+        $definition = Definition::for('demo', 'Demo')->argument('mode', false, 'The mode');
+
+        $this->answers("x\n\n");
+
+        $tokens = (new Interview(new Output($this->stdout, $this->stderr, false, $this->stdin, true)))
+            ->ask($definition, new Rules(Choices::argument('mode', ['fast', 'slow'])));
+
+        $this->assertSame([], $tokens);
+        $this->assertStringContainsString('mode (The mode) (fast, slow; Enter for no value): ', $this->readStderr());
+        $this->assertStringContainsString("'x' is not one of: fast, slow", $this->readStderr());
+    }
+
+    public function testAnOptionalArgumentWithChoicesAndNoDefaultTakesAChoice(): void
+    {
+        $definition = Definition::for('demo', 'Demo')->argument('mode', false);
+
+        $this->answers("SLOW\n");
+
+        $tokens = (new Interview(new Output($this->stdout, $this->stderr, false, $this->stdin, true)))
+            ->ask($definition, new Rules(Choices::argument('mode', ['fast', 'slow'])));
+
+        $this->assertSame(['slow'], $tokens);
+    }
+
     public function testAnOptionalArgumentWithChoicesAsksForOneOfThem(): void
     {
         $definition = Definition::for('demo', 'Demo')->argument('driver', false, '', 'mysql');
@@ -173,6 +199,18 @@ final class InterviewTest extends TestCase
 
         $this->assertSame([], $this->interview($definition, "\n", $rules));
         $this->assertStringContainsString('driver (mysql, sqlite) [mysql]: ', $this->readStderr());
+    }
+
+    public function testAnOptionalArgumentWithChoicesIgnoresTheCaseOfTheList(): void
+    {
+        $definition = Definition::for('demo', 'Demo')->argument('mode', false);
+
+        $this->answers("slow\n");
+
+        $tokens = (new Interview(new Output($this->stdout, $this->stderr, false, $this->stdin, true)))
+            ->ask($definition, new Rules(Choices::argument('mode', ['Fast', 'Slow'])));
+
+        $this->assertSame(['Slow'], $tokens);
     }
 
     public function testAnOptionalArgumentWithSuggestionsEndsWithItsDefault(): void

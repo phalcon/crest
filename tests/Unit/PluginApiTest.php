@@ -16,12 +16,14 @@ namespace Crest\Tests\Unit;
 use Crest\Command\Make\NamedArtifactCommand;
 use Crest\Command\Project;
 use Crest\Command\ProjectCommand;
+use Crest\Command\TakesATable;
 use Crest\Console\Command\Command;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Parsing\Example;
+use Crest\Generator\ProjectTables;
 use Crest\Project\Config;
 use Crest\Project\ProjectContext;
 use PHPUnit\Framework\TestCase;
@@ -61,6 +63,19 @@ final class PluginApiTest extends TestCase
         ) {
             $this->assertStringContainsString('@api', $this->docblock($class), $class);
         }
+    }
+
+    public function testTheClassesOfTheTablesOfGuideAreInternal(): void
+    {
+        foreach ([ProjectTables::class, TakesATable::class] as $class) {
+            $this->assertStringContainsString('@internal', $this->docblock($class), $class);
+        }
+    }
+
+    public function testTheMethodsOfCommand(): void
+    {
+        // rules() is internal in 1.1: a package command keeps its own checks.
+        $this->assertSame(['define', 'handle', 'notes'], $this->published(Command::class));
     }
 
     public function testTheMethodsOfDefinition(): void

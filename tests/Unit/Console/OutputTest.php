@@ -640,6 +640,13 @@ final class OutputTest extends TestCase
         $this->assertSame('', $this->readStderr());
     }
 
+    public function testSuggestTakesANameOfDigitsBeforeANumber(): void
+    {
+        $this->answers("2\n");
+
+        $this->assertSame('2', $this->interactive()->suggest('table', ['2', '5', 'users'], ''));
+    }
+
     public function testSuggestTakesANumberOrAName(): void
     {
         $this->answers("2\nother\n\n3\n");

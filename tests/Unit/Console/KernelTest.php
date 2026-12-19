@@ -84,6 +84,19 @@ final class KernelTest extends TestCase
         $this->assertStringNotContainsString('Rules:', $this->readStdout());
     }
 
+    public function testACommandWithNotesAndNoRulesHasOneEmptyLineBeforeTheNotes(): void
+    {
+        $registry = (new Registry())->add('noted', NotedCommand::class);
+        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+
+        $kernel->handle(['demo', 'noted', '--help']);
+
+        $stdout = $this->readStdout();
+
+        $this->assertStringContainsString(PHP_EOL . PHP_EOL . 'Note one' . PHP_EOL . 'Note two' . PHP_EOL, $stdout);
+        $this->assertStringNotContainsString(PHP_EOL . PHP_EOL . PHP_EOL . 'Note one', $stdout);
+    }
+
     public function testAliasReachesTheOutput(): void
     {
         $kernel = $this->kernel();
@@ -92,6 +105,16 @@ final class KernelTest extends TestCase
         $kernel->handle(['demo', 'fake', '/srv/x']);
 
         $this->assertSame('hello /home/u/app/x' . PHP_EOL, $this->readStdout());
+    }
+
+    public function testAnEmptyLineSeparatesTheRulesFromTheNotes(): void
+    {
+        $this->ruledKernel()->handle(['demo', 'ruled', '--help']);
+
+        $this->assertStringEndsWith(
+            '  --a, --b: not both' . PHP_EOL . PHP_EOL . 'Note: the modes are a demo.' . PHP_EOL,
+            $this->readStdout()
+        );
     }
 
     public function testAnInteractiveRunAsksTheQuestion(): void
@@ -366,10 +389,10 @@ final class KernelTest extends TestCase
     {
         $this->ruledKernel()->handle(['demo', 'ruled', '--help']);
 
-        $this->assertStringEndsWith(
+        $this->assertStringContainsString(
             'Rules:' . PHP_EOL
             . '  --mode: fast or slow' . PHP_EOL
-            . '  --a, --b: one of them, not both' . PHP_EOL,
+            . '  --a, --b: not both' . PHP_EOL,
             $this->readStdout()
         );
     }

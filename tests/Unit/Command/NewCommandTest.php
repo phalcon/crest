@@ -23,6 +23,7 @@ use Crest\Tests\Support\GeneratesInAScratchProject;
 use Crest\Tests\Support\Process\FakeRunner;
 use Crest\Tests\Support\RunsACommandDirectly;
 use FilesystemIterator;
+use LogicException;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -252,8 +253,7 @@ final class NewCommandTest extends TestCase
 
     public function testAnEmptyPhalconVersionIsRejected(): void
     {
-        // An empty value reads as not given for the rules. The command then
-        // refuses it, as it refuses an empty --flavor.
+        // The rule refuses an empty value too.
         $status = $this->runCommand(['my-app', '--phalcon=']);
 
         $this->assertSame(1, $status);
@@ -412,6 +412,16 @@ final class NewCommandTest extends TestCase
         $this->assertSame(1, $status);
         $this->assertStringContainsString("unknown flavor 'cli'; expected mvc or adr", $this->readStderr());
         $this->assertDirectoryDoesNotExist($this->root . '/my-app');
+    }
+
+    public function testAnUnknownPhalconInADirectCallIsAProgrammingError(): void
+    {
+        // Only the kernel applies the rules. A direct call skips them, so the
+        // command finds the unknown version itself.
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("phalcon 'v7' was not checked; new runs through the kernel");
+
+        $this->handleDirectly(new NewCommand(), ['my-app', '--phalcon=v7', '--directory=' . $this->root]);
     }
 
     public function testAnUnknownPhalconVersionIsRejected(): void

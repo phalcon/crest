@@ -14,7 +14,10 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Console\Rules;
 
 use Crest\Console\Exceptions\Exception;
+use Crest\Console\Parsing\Argument;
 use Crest\Console\Parsing\Definition;
+use Crest\Console\Parsing\Option;
+use Crest\Console\Parsing\OptionMode;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Excludes;
 use Crest\Console\Rules\Needs;
@@ -96,9 +99,12 @@ final class RulesTest extends TestCase
 
     public function testChoicesGivesTheValuesOfAName(): void
     {
-        $this->assertSame(['json', 'view'], self::rules()->choices('responder'));
-        $this->assertSame(['mysql', 'sqlite'], self::rules()->choices('driver'));
-        $this->assertNull(self::rules()->choices('stub'));
+        $responder = new Option('responder', null, OptionMode::Required, 'json', '');
+        $stub      = new Option('stub', null, OptionMode::Required, null, '');
+
+        $this->assertSame(['json', 'view'], self::rules()->choices($responder));
+        $this->assertSame(['mysql', 'sqlite'], self::rules()->choices(new Argument('driver', true, null, '')));
+        $this->assertNull(self::rules()->choices($stub));
     }
 
     public function testChoicesOnAFlagIsAProgrammingError(): void
@@ -122,12 +128,28 @@ final class RulesTest extends TestCase
         $this->assertSame(['--stub: only with --all'], $rules->descriptions());
     }
 
+    public function testTheChoicesOfAnArgumentAreNotTheChoicesOfAnOptionWithItsName(): void
+    {
+        $rules = new Rules(Choices::argument('flavor', ['mvc', 'adr']));
+
+        $this->assertNull($rules->choices(new Option('flavor', null, OptionMode::Required, null, '')));
+        $this->assertSame(['mvc', 'adr'], $rules->choices(new Argument('flavor', false, null, '')));
+    }
+
+    public function testTheChoicesOfAnOptionAreNotTheChoicesOfAnArgumentWithItsName(): void
+    {
+        $rules = new Rules(Choices::option('flavor', ['mvc', 'adr']));
+
+        $this->assertNull($rules->choices(new Argument('flavor', false, null, '')));
+        $this->assertSame(['mvc', 'adr'], $rules->choices(new Option('flavor', null, OptionMode::Required, null, '')));
+    }
+
     public function testTheDescriptionsAreTheLinesOfTheRules(): void
     {
         $this->assertSame(
             [
                 '--responder: json or view',
-                '--stub, --responder: one of them, not both',
+                '--stub, --responder: not both',
                 '<driver>: mysql or sqlite',
             ],
             self::rules()->descriptions()
@@ -150,7 +172,7 @@ final class RulesTest extends TestCase
             [
                 'Rules:',
                 '  --responder: json or view',
-                '  --stub, --responder: one of them, not both',
+                '  --stub, --responder: not both',
                 '  <driver>: mysql or sqlite',
             ],
             self::rules()->lines()

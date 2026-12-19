@@ -42,6 +42,14 @@ final class RuledCommand extends Command
         return 0;
     }
 
+    /**
+     * @return list<string>
+     */
+    public function notes(): array
+    {
+        return ['Note: the modes are a demo.'];
+    }
+
     public function rules(): Rules
     {
         return new Rules(Choices::option('mode', ['fast', 'slow']), new Excludes('a', 'b'));

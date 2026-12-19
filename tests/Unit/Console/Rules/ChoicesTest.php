@@ -57,6 +57,23 @@ final class ChoicesTest extends TestCase
         self::driver()->check(self::bind(['oracle']));
     }
 
+    public function testAnEmptyArgumentValueBreaksTheRule(): void
+    {
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage("unknown driver ''; expected mariadb, mysql, pgsql or sqlite");
+
+        self::driver()->check(self::bind(['']));
+    }
+
+    public function testAnEmptyOptionValueBreaksTheRule(): void
+    {
+        // An empty value is not absent for a list: `--responder=` is not json.
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage("unknown responder ''; expected json or view");
+
+        self::responder()->check(self::bind(['--responder=']));
+    }
+
     public function testAnOptionRuleNamesAnOption(): void
     {
         $this->assertSame([], self::responder()->arguments());

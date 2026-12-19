@@ -195,6 +195,16 @@ final class GuideCommandTest extends TestCase
         );
     }
 
+    public function testARuleThatTheOptionsCannotFixStopsGuide(): void
+    {
+        $this->writeCrestPhp("['flavor' => 'mvc']");
+
+        // No table, no option, then the same options again.
+        $this->assertSame(1, $this->guide("make:model\n\n\n\n"));
+        $this->assertStringEndsWith('crest: give <table> or --all' . PHP_EOL, $this->readStderr());
+        $this->assertStringNotContainsString('crest make:model', $this->readStdout());
+    }
+
     public function testARunThatIsNotInteractiveStops(): void
     {
         $this->assertSame(1, $this->guide('', [], false));

@@ -63,7 +63,7 @@ final class ExcludesTest extends TestCase
 
     public function testTheHelpLine(): void
     {
-        $this->assertSame('--stub, --responder: one of them, not both', self::rule()->line());
+        $this->assertSame('--stub, --responder: not both', self::rule()->line());
     }
 
     public function testTheRuleNamesTwoOptions(): void

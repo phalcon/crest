@@ -71,7 +71,7 @@ final class RoundTripTest extends TestCase
         $answers    = '';
 
         foreach ($definition->getArguments() as $argument) {
-            $answers .= ($rules->choices($argument->name)[0] ?? 'value-' . $argument->name) . "\n";
+            $answers .= ($rules->choices($argument)[0] ?? 'value-' . $argument->name) . "\n";
         }
 
         $this->answers($answers . "\n");
