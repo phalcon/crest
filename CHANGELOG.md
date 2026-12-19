@@ -15,6 +15,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 ### Changed
 
 - The command checks the rules between its options before it starts. Some error texts change, for example `make:database` gives `unknown driver 'oracle'; expected mariadb, mysql, pgsql or sqlite`. [#155](https://github.com/phalcon/crest/issues/155)
+- The base class `Crest\Console\Command\Command` has a new method `rules()`, internal in 1.1. A package command that has its own method `rules()` must rename it. [#155](https://github.com/phalcon/crest/issues/155)
 
 ## [1.0.2](https://github.com/phalcon/crest/releases/tag/v1.0.2) (2026-12-18)
 
