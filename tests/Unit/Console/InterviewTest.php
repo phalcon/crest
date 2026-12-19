@@ -13,11 +13,17 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console;
 
+use Crest\Console\Exceptions\Exception;
 use Crest\Console\Interview;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Console\Rules\Choices;
+use Crest\Console\Rules\Excludes;
+use Crest\Console\Rules\Rules;
 use Crest\Tests\Support\CapturesOutput;
 use PHPUnit\Framework\TestCase;
+
+use const PHP_EOL;
 
 final class InterviewTest extends TestCase
 {
@@ -31,6 +37,11 @@ final class InterviewTest extends TestCase
     protected function tearDown(): void
     {
         $this->closeStreams();
+    }
+
+    private static function excluding(): Rules
+    {
+        return new Rules(Choices::option('responder', ['json', 'view']), new Excludes('stub', 'responder'));
     }
 
     public function testABareOptionalOptionBeforeAnArgumentGetsTheSeparator(): void
@@ -55,6 +66,19 @@ final class InterviewTest extends TestCase
 
         $this->assertSame(['--output'], $tokens);
         $this->assertSame('out.txt', $definition->bind($tokens)->option('output'));
+    }
+
+    public function testABrokenRuleAsksTheOptionsAgain(): void
+    {
+        $definition = Definition::for('demo', 'Demo')
+            ->argument('method', true)
+            ->option('responder=s', '', 'json')
+            ->option('stub=s');
+
+        $tokens = $this->interview($definition, "GET\n1,2\nview\ncustom\n2\ncustom\n", self::excluding());
+
+        $this->assertSame(['--stub=custom', 'GET'], $tokens);
+        $this->assertStringContainsString('pass --stub or --responder, not both' . PHP_EOL, $this->readStderr());
     }
 
     public function testADefinitionWithNothingAsksNothing(): void
@@ -83,6 +107,33 @@ final class InterviewTest extends TestCase
         $this->assertSame(['--', '-x'], $this->interview($definition, "-x\n\n"));
     }
 
+    public function testAnArgumentWithSuggestionsShowsThem(): void
+    {
+        $definition = Definition::for('demo', 'Demo')
+            ->argument('table', true, 'Table name')
+            ->argument('other', true);
+        $asked      = [];
+
+        $this->answers("2\nvalue\n");
+
+        $tokens = (new Interview(new Output($this->stdout, $this->stderr, false, $this->stdin, true)))->ask(
+            $definition,
+            new Rules(),
+            static function (string $name) use (&$asked): ?array {
+                $asked[] = $name;
+
+                return 'table' === $name ? ['invoices', 'users'] : null;
+            }
+        );
+
+        $this->assertSame(['users', 'value'], $tokens);
+        $this->assertSame(['table', 'other'], $asked);
+        $this->assertStringStartsWith(
+            '  [1] invoices' . PHP_EOL . '  [2] users' . PHP_EOL . 'table (Table name): ',
+            $this->readStderr()
+        );
+    }
+
     public function testAnEmptyListIsAskedAgain(): void
     {
         $definition = Definition::for('demo', 'Demo')->option('fields=l');
@@ -106,6 +157,78 @@ final class InterviewTest extends TestCase
         $this->assertSame(['y'], $this->interview($definition, "y\n\n"));
     }
 
+    public function testAnOptionalArgumentWithChoicesAndNoDefaultCanStayEmpty(): void
+    {
+        $definition = Definition::for('demo', 'Demo')->argument('mode', false, 'The mode');
+
+        $this->answers("x\n\n");
+
+        $tokens = (new Interview(new Output($this->stdout, $this->stderr, false, $this->stdin, true)))
+            ->ask($definition, new Rules(Choices::argument('mode', ['fast', 'slow'])));
+
+        $this->assertSame([], $tokens);
+        $this->assertStringContainsString('mode (The mode) (fast, slow; Enter for no value): ', $this->readStderr());
+        $this->assertStringContainsString("'x' is not one of: fast, slow", $this->readStderr());
+    }
+
+    public function testAnOptionalArgumentWithChoicesAndNoDefaultTakesAChoice(): void
+    {
+        $definition = Definition::for('demo', 'Demo')->argument('mode', false);
+
+        $this->answers("SLOW\n");
+
+        $tokens = (new Interview(new Output($this->stdout, $this->stderr, false, $this->stdin, true)))
+            ->ask($definition, new Rules(Choices::argument('mode', ['fast', 'slow'])));
+
+        $this->assertSame(['slow'], $tokens);
+    }
+
+    public function testAnOptionalArgumentWithChoicesAsksForOneOfThem(): void
+    {
+        $definition = Definition::for('demo', 'Demo')->argument('driver', false, '', 'mysql');
+        $rules      = new Rules(Choices::argument('driver', ['mysql', 'sqlite']));
+
+        $this->assertSame(['sqlite'], $this->interview($definition, "oracle\nSQLITE\n", $rules));
+        $this->assertStringContainsString("'oracle' is not one of: mysql, sqlite", $this->readStderr());
+    }
+
+    public function testAnOptionalArgumentWithChoicesEndsWithItsDefault(): void
+    {
+        $definition = Definition::for('demo', 'Demo')->argument('driver', false, '', 'mysql');
+        $rules      = new Rules(Choices::argument('driver', ['mysql', 'sqlite']));
+
+        $this->assertSame([], $this->interview($definition, "\n", $rules));
+        $this->assertStringContainsString('driver (mysql, sqlite) [mysql]: ', $this->readStderr());
+    }
+
+    public function testAnOptionalArgumentWithChoicesIgnoresTheCaseOfTheList(): void
+    {
+        $definition = Definition::for('demo', 'Demo')->argument('mode', false);
+
+        $this->answers("slow\n");
+
+        $tokens = (new Interview(new Output($this->stdout, $this->stderr, false, $this->stdin, true)))
+            ->ask($definition, new Rules(Choices::argument('mode', ['Fast', 'Slow'])));
+
+        $this->assertSame(['Slow'], $tokens);
+    }
+
+    public function testAnOptionalArgumentWithSuggestionsEndsWithItsDefault(): void
+    {
+        $definition = Definition::for('demo', 'Demo')->argument('table', false, '', 'users');
+
+        $this->answers("\n");
+
+        $tokens = (new Interview(new Output($this->stdout, $this->stderr, false, $this->stdin, true)))->ask(
+            $definition,
+            new Rules(),
+            static fn (string $name): array => ['invoices', 'users']
+        );
+
+        $this->assertSame([], $tokens);
+        $this->assertStringContainsString('table [users]: ', $this->readStderr());
+    }
+
     public function testAnOptionalOptionWithAValue(): void
     {
         $definition = Definition::for('demo', 'Demo')->option('output=s?');
@@ -121,6 +244,19 @@ final class InterviewTest extends TestCase
         $this->assertSame(['--output'], $this->interview($definition, "1\n\n"));
     }
 
+    public function testAnOptionWithChoicesAsksForOneOfThem(): void
+    {
+        $definition = Definition::for('demo', 'Demo')->option('responder=s', '', 'json');
+        $rules      = new Rules(Choices::option('responder', ['json', 'view']));
+
+        $this->assertSame(['--responder=view'], $this->interview($definition, "1\nxml\nVIEW\n", $rules));
+
+        $stderr = $this->readStderr();
+
+        $this->assertStringContainsString('--responder (json, view) [json]: ', $stderr);
+        $this->assertStringContainsString("'xml' is not one of: json, view", $stderr);
+    }
+
     public function testARequiredArgumentIsAskedUntilItHasAValue(): void
     {
         $definition = Definition::for('demo', 'Demo')->argument('method', true, 'HTTP method');
@@ -131,6 +267,19 @@ final class InterviewTest extends TestCase
 
         $this->assertStringContainsString('method (HTTP method): ', $stderr);
         $this->assertStringContainsString('a value is required', $stderr);
+    }
+
+    public function testARequiredArgumentWithChoicesAsksForOneOfThem(): void
+    {
+        $definition = Definition::for('demo', 'Demo')->argument('driver', true, 'The database');
+        $rules      = new Rules(Choices::argument('driver', ['mysql', 'sqlite']));
+
+        $this->assertSame(['sqlite'], $this->interview($definition, "\nSQLite\n", $rules));
+
+        $stderr = $this->readStderr();
+
+        $this->assertStringContainsString('driver (The database) (mysql, sqlite): ', $stderr);
+        $this->assertStringContainsString("'' is not one of: mysql, sqlite", $stderr);
     }
 
     public function testARequiredOptionIsAskedUntilItHasAValue(): void
@@ -169,6 +318,18 @@ final class InterviewTest extends TestCase
         $definition = Definition::for('demo', 'Demo')->argument('path', true)->option('force');
 
         $this->assertSame(['/x'], $this->interview($definition, "/x\n\n"));
+    }
+
+    public function testTheLoopStopsWhenTheOptionsDoNotChange(): void
+    {
+        $definition = Definition::for('demo', 'Demo')
+            ->option('responder=s', '', 'json')
+            ->option('stub=s');
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('pass --stub or --responder, not both');
+
+        $this->interview($definition, "1,2\nview\ncustom\n1,2\nview\ncustom\n", self::excluding());
     }
 
     public function testTheOptionListShowsTheFlagsAndTheDescriptions(): void
@@ -227,10 +388,11 @@ final class InterviewTest extends TestCase
     /**
      * @return list<string>
      */
-    private function interview(Definition $definition, string $answers): array
+    private function interview(Definition $definition, string $answers, ?Rules $rules = null): array
     {
         $this->answers($answers);
 
-        return (new Interview(new Output($this->stdout, $this->stderr, false, $this->stdin, true)))->ask($definition);
+        return (new Interview(new Output($this->stdout, $this->stderr, false, $this->stdin, true)))
+            ->ask($definition, $rules ?? new Rules());
     }
 }

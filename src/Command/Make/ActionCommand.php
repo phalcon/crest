@@ -18,16 +18,19 @@ use Crest\ADR\Convention;
 use Crest\ADR\PhalconRouterResolver;
 use Crest\ADR\Target;
 use Crest\Command\ProjectCommand;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Console\Rules\Choices;
+use Crest\Console\Rules\Excludes;
+use Crest\Console\Rules\Rules;
 use Crest\Generator\Stub;
 use Crest\Project\Flavor;
+use LogicException;
 
+use function array_keys;
 use function sprintf;
 use function str_replace;
-use function strtolower;
 use function trim;
 
 /**
@@ -60,13 +63,25 @@ final class ActionCommand extends ProjectCommand
         $this->resolver = $resolver ?? new PhalconRouterResolver();
     }
 
+    /**
+     * The packaged stub of a responder. Only a direct call of handle() can
+     * give an unknown name: the kernel applies the rules first.
+     */
+    private static function responder(string $name): string
+    {
+        return self::RESPONDERS[$name]
+            ?? throw new LogicException(
+                sprintf("responder '%s' was not checked; make:action runs through the kernel", $name)
+            );
+    }
+
     public function define(): Definition
     {
         return Definition::for('make:action', 'Create an ADR action for a route')
             ->argument('method', true, 'HTTP method, e.g. GET')
             ->argument('path', true, 'Route path, e.g. /company/{id}')
-            ->option('responder=s', 'The packaged responder stub to render: json or view', 'json')
-            ->option('stub=s', 'Render a named stub instead; not together with --responder')
+            ->option('responder=s', 'The packaged responder stub to render', 'json')
+            ->option('stub=s', 'Render a named stub instead')
             ->option('template=s', 'Template the view responder renders. Default: <path>/index')
             // No declared default: resolveOptions() supplies false for a flag
             // without consulting one, so passing it would state something that
@@ -87,23 +102,8 @@ final class ActionCommand extends ProjectCommand
     {
         $config = $this->config($input);
 
-        $responder = strtolower($input->optionString('responder'));
-
-        if (false === isset(self::RESPONDERS[$responder])) {
-            throw new Exception(
-                sprintf("unknown responder '%s'; expected json or view", $responder)
-            );
-        }
-
-        $named = $input->optionString('stub');
-
-        // Both choose a stub. Honoring one and dropping the other silently is
-        // how someone spends an afternoon wondering why their stub is ignored.
-        if ('' !== $named && true === $input->hasOption('responder')) {
-            throw new Exception(
-                '--stub and --responder both name a stub to render; pass one or the other'
-            );
-        }
+        $responder = $input->optionString('responder');
+        $named     = $input->optionString('stub');
 
         $convention = new Convention($config->namespaceFor('action'), $this->resolver);
         $target     = $convention->target(
@@ -120,7 +120,7 @@ final class ActionCommand extends ProjectCommand
 
         $writer->render(
             $file,
-            '' !== $named ? $named : self::RESPONDERS[$responder],
+            '' !== $named ? $named : self::responder($responder),
             [
                 'namespace'  => $target->namespace,
                 'class'      => $target->class,
@@ -144,6 +144,18 @@ final class ActionCommand extends ProjectCommand
         }
 
         return 0;
+    }
+
+    /**
+     * The rules check the name of the responder before handle(). An empty
+     * name reads as absent, so it gives the default json.
+     */
+    public function rules(): Rules
+    {
+        return new Rules(
+            Choices::option('responder', array_keys(self::RESPONDERS)),
+            new Excludes('stub', 'responder')
+        );
     }
 
     protected function flavors(): array

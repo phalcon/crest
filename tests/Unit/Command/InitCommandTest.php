@@ -144,6 +144,12 @@ final class InitCommandTest extends TestCase
         $this->assertFileDoesNotExist($this->root . '/crest.php');
     }
 
+    public function testAGivenDatabaseIgnoresTheCase(): void
+    {
+        $this->assertSame(0, $this->init(['--flavor', 'mvc', '--database', 'SQLite']));
+        $this->assertFileExists($this->root . '/storage/database.sqlite');
+    }
+
     public function testAGivenFlavorAnswersTheQuestion(): void
     {
         // The scratch root has src/Action: the proposal is adr.
@@ -182,18 +188,6 @@ final class InitCommandTest extends TestCase
         );
         $this->assertFileDoesNotExist($this->root . '/crest.php');
         $this->assertFileDoesNotExist($this->root . '/src/Providers/DbProvider.php');
-    }
-
-    public function testAnExistingCrestPhpComesBeforeTheFlavorCheck(): void
-    {
-        $this->writeCrestPhp("['namespace' => 'Kept']");
-
-        $this->assertSame(1, $this->init(['--flavor', 'cli']));
-        $this->assertSame(
-            'crest: ' . $this->root . '/crest.php exists; pass --force to overwrite' . PHP_EOL,
-            $this->readStderr()
-        );
-        $this->assertSame('Kept', Config::discover($this->root)->namespace());
     }
 
     public function testAnExistingCrestPhpIsKept(): void
@@ -315,6 +309,16 @@ final class InitCommandTest extends TestCase
             $this->readStderr()
         );
         $this->assertFileDoesNotExist($this->root . '/crest.php');
+    }
+
+    public function testAnUnknownFlavorStopsBeforeTheExistingCrestPhp(): void
+    {
+        // The kernel checks the rules of the command before handle().
+        $this->writeCrestPhp("['namespace' => 'Kept']");
+
+        $this->assertSame(1, $this->init(['--flavor', 'cli']));
+        $this->assertSame("crest: unknown flavor 'cli'; expected mvc or adr" . PHP_EOL, $this->readStderr());
+        $this->assertSame('Kept', Config::discover($this->root)->namespace());
     }
 
     public function testAnUnknownFlavorStopsBeforeTheQuestions(): void

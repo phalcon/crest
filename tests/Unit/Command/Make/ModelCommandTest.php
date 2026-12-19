@@ -97,7 +97,7 @@ final class ModelCommandTest extends TestCase
 
     public function testAllAndATableStop(): void
     {
-        $this->assertStops(['users', '--all'], 'give a table name or --all, not both');
+        $this->assertStops(['users', '--all'], 'give <table> or --all, not both');
     }
 
     public function testAModelPathWithNoNamespaceStopsBeforeTheBoot(): void
@@ -141,6 +141,13 @@ final class ModelCommandTest extends TestCase
         );
     }
 
+    public function testAnEmptyExcludeForOneTableIsAnEmptyName(): void
+    {
+        // `--exclude=` reads as absent for the rule, so the table name stops
+        // at the check of the names.
+        $this->assertStops(['users', '--exclude='], '--exclude has an empty table name');
+    }
+
     public function testAnEmptyExcludeNameStops(): void
     {
         $this->assertStops(['--all', '--exclude=users,,orders'], '--exclude has an empty table name');
@@ -149,6 +156,13 @@ final class ModelCommandTest extends TestCase
     public function testAnEmptyExcludeStops(): void
     {
         $this->assertStops(['--all', '--exclude='], '--exclude has an empty table name');
+    }
+
+    public function testAnEmptyPropertyWithAllIsAnEmptyColumn(): void
+    {
+        // `--property=` reads as absent for the rule, so the names stop at
+        // the check of the columns, as for one table.
+        $this->assertStops(['--all', '--property='], '--property has an empty column name');
     }
 
     public function testAnUnknownModuleStopsBeforeTheBoot(): void
@@ -239,12 +253,12 @@ final class ModelCommandTest extends TestCase
 
     public function testNoTableAndNoAllStop(): void
     {
-        $this->assertStops([], 'give a table name, or --all');
+        $this->assertStops([], 'give <table> or --all');
     }
 
     public function testPropertyWithAllStops(): void
     {
-        $this->assertStops(['--all', '--property=a=b'], '--property is only for one table, not --all');
+        $this->assertStops(['--all', '--property=a=b'], 'pass --property or --all, not both');
     }
 
     public function testTheModuleOptionHasItsHelp(): void
@@ -261,7 +275,7 @@ final class ModelCommandTest extends TestCase
 
         $this->assertNotNull($option);
         $this->assertSame(
-            'For one table: property names, as column=name, separated by commas',
+            'Property names, as column=name, separated by commas',
             $option->description
         );
     }
@@ -271,7 +285,7 @@ final class ModelCommandTest extends TestCase
         $option = (new ModelCommand())->define()->findOption('views');
 
         $this->assertNotNull($option);
-        $this->assertSame('With --all: also create a model for each view', $option->description);
+        $this->assertSame('Also create a model for each view', $option->description);
     }
 
     public function testViewsWithoutAllStops(): void

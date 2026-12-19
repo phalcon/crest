@@ -19,6 +19,8 @@ use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Console\Rules\Choices;
+use Crest\Console\Rules\Rules;
 use Crest\Generator\ArtifactWriter;
 use Crest\Generator\Project\DatabaseChoice;
 use Crest\Generator\Project\DatabaseSetup;
@@ -69,8 +71,8 @@ final class InitCommand extends Command
     public function define(): Definition
     {
         return Definition::for('init', 'Write crest.php for an existing project')
-            ->option('flavor=s', 'The flavor of the project: mvc or adr. Default: what init finds')
-            ->option('database=s', 'Add a database: none, mariadb, mysql, pgsql or sqlite. Default: none')
+            ->option('flavor=s', 'The flavor of the project. Default: what init finds')
+            ->option('database=s', 'Add a database. Default: none')
             ->option('force', 'Overwrite an existing crest.php, and DbProvider with --database')
             ->help(
                 'Writes crest.php for a project that exists. The project needs a psr-4 entry in composer.json.'
@@ -165,6 +167,14 @@ final class InitCommand extends Command
         }
 
         return 0;
+    }
+
+    public function rules(): Rules
+    {
+        return new Rules(
+            Choices::option('flavor', Skeletons::flavors()),
+            Choices::option('database', DatabaseChoice::names())
+        );
     }
 
     /**

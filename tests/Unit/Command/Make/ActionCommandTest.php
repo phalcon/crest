@@ -20,6 +20,8 @@ use Crest\Console\Output;
 use Crest\Generator\Stub;
 use Crest\Tests\Support\ADR\StubActionResolver;
 use Crest\Tests\Support\GeneratesInAScratchProject;
+use Crest\Tests\Support\RunsACommandDirectly;
+use LogicException;
 use Phalcon\ADR\Router\AttributeFilter;
 use Phalcon\ADR\Router\Router;
 use PHPUnit\Framework\TestCase;
@@ -35,6 +37,7 @@ use const PHP_EOL;
 final class ActionCommandTest extends TestCase
 {
     use GeneratesInAScratchProject;
+    use RunsACommandDirectly;
 
     protected function setUp(): void
     {
@@ -97,6 +100,15 @@ final class ActionCommandTest extends TestCase
         );
     }
 
+    public function testAnEmptyResponderIsUnknown(): void
+    {
+        $status = $this->runCommand(['GET', '/health', '--responder=']);
+
+        $this->assertSame(1, $status);
+        $this->assertStringContainsString("unknown responder ''; expected json or view", $this->readStderr());
+        $this->assertFileDoesNotExist($this->root . '/src/Action/Health/GetHealth.php');
+    }
+
     public function testAnEmptyStubOptionFallsBackToTheResponderDefault(): void
     {
         // `--stub=` is a shell mishap, not a request for a stub called ''. It
@@ -110,6 +122,16 @@ final class ActionCommandTest extends TestCase
         );
     }
 
+    public function testAnUnknownResponderInADirectCallIsAProgrammingError(): void
+    {
+        // Only the kernel applies the rules. A direct call skips them, so the
+        // command finds the unknown name itself.
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("responder 'xml' was not checked; make:action runs through the kernel");
+
+        $this->handleDirectly(new ActionCommand(), ['GET', '/health', '--responder=xml', '--directory=' . $this->root]);
+    }
+
     public function testAPublishedAttributeFragmentIsUsed(): void
     {
         // The project copy wins, one line for each attribute.
@@ -120,6 +142,17 @@ final class ActionCommandTest extends TestCase
         $contents = (string) file_get_contents($this->root . '/src/Action/Company/Users/GetCompanyUsers.php');
 
         $this->assertStringContainsString("        // read id\n        // read userId\n\n", $contents);
+    }
+
+    public function testAResponderInCapitalsWritesTheJsonAction(): void
+    {
+        $status = $this->runCommand(['GET', '/health', '--responder=JSON']);
+
+        $this->assertSame(0, $status);
+        $this->assertStringContainsString(
+            'use Phalcon\\Contracts\\ADR\\Responder\\Responder;',
+            (string) file_get_contents($this->root . '/src/Action/Health/GetHealth.php')
+        );
     }
 
     public function testAStubThatDoesNotExistIsReported(): void
@@ -319,7 +352,7 @@ final class ActionCommandTest extends TestCase
 
         $this->assertSame(1, $status);
         $this->assertStringContainsString(
-            '--stub and --responder both name a stub to render; pass one or the other',
+            'crest: pass --stub or --responder, not both',
             $this->readStderr()
         );
     }

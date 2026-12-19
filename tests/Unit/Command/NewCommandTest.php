@@ -23,6 +23,7 @@ use Crest\Tests\Support\GeneratesInAScratchProject;
 use Crest\Tests\Support\Process\FakeRunner;
 use Crest\Tests\Support\RunsACommandDirectly;
 use FilesystemIterator;
+use LogicException;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -250,6 +251,16 @@ final class NewCommandTest extends TestCase
         $this->assertFileExists($this->root . '/my-app/composer.json');
     }
 
+    public function testAnEmptyPhalconVersionIsRejected(): void
+    {
+        // The rule refuses an empty value too.
+        $status = $this->runCommand(['my-app', '--phalcon=']);
+
+        $this->assertSame(1, $status);
+        $this->assertStringContainsString("unknown phalcon ''; expected v5 or v6", $this->readStderr());
+        $this->assertDirectoryDoesNotExist($this->root . '/my-app');
+    }
+
     public function testAnMvcProjectGetsEveryFile(): void
     {
         $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'mvc']));
@@ -403,13 +414,23 @@ final class NewCommandTest extends TestCase
         $this->assertDirectoryDoesNotExist($this->root . '/my-app');
     }
 
+    public function testAnUnknownPhalconInADirectCallIsAProgrammingError(): void
+    {
+        // Only the kernel applies the rules. A direct call skips them, so the
+        // command finds the unknown version itself.
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("phalcon 'v7' was not checked; new runs through the kernel");
+
+        $this->handleDirectly(new NewCommand(), ['my-app', '--phalcon=v7', '--directory=' . $this->root]);
+    }
+
     public function testAnUnknownPhalconVersionIsRejected(): void
     {
         $status = $this->runCommand(['my-app', '--phalcon', 'v7']);
 
         $this->assertSame(1, $status);
         $this->assertStringContainsString(
-            "unknown Phalcon version 'v7'; expected v5 or v6",
+            "unknown phalcon 'v7'; expected v5 or v6",
             $this->readStderr()
         );
         $this->assertDirectoryDoesNotExist($this->root . '/my-app');
@@ -1466,6 +1487,13 @@ final class NewCommandTest extends TestCase
             . "require_once __DIR__ . '/public/index.php';\n",
             $this->read('.htrouter.php')
         );
+    }
+
+    public function testTheRuntimeIsCaseInsensitive(): void
+    {
+        $this->runCommand(['my-app', '--runtime', 'HOST']);
+
+        $this->assertStringContainsString("'runtime'   => ['type' => 'host'],", $this->read('crest.php'));
     }
 
     public function testTheRuntimeOptionsSkipTheirQuestions(): void
