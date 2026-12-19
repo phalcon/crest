@@ -131,18 +131,7 @@ final class ModelTables
 
         [$listed, $views] = self::listed($adapter, $names);
 
-        $sqlite = 'sqlite' === $adapter->getType();
-        $tables = [];
-
-        foreach ($listed as $table) {
-            // SQLite rejects a user table whose name starts with sqlite_, in
-            // any case. On the other servers, it is a usual name.
-            $internal = $sqlite && str_starts_with(strtolower($table), 'sqlite_');
-
-            if (false === $internal && false === in_array($table, $views, true)) {
-                $tables[] = $table;
-            }
-        }
+        $tables = self::filtered($adapter, $listed, $views);
 
         // MySQL and PostgreSQL also list the views as tables, SQLite does
         // not. So the views come from listViews() on each driver.
@@ -192,6 +181,19 @@ final class ModelTables
         [$classes, $failed] = self::classes($tables, $names->withTables([...$listed, ...$views]));
 
         return new self($classes, $failed, $notes, $tables);
+    }
+
+    /**
+     * The tables of the database, with no views and no internal tables of
+     * SQLite, for the questions of guide.
+     *
+     * @return list<string>
+     */
+    public static function tables(AdapterInterface $adapter, ModelNames $names): array
+    {
+        [$listed, $views] = self::listed($adapter, $names);
+
+        return self::filtered($adapter, $listed, $views);
     }
 
     /**
@@ -253,6 +255,32 @@ final class ModelTables
         }
 
         return [$classes, $failed];
+    }
+
+    /**
+     * The listed names without the views and the internal tables of SQLite.
+     *
+     * @param list<string> $listed
+     * @param list<string> $views
+     *
+     * @return list<string>
+     */
+    private static function filtered(AdapterInterface $adapter, array $listed, array $views): array
+    {
+        $sqlite = 'sqlite' === $adapter->getType();
+        $tables = [];
+
+        foreach ($listed as $table) {
+            // SQLite rejects a user table whose name starts with sqlite_, in
+            // any case. On the other servers, it is a usual name.
+            $internal = $sqlite && str_starts_with(strtolower($table), 'sqlite_');
+
+            if (false === $internal && false === in_array($table, $views, true)) {
+                $tables[] = $table;
+            }
+        }
+
+        return $tables;
     }
 
     /**

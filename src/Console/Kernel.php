@@ -220,6 +220,7 @@ final class Kernel
 
         $definition = $command->define()->merge(self::globals());
         $flags      = $this->beforeLiteral($tokens);
+        $rules      = $command->rules();
 
         if (true === in_array('--help', $flags, true) || true === in_array('-h', $flags, true)) {
             // The registry resolves $name: through an alias, the help shows
@@ -228,13 +229,13 @@ final class Kernel
                 $this->name,
                 $definition,
                 $this->registry->aliasesOf($name),
-                $command->notes()
+                [...$rules->lines(), ...$command->notes()]
             );
 
             return 0;
         }
 
-        $bound = $definition->bind($tokens);
+        $bound = $rules->apply($definition, $definition->bind($tokens));
 
         if (true === $bound->option('no-interaction')) {
             $this->output->disableInteraction();

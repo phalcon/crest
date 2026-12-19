@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Command;
 
+use Closure;
 use Crest\Command\Guide\Menu;
 use Crest\Command\Guide\Program;
 use Crest\Commands;
@@ -23,9 +24,11 @@ use Crest\Console\Input;
 use Crest\Console\Interview;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Generator\ProjectTables;
 use Crest\HandOff;
 use Crest\Project\Config;
 use Crest\Project\Locator;
+use Throwable;
 
 use function getenv;
 use function is_file;
@@ -48,12 +51,20 @@ final class GuideCommand extends Command
     private CommandLine $line;
 
     /**
-     * @param CommandLine|null $line The quotes of the shown line. Null for
-     *                               the quotes of this OS.
+     * @var Closure(Config): list<string>
      */
-    public function __construct(?CommandLine $line = null)
+    private Closure $tables;
+
+    /**
+     * @param CommandLine|null                     $line   The quotes of the shown line. Null for
+     *                                                     the quotes of this OS.
+     * @param (Closure(Config): list<string>)|null $tables The tables of the project. Null for the
+     *                                                     tables of its db service.
+     */
+    public function __construct(?CommandLine $line = null, ?Closure $tables = null)
     {
-        $this->line = $line ?? new CommandLine();
+        $this->line   = $line ?? new CommandLine();
+        $this->tables = $tables ?? ProjectTables::of(...);
     }
 
     public function define(): Definition
@@ -95,9 +106,40 @@ final class GuideCommand extends Command
         /** @var Command $command */
         $command = new $class();
 
-        $this->show($output, $config->root(), $program, $name, (new Interview($output))->ask($command->define()));
+        // The only argument of a command with the marker is its table.
+        $tables = $command instanceof TakesATable
+            ? fn (string $argument): ?array => $this->offered($output, $config)
+            : null;
+        $tokens = (new Interview($output))->ask($command->define(), $command->rules(), $tables);
+
+        $this->show($output, $config->root(), $program, $name, $tokens);
 
         return 0;
+    }
+
+    /**
+     * The tables to offer for the table argument, or null for a question
+     * with no list: the tables cannot be read, or there are none.
+     *
+     * @return non-empty-list<string>|null
+     */
+    private function offered(Output $output, Config $config): ?array
+    {
+        try {
+            $tables = ($this->tables)($config);
+        } catch (Throwable $throwable) {
+            $output->error('The tables cannot be read: ' . $throwable->getMessage());
+
+            return null;
+        }
+
+        if ([] === $tables) {
+            $output->error('The database has no tables.');
+
+            return null;
+        }
+
+        return $tables;
     }
 
     /**

@@ -22,7 +22,6 @@ use function array_diff;
 use function dirname;
 use function sprintf;
 use function str_replace;
-use function strtolower;
 use function substr;
 
 /**
@@ -88,11 +87,12 @@ enum DatabaseChoice: string
     }
 
     /**
-     * The choice of a given value, in any case, as --runtime takes it.
+     * The choice of a given value. The rules of the command give it as the
+     * list spells it.
      */
     public static function select(string $given): self
     {
-        return self::tryFrom(strtolower($given))
+        return self::tryFrom($given)
             ?? throw new Exception(
                 sprintf("unknown database '%s'; expected none, mariadb, mysql, pgsql or sqlite", $given)
             );

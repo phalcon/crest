@@ -13,9 +13,12 @@ declare(strict_types=1);
 
 namespace Crest\Console;
 
+use Closure;
+use Crest\Console\Exceptions\Exception;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Parsing\Option;
 use Crest\Console\Parsing\OptionMode;
+use Crest\Console\Rules\Rules;
 
 use function array_filter;
 use function array_map;
@@ -38,6 +41,11 @@ use function trim;
  * first, and `--` comes before the arguments when an argument starts with
  * `-`, or when the last option is an optional option with no value (the
  * parser gives such an option the next token).
+ *
+ * A value with a list of choices is asked as one of them. An argument with
+ * suggestions shows them first, and also takes another value. When the answers
+ * break a rule, the interview shows the text of the rule and asks the
+ * options again. The same options two times stop it with that text.
  */
 final class Interview
 {
@@ -79,6 +87,27 @@ final class Interview
     }
 
     /**
+     * The tokens of the answers: the options, then the arguments.
+     *
+     * @param list<string> $options
+     * @param list<string> $arguments
+     *
+     * @return list<string>
+     */
+    private static function tokens(Definition $definition, array $options, array $arguments): array
+    {
+        $open = self::open($definition, $options);
+
+        foreach ($arguments as $argument) {
+            if (true === $open || true === str_starts_with($argument, '-')) {
+                return [...$options, '--', ...$arguments];
+            }
+        }
+
+        return [...$options, ...$arguments];
+    }
+
+    /**
      * The values of a list answer: split on `,`, trimmed, without the empty
      * ones.
      *
@@ -93,21 +122,37 @@ final class Interview
     }
 
     /**
+     * The suggestions give the names to offer for an argument, or null for
+     * none.
+     *
+     * @param (Closure(string): ?non-empty-list<string>)|null $suggestions
+     *
      * @return list<string>
+     *
+     * @throws Exception When the same options break a rule two times.
      */
-    public function ask(Definition $definition): array
+    public function ask(Definition $definition, Rules $rules, ?Closure $suggestions = null): array
     {
-        $arguments = $this->arguments($definition);
-        $options   = $this->options($definition);
-        $open      = self::open($definition, $options);
+        $arguments = $this->arguments($definition, $rules, $suggestions);
+        $last      = null;
 
-        foreach ($arguments as $argument) {
-            if (true === $open || true === str_starts_with($argument, '-')) {
-                return [...$options, '--', ...$arguments];
+        while (true) {
+            $options = $this->options($definition, $rules);
+            $tokens  = self::tokens($definition, $options, $arguments);
+
+            try {
+                $rules->apply($definition, $definition->bind($tokens));
+
+                return $tokens;
+            } catch (Exception $exception) {
+                if ($options === $last) {
+                    throw $exception;
+                }
+
+                $this->output->error($exception->getMessage());
+                $last = $options;
             }
         }
-
-        return [...$options, ...$arguments];
     }
 
     /**
@@ -116,22 +161,25 @@ final class Interview
      *
      * @return list<string>
      */
-    private function arguments(Definition $definition): array
+    private function arguments(Definition $definition, Rules $rules, ?Closure $suggestions): array
     {
         $values = [];
         foreach ($definition->getArguments() as $argument) {
             $question = '' === $argument->description
                 ? $argument->name
                 : $argument->name . ' (' . $argument->description . ')';
+            $choices  = $rules->choices($argument->name);
+            /** @var non-empty-list<string>|null $offered */
+            $offered  = null === $suggestions ? null : $suggestions($argument->name);
 
             if (true === $argument->required) {
-                $values[] = $this->output->ask($question, '', self::required(...));
+                $values[] = $this->value($question, '', $choices, $offered, self::required(...));
 
                 continue;
             }
 
             $default = self::text($argument->default);
-            $value   = $this->output->ask($question, $default);
+            $value   = $this->value($question, $default, $choices, $offered);
             if ($default === $value) {
                 break;
             }
@@ -152,7 +200,7 @@ final class Interview
     /**
      * @return list<string>
      */
-    private function options(Definition $definition): array
+    private function options(Definition $definition, Rules $rules): array
     {
         $byFlag = [];
         $items  = [];
@@ -163,15 +211,22 @@ final class Interview
 
         $tokens = [];
         foreach ($this->output->pick('Change any options?', $items) as $flag) {
-            $tokens[] = $this->token($byFlag[$flag]);
+            $tokens[] = $this->token($byFlag[$flag], $rules->choices($byFlag[$flag]->name));
         }
 
         return $tokens;
     }
 
-    private function token(Option $option): string
+    /**
+     * @param list<string>|null $choices
+     */
+    private function token(Option $option, ?array $choices): string
     {
         $name = '--' . $option->name;
+
+        if (null !== $choices) {
+            return $name . '=' . $this->output->choice($name, $choices, self::text($option->default));
+        }
 
         return match ($option->mode) {
             OptionMode::None     => $name,
@@ -187,5 +242,29 @@ final class Interview
                 static fn (string $answer): ?string => self::required(implode(',', self::values($answer)))
             ))),
         };
+    }
+
+    /**
+     * One of the choices, a value with the offered names, or a text.
+     *
+     * @param list<string>|null           $choices
+     * @param non-empty-list<string>|null $offered
+     */
+    private function value(
+        string $question,
+        string $default,
+        ?array $choices,
+        ?array $offered,
+        ?callable $check = null,
+    ): string {
+        if (null !== $choices) {
+            return $this->output->choice($question, $choices, $default);
+        }
+
+        if (null !== $offered) {
+            return $this->output->suggest($question, $offered, $default, $check);
+        }
+
+        return $this->output->ask($question, $default, $check);
     }
 }

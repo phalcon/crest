@@ -19,6 +19,8 @@ use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Console\Rules\Choices;
+use Crest\Console\Rules\Rules;
 use Crest\Generator\ArtifactWriter;
 use Crest\Generator\Project\Skeletons;
 use Crest\Generator\Stub;
@@ -122,6 +124,11 @@ final class PublishCommand extends ProjectCommand
         }
 
         return 0;
+    }
+
+    public function rules(): Rules
+    {
+        return new Rules(Choices::option('flavor', Skeletons::flavors()));
     }
 
     protected function flavors(): array

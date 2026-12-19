@@ -16,6 +16,7 @@ namespace Crest\Console\Command;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Console\Rules\Rules;
 
 /**
  * Every command is constructed with no arguments and resolves whatever it
@@ -42,5 +43,18 @@ abstract class Command
     public function notes(): array
     {
         return [];
+    }
+
+    /**
+     * The rules between the arguments and the options of this command. The
+     * kernel checks them before handle(), and the help shows them. A command
+     * without rules gives an empty set.
+     *
+     * @internal For the console core and the tool that runs it. A command
+     *           only declares its schema.
+     */
+    public function rules(): Rules
+    {
+        return new Rules();
     }
 }

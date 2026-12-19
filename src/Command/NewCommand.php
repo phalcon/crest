@@ -19,6 +19,8 @@ use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Console\Rules\Choices;
+use Crest\Console\Rules\Rules;
 use Crest\Generator\ArtifactWriter;
 use Crest\Generator\ClassName;
 use Crest\Generator\Project\Answers;
@@ -56,7 +58,6 @@ use function rtrim;
 use function sprintf;
 use function str_contains;
 use function str_replace;
-use function strtolower;
 use function var_export;
 use function version_compare;
 
@@ -229,10 +230,10 @@ final class NewCommand extends Command
             ->option('phalcon=s', 'Phalcon: ' . implode(' or ', $phalcon), 'v5')
             ->option(
                 'runtime=s',
-                'Where the project commands run (the runtime key of crest.php): host or docker. Default: docker'
+                'Where the project commands run (the runtime key of crest.php). Default: docker'
             )
             ->option('service=s', 'The docker compose service, for docker. Default: app')
-            ->option('database=s', 'The database: none, mariadb, mysql, pgsql or sqlite', 'none')
+            ->option('database=s', 'The database', 'none')
             ->option('camel-case', 'MVC: property names in camelCase (models.camelCase of crest.php)')
             ->option('get-set', 'MVC: protected properties with a getter and a setter (models.getSet of crest.php)')
             ->option('force', 'Write into a directory that is not empty, and overwrite files with the same names')
@@ -282,15 +283,15 @@ final class NewCommand extends Command
                 : $output->ask('PHP version', $input->optionString('php'), Questions::checkWith($this->php(...)))
         );
 
-        $variant = strtolower(
-            true === $input->hasOption('phalcon')
-                ? $input->optionString('phalcon')
-                : $output->choice('Phalcon version', array_keys(self::PHALCON), $input->optionString('phalcon'))
-        );
+        $variant = true === $input->hasOption('phalcon')
+            ? $input->optionString('phalcon')
+            : $output->choice('Phalcon version', array_keys(self::PHALCON), $input->optionString('phalcon'));
 
+        // The rules of the command check a given value. An empty value reads
+        // as not given for them, so it stops here.
         if (false === isset(self::PHALCON[$variant])) {
             throw new Exception(
-                sprintf("unknown Phalcon version '%s'; expected v5 or v6", $variant)
+                sprintf("unknown phalcon '%s'; expected %s", $variant, implode(' or ', array_keys(self::PHALCON)))
             );
         }
 
@@ -428,6 +429,16 @@ final class NewCommand extends Command
         }
 
         return $this->runSteps($output, $steps, $target, $shown);
+    }
+
+    public function rules(): Rules
+    {
+        return new Rules(
+            Choices::option('flavor', Skeletons::flavors()),
+            Choices::option('phalcon', array_keys(self::PHALCON)),
+            Choices::option('runtime', Questions::RUNTIMES),
+            Choices::option('database', DatabaseChoice::names())
+        );
     }
 
     /**

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Command\Make;
 
 use Crest\Command\ProjectCommand;
+use Crest\Command\TakesATable;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
@@ -46,7 +47,7 @@ use function var_export;
  * The checks that read only the files come first. Then crest boots the
  * project for the `db` service, and reads the table (TableColumns).
  */
-final class RepositoryCommand extends ProjectCommand
+final class RepositoryCommand extends ProjectCommand implements TakesATable
 {
     private const BASE_FOLDER = 'Base';
 
