@@ -301,6 +301,15 @@ final class GuideCommandTest extends TestCase
         $this->assertStringContainsString('    crest make:model invoices' . PHP_EOL, $this->readStdout());
     }
 
+    public function testTheHelpSaysThatTheTablesBootTheProject(): void
+    {
+        $this->assertStringContainsString(
+            'To show the tables for make:model, make:repository and make:scaffold, it boots the project and reads '
+            . 'the database, as make:model does.',
+            (new GuideCommand())->define()->getHelp()
+        );
+    }
+
     public function testTheLauncherGivesDotCrest(): void
     {
         putenv(HandOff::ROOT_VARIABLE . '=/home/me/app');
