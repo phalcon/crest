@@ -19,6 +19,7 @@ use Crest\Contracts\Console\Exceptions\ConsoleThrowable;
 use Crest\Contracts\Console\Parsing\Exceptions\ParsingThrowable;
 use Crest\Contracts\CrestThrowable;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 use RuntimeException;
 use Throwable;
 
@@ -35,7 +36,7 @@ final class ThrowablesTest extends TestCase
         $error = new Exception('stop');
 
         $this->assertInstanceOf(ConsoleThrowable::class, $error);
-        $this->assertNotInstanceOf(RuntimeException::class, $error);
+        $this->assertFalse((new ReflectionClass(Exception::class))->isSubclassOf(RuntimeException::class));
     }
 
     public function testTheConsoleThrowablesAreNotCrestThrowables(): void
@@ -46,7 +47,7 @@ final class ThrowablesTest extends TestCase
 
     public function testTheCrestThrowableIsAThrowable(): void
     {
-        $this->assertTrue(is_subclass_of(CrestThrowable::class, Throwable::class));
+        $this->assertTrue((new ReflectionClass(CrestThrowable::class))->implementsInterface(Throwable::class));
     }
 
     public function testTheParsingErrorIsAParsingThrowable(): void
@@ -54,6 +55,6 @@ final class ThrowablesTest extends TestCase
         $error = new ParsingException('unknown option');
 
         $this->assertInstanceOf(ParsingThrowable::class, $error);
-        $this->assertNotInstanceOf(RuntimeException::class, $error);
+        $this->assertFalse((new ReflectionClass(ParsingException::class))->isSubclassOf(RuntimeException::class));
     }
 }
