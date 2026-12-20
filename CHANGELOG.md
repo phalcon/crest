@@ -11,7 +11,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 ### Changed
 
 - Changed the place of `ProjectContext` of the plugin API: `Crest\Project\ProjectContext` is now `Crest\Contracts\Project\ProjectContext`. A package command changes its `use` line. [#159](https://github.com/phalcon/crest/issues/159)
-- Changed the parent of `Crest\Console\Exceptions\Exception` of the plugin API from `RuntimeException` to `Exception`. A `catch (RuntimeException)` does not catch it. [#159](https://github.com/phalcon/crest/issues/159)
+- Changed the parent of `Crest\Console\Exceptions\Exception` of the plugin API, and of `Crest\Console\Parsing\Exceptions\Exception` that `Definition` throws, from `RuntimeException` to `Exception`. A `catch (RuntimeException)` does not catch them. [#159](https://github.com/phalcon/crest/issues/159)
 - Changed the place of the interfaces of crest: each one is in `Crest\Contracts`. The console has its own throwable interfaces, and a test allows a console class to use only the console. [#159](https://github.com/phalcon/crest/issues/159)
 
 ## [1.1.0](https://github.com/phalcon/crest/releases/tag/v1.1.0) (2026-12-19)
