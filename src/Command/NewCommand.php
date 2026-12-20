@@ -21,17 +21,17 @@ use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Rules;
+use Crest\Contracts\Creation\Skeleton;
+use Crest\Contracts\Process\Runner;
 use Crest\Generator\ArtifactWriter;
 use Crest\Generator\ClassName;
 use Crest\Generator\Project\Answers;
 use Crest\Generator\Project\DatabaseChoice;
 use Crest\Generator\Project\DatabaseSetup;
-use Crest\Generator\Project\Skeleton;
 use Crest\Generator\Project\Skeletons;
 use Crest\Generator\Project\TemplateEngines;
 use Crest\Generator\Stub;
 use Crest\Paths;
-use Crest\Process\Runner;
 use Crest\Process\ShellRunner;
 use Crest\Project\Config;
 use Crest\Project\Flavor;
@@ -68,7 +68,7 @@ use const PHP_BINARY;
 /**
  * Creates a new project from stubs. The parts of each flavor - its files, its
  * values and its first artifacts - are in its skeleton
- * (Crest\Generator\Project\Skeleton).
+ * (Crest\Contracts\Creation\Skeleton).
  *
  * This command runs where no project exists yet: no crest.php, no
  * composer.json, no vendor/. Thus it extends the console Command, not

@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\ADR;
+namespace Crest\Contracts\Generator\Action;
 
 /**
  * Where an Action class name comes from. One method, so a flavor that routes

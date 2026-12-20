@@ -351,7 +351,7 @@ final class Registry
         // Composer 1 and early 2.0 releases do not have the method.
         // InstalledVersions does the same check.
         if (false === method_exists(ClassLoader::class, 'getRegisteredLoaders')) {
-            return;
+            return; // @codeCoverageIgnore
         }
 
         $key    = $this->discoveryKey;

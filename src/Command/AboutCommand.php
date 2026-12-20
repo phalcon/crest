@@ -74,13 +74,13 @@ final class AboutCommand extends Command
     private function phalcon(): string
     {
         if (true === extension_loaded('phalcon')) {
-            return (string) phpversion('phalcon') . ' (ext-phalcon)';
+            return (string) phpversion('phalcon') . ' (ext-phalcon)'; // @codeCoverageIgnore
         }
 
         if (true === PackageVersion::isInstalled(self::PHALCON_PACKAGE)) {
             return PackageVersion::of(self::PHALCON_PACKAGE) . ' (' . self::PHALCON_PACKAGE . ')';
         }
 
-        return 'not installed';
+        return 'not installed'; // @codeCoverageIgnore
     }
 }

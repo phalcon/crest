@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Generator\Project;
 
 use Crest\Console\Exceptions\Exception;
+use Crest\Contracts\Creation\Skeleton;
 
 use function array_keys;
 use function implode;

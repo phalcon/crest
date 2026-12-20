@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\ADR;
 
 use Crest\Console\Exceptions\Exception;
+use Crest\Contracts\Generator\Action\ActionResolver;
 use Crest\Paths;
 use Phalcon\ADR\Router\Router;
 
@@ -65,7 +66,7 @@ final class PhalconRouterResolver implements ActionResolver
             // The running crest has no Phalcon. A project crest on a host
             // without ext-phalcon is the usual case: the docker runtime runs
             // it in the container, where Phalcon is.
-            throw new Exception(sprintf(self::NO_PHALCON, Paths::root()));
+            throw new Exception(sprintf(self::NO_PHALCON, Paths::root())); // @codeCoverageIgnore
         }
 
         $router = new Router();

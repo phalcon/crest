@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Project;
+namespace Crest\Contracts\Project;
 
 /**
  * The project that a command runs against, as a package that adds commands

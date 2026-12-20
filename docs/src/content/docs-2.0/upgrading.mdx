@@ -1,0 +1,14 @@
+---
+title: "Upgrading to 2.0"
+description: "The changes of the plugin API from Crest 1.x to 2.0, and what a package that adds commands changes."
+---
+
+Crest 2.0 has the same commands, options and output as Crest 1.1. The changes are in the plugin API: the types that a package that adds commands uses (see [Adding Commands from a Package](/2.0/package-commands)).
+
+## The plugin API
+
+| 1.x | 2.0 | What to change |
+|---|---|---|
+| `Crest\Project\ProjectContext` | `Crest\Contracts\Project\ProjectContext` | The `use` line |
+| `Crest\Console\Exceptions\Exception` extends `RuntimeException` | It extends `Exception` | A `catch (RuntimeException)` does not catch it. Catch `Crest\Console\Exceptions\Exception` |
+| `Crest\Console\Parsing\Exceptions\Exception`, the error of `Definition`, extends `RuntimeException` | It extends `Exception` | A `catch (RuntimeException)` does not catch it. Catch `Crest\Console\Parsing\Exceptions\Exception` |

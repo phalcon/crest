@@ -15,8 +15,8 @@ namespace Crest\Command;
 
 use Crest\Console\Command\Command;
 use Crest\Console\Input;
+use Crest\Contracts\Process\Runner;
 use Crest\Process\Compose;
-use Crest\Process\Runner;
 use Crest\Process\ShellRunner;
 use Crest\Project\Config;
 

@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace Crest\Command\Make;
 
 use Crest\Command\ProjectCommand;
-use Crest\Command\TakesATable;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
@@ -23,6 +22,8 @@ use Crest\Console\Rules\Excludes;
 use Crest\Console\Rules\Needs;
 use Crest\Console\Rules\OneOf;
 use Crest\Console\Rules\Rules;
+use Crest\Contracts\Command\Make\MakeTypes;
+use Crest\Contracts\Command\TakesATable;
 use Crest\Generator\ArtifactWriter;
 use Crest\Generator\BaseAttributes;
 use Crest\Generator\ClassName;

@@ -13,13 +13,13 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Command\Route;
 
-use Crest\ADR\ActionResolver;
 use Crest\Command\Route\ListCommand;
 use Crest\Commands;
 use Crest\Console\Input;
 use Crest\Console\Kernel;
 use Crest\Console\Output;
 use Crest\Console\Registry;
+use Crest\Contracts\Generator\Action\ActionResolver;
 use Crest\Tests\Support\ADR\StubActionResolver;
 use Crest\Tests\Support\CapturesOutput;
 use Crest\Tests\Support\ScratchDirectory;
@@ -134,6 +134,24 @@ final class ListCommandTest extends TestCase
             'no actions found in ' . $this->root . '/src/Action' . PHP_EOL,
             $this->readStdout()
         );
+    }
+
+    public function testAnActionThatFailsToLoadIsStillListed(): void
+    {
+        // The parent class does not exist, so require_once throws.
+        mkdir($this->root . '/src/Action/Broken', 0o775, true);
+        file_put_contents(
+            $this->root . '/src/Action/Broken/GetBroken.php',
+            "<?php\n\nnamespace App\\Action\\Broken;\n\nfinal class GetBroken extends \\App\\Missing\\Base\n{\n}\n"
+        );
+
+        $status = $this->runCommand();
+
+        $output = $this->readStdout();
+
+        $this->assertSame(0, $status);
+        $this->assertStringContainsString('/broken', $output);
+        $this->assertStringContainsString('App\Action\Broken\GetBroken', $output);
     }
 
     public function testARootLevelActionIsListed(): void

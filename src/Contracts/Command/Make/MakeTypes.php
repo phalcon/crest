@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Command\Make;
+namespace Crest\Contracts\Command\Make;
 
 use Crest\Generator\ModelRelations;
 

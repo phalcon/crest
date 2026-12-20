@@ -18,6 +18,7 @@ use Crest\Console\Parsing\Bound;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Parsing\Option;
 use Crest\Console\Parsing\OptionMode;
+use Crest\Contracts\Console\Rules\Rule;
 use LogicException;
 
 use function array_filter;

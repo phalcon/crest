@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Generator\Project;
 
+use Crest\Contracts\Creation\Skeleton;
 use Crest\Generator\ControllerBase;
 use Crest\Generator\Stub;
 use Crest\Project\Config;

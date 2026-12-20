@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Support\ADR;
 
-use Crest\ADR\ActionResolver;
+use Crest\Contracts\Generator\Action\ActionResolver;
 
 /**
  * Returns a canned class name and records what it was asked. Deliberately not

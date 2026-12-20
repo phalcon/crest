@@ -14,9 +14,9 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Generator;
 
 use Crest\Console\Exceptions\Exception;
+use Crest\Contracts\Generator\GeneratorTypes;
 use Crest\Generator\ArtifactWriter;
 use Crest\Generator\BaseAttributes;
-use Crest\Generator\GeneratorTypes;
 use Crest\Generator\RelationAliases;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;

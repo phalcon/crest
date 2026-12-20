@@ -13,12 +13,12 @@ declare(strict_types=1);
 
 namespace Crest\Command\Route;
 
-use Crest\ADR\ActionResolver;
 use Crest\ADR\PhalconRouterResolver;
 use Crest\Command\ProjectCommand;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Contracts\Generator\Action\ActionResolver;
 use Crest\Project\Flavor;
 use FilesystemIterator;
 use RecursiveDirectoryIterator;

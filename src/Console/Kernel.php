@@ -14,9 +14,7 @@ declare(strict_types=1);
 namespace Crest\Console;
 
 use Crest\Console\Command\Command;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Parsing\Definition;
-use Crest\Console\Parsing\Exceptions\Exception as ParsingException;
 use Throwable;
 
 use function array_search;
@@ -164,17 +162,8 @@ final class Kernel
 
         try {
             return $this->run($command, $rest);
-        } catch (Exception | ParsingException $exception) {
-            // Both clusters throw their own type; both are user-facing errors,
-            // not bugs, so both render as one clean line.
-            $this->output->error($this->name . ': ' . $exception->getMessage());
-
-            if (true === $trace) {
-                $this->output->error($exception->getTraceAsString());
-            }
-
-            return 1;
         } catch (Throwable $throwable) {
+            // Each error, of the tool or not, is one clean line.
             $this->output->error($this->name . ': ' . $throwable->getMessage());
 
             if (true === $trace) {

@@ -1,0 +1,102 @@
+<?php
+
+/**
+ * This file is part of the Phalcon Crest.
+ *
+ * (c) Phalcon Team <team@phalcon.io>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace Crest\Tests\Unit;
+
+use Crest\Tests\Support\CrestNames;
+use FilesystemIterator;
+use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
+
+use function dirname;
+use function implode;
+use function sprintf;
+use function str_replace;
+use function strlen;
+use function substr;
+
+/**
+ * The map of the components of crest 2.0: what each component may use. The
+ * console has its own test (Console\IsolationTest).
+ */
+final class DependencyTest extends TestCase
+{
+    /**
+     * A component, and the crest namespaces that it may use besides its own.
+     * A component may also use its own contracts, the contracts of each
+     * namespace of its row, and Crest\Contracts\CrestThrowable. Each PR of
+     * 2.0 adds the row of its component.
+     *
+     * @var array<string, list<string>>
+     */
+    private const RULES = [
+        'Crest\\Attribute' => [],
+    ];
+
+    /**
+     * @return iterable<string, array{string, list<string>, string}>
+     */
+    public static function files(): iterable
+    {
+        foreach (self::RULES as $component => $namespaces) {
+            $folder = dirname(__DIR__, 2) . '/src/' . str_replace('\\', '/', substr($component, strlen('Crest\\')));
+
+            // SKIP_DOTS is not optional: without it the iterator descends
+            // into '.' and never terminates.
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($folder, FilesystemIterator::SKIP_DOTS)
+            );
+
+            /** @var SplFileInfo $file */
+            foreach ($iterator as $file) {
+                if ('php' !== $file->getExtension()) {
+                    continue;
+                }
+
+                yield $file->getPathname() => [$component, $namespaces, $file->getPathname()];
+            }
+        }
+    }
+
+    /**
+     * The contracts of a namespace: Crest\X becomes Crest\Contracts\X.
+     */
+    private static function contracts(string $namespace): string
+    {
+        return 'Crest\\Contracts\\' . substr($namespace, strlen('Crest\\'));
+    }
+
+    /**
+     * @param list<string> $namespaces The row of the component in RULES.
+     *
+     * @dataProvider files
+     */
+    public function testAComponentUsesOnlyWhatTheMapAllows(string $component, array $namespaces, string $path): void
+    {
+        $allowed = [$component, self::contracts($component), 'Crest\\Contracts\\CrestThrowable'];
+        foreach ($namespaces as $namespace) {
+            $allowed[] = $namespace;
+            $allowed[] = self::contracts($namespace);
+        }
+
+        $outside = CrestNames::outside(CrestNames::of($path), $allowed);
+
+        $this->assertSame(
+            [],
+            $outside,
+            sprintf('%s uses what the map of %s does not allow: %s', $path, $component, implode(', ', $outside))
+        );
+    }
+}

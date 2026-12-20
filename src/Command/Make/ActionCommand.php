@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace Crest\Command\Make;
 
-use Crest\ADR\ActionResolver;
 use Crest\ADR\Convention;
 use Crest\ADR\PhalconRouterResolver;
 use Crest\ADR\Target;
@@ -24,6 +23,7 @@ use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Excludes;
 use Crest\Console\Rules\Rules;
+use Crest\Contracts\Generator\Action\ActionResolver;
 use Crest\Generator\Stub;
 use Crest\Project\Flavor;
 use LogicException;

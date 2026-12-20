@@ -13,12 +13,13 @@ declare(strict_types=1);
 
 namespace Crest\Console\Parsing\Exceptions;
 
-use RuntimeException;
+use Crest\Contracts\Console\Parsing\Exceptions\ParsingThrowable;
+use Exception as BaseException;
 
 /**
  * A schema or binding failure: an unknown option, a missing required argument,
  * a malformed option spec.
  */
-class Exception extends RuntimeException
+class Exception extends BaseException implements ParsingThrowable
 {
 }
