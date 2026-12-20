@@ -18,6 +18,7 @@ use Crest\Commands;
 use Crest\Console\Kernel;
 use Crest\Console\Registry;
 use Crest\Tests\Support\CapturesOutput;
+use Crest\Tests\Support\Project\CallableEventsFront;
 use Crest\Tests\Support\Project\EmptyFront;
 use Crest\Tests\Support\Project\EventsFront;
 use Crest\Tests\Support\Project\ManagerOnlyFront;
@@ -49,6 +50,19 @@ final class ListCommandTest extends TestCase
     {
         $this->closeStreams();
         $this->removeScratchDirectory();
+    }
+
+    public function testACallableListenerIsListedAsCallable(): void
+    {
+        $this->declareFront(CallableEventsFront::class);
+
+        $status = $this->runCommand();
+
+        $expected = 'EVENT LISTENER' . PHP_EOL
+            . 'boot callable' . PHP_EOL;
+
+        $this->assertSame(0, $status);
+        $this->assertSame($expected, $this->normalized());
     }
 
     public function testAContainerThatRegistersNoManagerSaysSo(): void
