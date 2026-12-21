@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace Crest\Command;
 
-use Crest\Commands;
 use Crest\Console\Command\Command;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;

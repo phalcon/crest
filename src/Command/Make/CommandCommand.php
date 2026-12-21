@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace Crest\Command\Make;
 
-use Crest\Commands;
 use Crest\Flavor\Flavor;
 use Crest\Identity\Tool;
 use Crest\Stub\Placement;
