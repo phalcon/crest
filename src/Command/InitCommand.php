@@ -161,9 +161,14 @@ final class InitCommand extends Command
             $output->line('Next: ' . $runtime->command('composer require --dev ' . Commands::PACKAGE));
         }
 
-        // make:database does the same from crest.php (#95).
+        // make:database does the same from crest.php (#95). The flavor of the
+        // stubs is the flavor of crest.php: a project copy of the config stub
+        // can fix another one.
         if (DatabaseChoice::NONE !== $database) {
-            (new DatabaseSetup(Config::discover($root), $stub))->add($database, $output, $force);
+            $config = Config::discover($root);
+
+            (new DatabaseSetup($config, new Stub(Paths::stubs(), $config->flavor()->value, $root)))
+                ->add($database, $output, $force);
         }
 
         return 0;
