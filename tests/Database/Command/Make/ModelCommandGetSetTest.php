@@ -118,6 +118,27 @@ final class ModelCommandGetSetTest extends AbstractDatabaseTestCase
         );
     }
 
+    public function testAPublishedPropertyFragmentWithNoVisibilityFailsItsTableWithAll(): void
+    {
+        // A stub error in a table is a Failed line, and the run goes on: the
+        // catch of the table loop must catch it (design 6.3, rule 9).
+        $this->front(DatabaseFront::class, self::GET_SET);
+        $this->createTables(DriversMigration::class);
+        $published = $this->publishOldStub('fragment-model-property', 'visibility', 'public');
+        $this->freshStreams();
+
+        $this->assertSame(1, $this->runCommand(['--all']));
+
+        $stdout = $this->readStdout();
+
+        $this->assertStringContainsString(
+            'Failed: the published stub ' . $published . ' has no {{ visibility }}; publish it again with '
+            . 'crest stub:publish fragment-model-property --force, and make your changes in it again',
+            $stdout
+        );
+        $this->assertStringContainsString('Failed tables:', $stdout);
+    }
+
     public function testAPublishedPropertyFragmentWithNoVisibilityStops(): void
     {
         $this->front(DatabaseFront::class, self::GET_SET);

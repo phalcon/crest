@@ -13,8 +13,11 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Stub;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Stub\ArtifactWriter;
+use Crest\Stub\Exceptions\DirectoryNotCreated;
+use Crest\Stub\Exceptions\FileExists;
+use Crest\Stub\Exceptions\FileNotRead;
+use Crest\Stub\Exceptions\FileNotWritten;
 use Crest\Stub\Outcome;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
@@ -50,7 +53,7 @@ final class ArtifactWriterTest extends TestCase
         $file = $this->root . '/out/Thing.php';
         mkdir($file, 0o775, true);
 
-        $this->expectException(Exception::class);
+        $this->expectException(FileNotWritten::class);
         $this->expectExceptionMessage('could not write ' . $file);
 
         $this->writer()->render($file, 'thing', ['class' => 'Thing'], false);
@@ -64,7 +67,7 @@ final class ArtifactWriterTest extends TestCase
 
         $file = $this->root . '/blocked/Thing.php';
 
-        $this->expectException(Exception::class);
+        $this->expectException(DirectoryNotCreated::class);
         $this->expectExceptionMessage('could not create ' . $this->root . '/blocked');
 
         $this->writer()->render($file, 'thing', ['class' => 'Thing'], false);
@@ -96,7 +99,7 @@ final class ArtifactWriterTest extends TestCase
     {
         file_put_contents($this->root . '/a', 'a file, not a folder');
 
-        $this->expectException(Exception::class);
+        $this->expectException(DirectoryNotCreated::class);
         $this->expectExceptionMessage('could not create ' . $this->root . '/a/b');
 
         ArtifactWriter::directory($this->root . '/a/b');
@@ -196,7 +199,7 @@ final class ArtifactWriterTest extends TestCase
             $this->markTestSkipped('this user can read a file with mode 000');
         }
 
-        $this->expectException(Exception::class);
+        $this->expectException(FileNotRead::class);
         $this->expectExceptionMessage('could not read ' . $file);
 
         $this->writer()->renderOwned($file, 'thing', ['class' => 'Thing']);
@@ -218,7 +221,7 @@ final class ArtifactWriterTest extends TestCase
 
         $this->writer()->render($file, 'thing', ['class' => 'First'], false);
 
-        $this->expectException(Exception::class);
+        $this->expectException(FileExists::class);
         $this->expectExceptionMessage($file . ' already exists; pass --force to overwrite');
 
         $this->writer()->render($file, 'thing', ['class' => 'Second'], false);
@@ -239,7 +242,7 @@ final class ArtifactWriterTest extends TestCase
         $file = $this->root . '/out/Thing.php';
         mkdir($file, 0o775, true);
 
-        $this->expectException(Exception::class);
+        $this->expectException(FileNotWritten::class);
         $this->expectExceptionMessage('could not write ' . $file);
 
         ArtifactWriter::write($file, 'contents');

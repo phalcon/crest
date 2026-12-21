@@ -13,8 +13,9 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Stub;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Paths;
+use Crest\Stub\Exceptions\PlaceholderWithoutValue;
+use Crest\Stub\Exceptions\StubNotFound;
 use Crest\Stub\PackagedStubs;
 use Crest\Stub\PlaceholderCheck;
 use Crest\Stub\Stub;
@@ -74,7 +75,7 @@ final class StubTest extends TestCase
 
         $stub = new Stub($this->root . '/packaged', 'adr');
 
-        $this->expectException(Exception::class);
+        $this->expectException(PlaceholderWithoutValue::class);
         $this->expectExceptionMessage($this->root . '/packaged/adr/action.stub has no value for {{ b }}');
 
         $stub->render('action', ['a' => 'X']);
@@ -189,7 +190,7 @@ final class StubTest extends TestCase
     {
         file_put_contents($this->root . '/packaged/adr/view.stub', '[[ a ]]|[[ b ]]|{{ c }}');
 
-        $this->expectException(Exception::class);
+        $this->expectException(PlaceholderWithoutValue::class);
         $this->expectExceptionMessage($this->root . '/packaged/adr/view.stub has no value for [[ b ]]');
 
         (new Stub($this->root . '/packaged', 'adr'))->render('view', ['a' => 'X'], '[[ ', ' ]]');
@@ -359,7 +360,7 @@ final class StubTest extends TestCase
     {
         $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
 
-        $this->expectException(Exception::class);
+        $this->expectException(StubNotFound::class);
         $this->expectExceptionMessage("stub 'adr/nope' not found");
 
         $stub->resolve('nope');

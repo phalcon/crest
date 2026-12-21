@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Stub;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Stub\Exceptions\PlaceholderMissing;
 use Crest\Stub\PlaceholderCheck;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
@@ -42,7 +42,7 @@ final class PlaceholderCheckTest extends TestCase
 
     public function testCheckStopsWhenTheStubHasNoPlaceholder(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(PlaceholderMissing::class);
         $this->expectExceptionMessage(
             'the published stub ' . $this->root . '/packaged/adr/model-base.stub has no {{ new }}; '
             . 'publish it again with crest stub:publish model-base --force, and make your changes in it again'
@@ -55,7 +55,7 @@ final class PlaceholderCheckTest extends TestCase
     {
         // `new` runs outside a project, so the stub:publish line needs the
         // flavor.
-        $this->expectException(Exception::class);
+        $this->expectException(PlaceholderMissing::class);
         $this->expectExceptionMessage(
             'the published stub ' . $this->root . '/packaged/adr/model-base.stub has no {{ new }}; '
             . 'publish it again with crest stub:publish model-base --flavor=adr --force, '
