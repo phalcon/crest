@@ -16,6 +16,7 @@ namespace Crest\Tests\Unit\Command;
 use Crest\Command\NewCommand;
 use Crest\Command\ServeCommand;
 use Crest\Console\Exceptions\Exception;
+use Crest\Contracts\Command\Exceptions\CommandThrowable;
 use Crest\Contracts\Project\Exceptions\ProjectThrowable;
 use Crest\Project\Layout;
 use Crest\Tests\Support\Process\FakeRunner;
@@ -474,7 +475,7 @@ final class ServeCommandTest extends TestCase
 
         try {
             $this->handleDirectly(new ServeCommand($runner), $tokens);
-        } catch (Exception | ProjectThrowable $exception) {
+        } catch (CommandThrowable | Exception | ProjectThrowable $exception) {
             $this->assertSame([], $runner->calls);
 
             return $exception->getMessage();
