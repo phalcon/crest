@@ -64,7 +64,7 @@ final class AdrSkeletonTest extends TestCase
 
     public function testItHasNoFilesOfItsOwn(): void
     {
-        // project-front and project-readme are in NewCommand::FILES: the
+        // project-front and project-readme are in ProjectFiles::FILES: the
         // stub lookup finds the adr copy.
         $this->assertSame([], (new AdrSkeleton())->files($this->answers()));
     }

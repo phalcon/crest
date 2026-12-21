@@ -16,6 +16,8 @@ namespace Crest\Tests\Unit\Creation\Exceptions;
 use Closure;
 use Crest\Contracts\Console\Exceptions\ConsoleThrowable;
 use Crest\Contracts\Creation\Exceptions\CreationThrowable;
+use Crest\Contracts\CrestThrowable;
+use Crest\Creation\Exceptions\ConfigExists;
 use Crest\Creation\Exceptions\DbServiceExists;
 use Crest\Creation\Exceptions\Exception;
 use Crest\Creation\Exceptions\FlavorHasNoViews;
@@ -23,18 +25,28 @@ use Crest\Creation\Exceptions\FlavorWithoutSkeleton;
 use Crest\Creation\Exceptions\FolderNamespaceNotUsable;
 use Crest\Creation\Exceptions\FolderNotRelative;
 use Crest\Creation\Exceptions\FolderOutsidePsr4;
+use Crest\Creation\Exceptions\NoComposerProject;
 use Crest\Creation\Exceptions\NoDatabaseToAdd;
+use Crest\Creation\Exceptions\NotAPhpVersion;
+use Crest\Creation\Exceptions\NotAProjectName;
+use Crest\Creation\Exceptions\PhalconNotChecked;
+use Crest\Creation\Exceptions\PhpTooOld;
 use Crest\Creation\Exceptions\ServiceNameTaken;
 use Crest\Creation\Exceptions\ServiceNotAName;
+use Crest\Creation\Exceptions\StepsNotRead;
+use Crest\Creation\Exceptions\StubFlavorChanged;
+use Crest\Creation\Exceptions\TargetNotADirectory;
+use Crest\Creation\Exceptions\TargetNotEmpty;
 use Crest\Creation\Exceptions\UnknownDatabase;
 use Crest\Creation\Exceptions\UnknownTemplateEngine;
+use LogicException;
 use PHPUnit\Framework\TestCase;
 use Throwable;
 
 /**
  * Each error of the creation component has its own class. Each one extends
  * the creation base, so a catch of CreationThrowable catches it. It is not a
- * console error.
+ * console error. An error in the code of a command extends LogicException.
  */
 final class ErrorsTest extends TestCase
 {
@@ -118,6 +130,71 @@ final class ErrorsTest extends TestCase
             Exception::class,
             "unknown flavor 'cli'; expected mvc or adr",
         ];
+        yield 'not a project name' => [
+            static fn (): Throwable => new NotAProjectName('../elsewhere'),
+            Exception::class,
+            "'../elsewhere' is not a usable project name; expected letters, digits, '-' and '_', "
+            . 'starting with a letter or digit',
+        ];
+        yield 'not a php version' => [
+            static fn (): Throwable => new NotAPhpVersion('8'),
+            Exception::class,
+            "'8' is not a PHP version; expected major.minor, e.g. 8.4",
+        ];
+        yield 'php too old' => [
+            static fn (): Throwable => new PhpTooOld('8.1'),
+            Exception::class,
+            'PHP 8.1 is too old; crest needs 8.2 or later',
+        ];
+        yield 'target not a directory' => [
+            static fn (): Throwable => new TargetNotADirectory('/srv/my-app'),
+            Exception::class,
+            '/srv/my-app exists and is not a directory',
+        ];
+        yield 'target not empty' => [
+            static fn (): Throwable => new TargetNotEmpty('/srv/my-app'),
+            Exception::class,
+            '/srv/my-app exists and is not empty; pass --force to write into it',
+        ];
+        yield 'stub flavor changed' => [
+            static fn (): Throwable => new StubFlavorChanged('adr', 'mvc'),
+            Exception::class,
+            "the flavor is 'adr', not 'mvc'; keep 'flavor' => '{{ flavor }}' in the stub",
+        ];
+        yield 'steps not read' => [
+            static fn (): Throwable => new StepsNotRead(
+                'my-app',
+                'crest.php',
+                "the 'new' key must be a list",
+                '/srv/.crest/stubs/project-config.stub'
+            ),
+            Exception::class,
+            "my-app/crest.php: the 'new' key must be a list; the files in my-app/ stay; "
+            . 'fix /srv/.crest/stubs/project-config.stub and run new again with --force',
+        ];
+        yield 'config exists' => [
+            static fn (): Throwable => new ConfigExists('/srv/shop'),
+            Exception::class,
+            '/srv/shop/crest.php exists; pass --force to overwrite',
+        ];
+        yield 'no composer project' => [
+            static fn (): Throwable => new NoComposerProject(),
+            Exception::class,
+            'no composer.json found; crest init needs a composer project',
+        ];
+    }
+
+    /**
+     * An error in the code of a command.
+     *
+     * @return iterable<string, array{Closure(): Throwable, string}>
+     */
+    public static function programmingErrors(): iterable
+    {
+        yield 'phalcon not checked' => [
+            static fn (): Throwable => new PhalconNotChecked('v7'),
+            "phalcon 'v7' was not checked; new runs through the kernel",
+        ];
     }
 
     /**
@@ -131,6 +208,20 @@ final class ErrorsTest extends TestCase
 
         $this->assertInstanceOf(CreationThrowable::class, $error);
         $this->assertNotInstanceOf(ConsoleThrowable::class, $error);
+    }
+
+    /**
+     * @param Closure(): Throwable $make
+     *
+     * @dataProvider programmingErrors
+     */
+    public function testAProgrammingErrorIsALogicExceptionAndNotACrestError(Closure $make, string $message): void
+    {
+        $error = $make();
+
+        $this->assertInstanceOf(LogicException::class, $error);
+        $this->assertNotInstanceOf(CrestThrowable::class, $error);
+        $this->assertSame($message, $error->getMessage());
     }
 
     /**

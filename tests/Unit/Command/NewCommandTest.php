@@ -17,13 +17,13 @@ use Closure;
 use Crest\Command\NewCommand;
 use Crest\Command\Stub\PublishCommand;
 use Crest\Contracts\Process\Runner;
+use Crest\Creation\Exceptions\PhalconNotChecked;
 use Crest\Paths;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use Crest\Tests\Support\Process\FakeRunner;
 use Crest\Tests\Support\RunsACommandDirectly;
 use FilesystemIterator;
-use LogicException;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -418,7 +418,7 @@ final class NewCommandTest extends TestCase
     {
         // Only the kernel applies the rules. A direct call skips them, so the
         // command finds the unknown version itself.
-        $this->expectException(LogicException::class);
+        $this->expectException(PhalconNotChecked::class);
         $this->expectExceptionMessage("phalcon 'v7' was not checked; new runs through the kernel");
 
         $this->handleDirectly(new NewCommand(), ['my-app', '--phalcon=v7', '--directory=' . $this->root]);
