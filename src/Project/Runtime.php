@@ -13,7 +13,10 @@ declare(strict_types=1);
 
 namespace Crest\Project;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Project\Exceptions\RuntimeNotAnArray;
+use Crest\Project\Exceptions\RuntimeServiceNotAName;
+use Crest\Project\Exceptions\RuntimeWithoutType;
+use Crest\Project\Exceptions\UnknownRuntime;
 
 use function array_key_exists;
 use function is_array;
@@ -70,7 +73,7 @@ final class Runtime
         }
 
         if (false === is_array($declared)) {
-            throw new Exception("'runtime' must be an array, e.g. ['type' => 'docker', 'service' => 'app']");
+            throw new RuntimeNotAnArray();
         }
 
         $type    = $declared['type'] ?? null;
@@ -79,10 +82,8 @@ final class Runtime
         return match ($type) {
             self::DOCKER => self::docker($service),
             self::HOST   => self::host($service),
-            null         => throw new Exception("'runtime' needs a 'type': host or docker"),
-            default      => throw new Exception(
-                sprintf("unknown runtime '%s'; expected host or docker", true === is_string($type) ? $type : '')
-            ),
+            null         => throw new RuntimeWithoutType(),
+            default      => throw new UnknownRuntime(true === is_string($type) ? $type : ''),
         };
     }
 
@@ -126,7 +127,7 @@ final class Runtime
         $service = $declared['service'];
 
         if (false === is_string($service) || false === self::isService($service)) {
-            throw new Exception("'runtime' service in crest.php must be a service name, e.g. 'app'");
+            throw new RuntimeServiceNotAName();
         }
 
         return $service;

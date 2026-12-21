@@ -13,14 +13,15 @@ declare(strict_types=1);
 
 namespace Crest\Project;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Process\Exceptions\NotADirectory;
+use Crest\Project\Exceptions\ConfigFileNotFound;
+use Crest\Project\Exceptions\ConfigNotFound;
 
 use function dirname;
 use function getcwd;
 use function is_dir;
 use function is_file;
 use function realpath;
-use function sprintf;
 
 /**
  * The root rule: the given crest.php, else the nearest one on a walk up from a
@@ -45,7 +46,7 @@ final class ProjectLocator
 
         if (null !== $configFile && '' !== $configFile) {
             if (false === is_file($configFile)) {
-                throw new Exception(sprintf('%s was not found', $configFile));
+                throw new ConfigFileNotFound($configFile);
             }
 
             return $configFile;
@@ -79,7 +80,7 @@ final class ProjectLocator
      */
     public static function required(ProjectSelector $selector): string
     {
-        return self::file($selector) ?? throw new Exception(Config::MISSING);
+        return self::file($selector) ?? throw new ConfigNotFound();
     }
 
     /**
@@ -98,7 +99,7 @@ final class ProjectLocator
         $real = realpath($directory);
 
         if (false === $real || false === is_dir($real)) {
-            throw new Exception(sprintf('%s is not a directory', $directory));
+            throw new NotADirectory($directory);
         }
 
         return $real;

@@ -13,15 +13,14 @@ declare(strict_types=1);
 
 namespace Crest\Project;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Flavor\Flavor;
 use Crest\Flavor\Flavors;
+use Crest\Project\Exceptions\UnknownFlavor;
 
 use function array_filter;
 use function array_keys;
 use function is_array;
 use function is_string;
-use function sprintf;
 use function strtolower;
 use function trim;
 
@@ -54,7 +53,7 @@ final class ConfigReader
         $flavor = Flavors::DEFAULT;
         if (true === isset($declared['flavor']) && true === is_string($declared['flavor'])) {
             $flavor = Flavor::tryFrom($declared['flavor'])
-                ?? throw new Exception(sprintf("unknown flavor '%s'", $declared['flavor']));
+                ?? throw new UnknownFlavor($declared['flavor']);
         }
 
         return $flavor;

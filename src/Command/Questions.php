@@ -16,6 +16,7 @@ namespace Crest\Command;
 use Closure;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
+use Crest\Contracts\Project\Exceptions\ProjectThrowable;
 use Crest\Generator\ClassName;
 use Crest\Generator\Project\TemplateEngines;
 use Crest\Project\Config;
@@ -79,7 +80,8 @@ final class Questions
         return static function (string $answer) use ($validate): ?string {
             try {
                 $validate($answer);
-            } catch (Exception $exception) {
+            } catch (Exception | ProjectThrowable $exception) {
+                // A validator of init can stop with a psr-4 error.
                 return $exception->getMessage();
             }
 

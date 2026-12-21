@@ -19,7 +19,9 @@ use Crest\Console\Kernel;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Extracted;
+use Crest\Contracts\Process\Exceptions\ProcessThrowable;
 use Crest\Contracts\Process\Runner;
+use Crest\Contracts\Project\Exceptions\ProjectThrowable;
 use Crest\Identity\HostCommands;
 use Crest\Identity\Tool;
 use Crest\Process\Compose;
@@ -199,7 +201,7 @@ final class HandOff
 
         try {
             return Config::file($start, $this->path($paths, 'config'));
-        } catch (Exception) {
+        } catch (ProcessThrowable | ProjectThrowable) {
             return null;
         }
     }

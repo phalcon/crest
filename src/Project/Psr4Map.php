@@ -13,11 +13,10 @@ declare(strict_types=1);
 
 namespace Crest\Project;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Project\Exceptions\NamespaceNotInPsr4Map;
+use Crest\Project\Exceptions\NoUsablePsr4Entry;
 
-use function implode;
 use function is_dir;
-use function sprintf;
 use function str_replace;
 use function str_starts_with;
 use function strlen;
@@ -95,22 +94,10 @@ final class Psr4Map
                 return [trim($prefix, '\\'), $target];
             }
 
-            $missing[] = "'" . $target . "'";
+            $missing[] = $target;
         }
 
-        if ([] === $missing) {
-            throw new Exception(
-                'no usable psr-4 autoload entry found in composer.json; add one, e.g. "App\\\\": "app/", '
-                . "run 'composer dump-autoload', then run 'crest init'"
-            );
-        }
-
-        throw new Exception(
-            sprintf(
-                'no usable psr-4 autoload entry found in composer.json; these psr-4 directories do not exist: %s',
-                implode(', ', $missing)
-            )
-        );
+        throw new NoUsablePsr4Entry($missing);
     }
 
     /**
@@ -136,7 +123,7 @@ final class Psr4Map
             }
         }
 
-        throw new Exception(sprintf("'%s' is not in the psr-4 map of composer.json", $namespace));
+        throw new NamespaceNotInPsr4Map($namespace);
     }
 
     /**

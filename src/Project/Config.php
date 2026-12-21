@@ -13,10 +13,12 @@ declare(strict_types=1);
 
 namespace Crest\Project;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Contracts\Project\ProjectContext;
 use Crest\Flavor\Flavor;
 use Crest\Flavor\Flavors;
+use Crest\Project\Exceptions\ConfigNotFound;
+use Crest\Project\Exceptions\FolderNotInPsr4Map;
+use Crest\Project\Exceptions\UnknownPath;
 
 use function array_keys;
 use function dirname;
@@ -24,7 +26,6 @@ use function explode;
 use function implode;
 use function in_array;
 use function ksort;
-use function sprintf;
 use function strlen;
 use function substr;
 use function trim;
@@ -41,11 +42,6 @@ use function trim;
  */
 final class Config implements ProjectContext
 {
-    /**
-     * The error when the root rule finds no crest.php.
-     */
-    public const MISSING = "no crest.php found; run 'crest init'";
-
     /**
      * The path keys of folders that hold no classes. They have no namespace,
      * so their folder need not be in a psr-4 folder of composer.json.
@@ -127,7 +123,7 @@ final class Config implements ProjectContext
      */
     public static function discover(?string $directory = null, ?string $configFile = null): self
     {
-        return self::find($directory, $configFile) ?? throw new Exception(self::MISSING);
+        return self::find($directory, $configFile) ?? throw new ConfigNotFound();
     }
 
     /**
@@ -283,7 +279,7 @@ final class Config implements ProjectContext
         // of the root further down the path.
         $relative = trim(substr($this->path($key), strlen($this->root)), '/');
         $entry    = $this->psr4->entryOf($relative)
-            ?? throw new Exception(sprintf("no psr-4 autoload entry covers '%s'", $relative));
+            ?? throw new FolderNotInPsr4Map($relative);
 
         [$prefix, $folder] = $entry;
         $remainder         = trim(substr($relative, strlen($folder)), '/');
@@ -301,7 +297,7 @@ final class Config implements ProjectContext
     public function path(string $key): string
     {
         if (false === isset($this->paths[$key])) {
-            throw new Exception(sprintf("unknown path '%s'", $key));
+            throw new UnknownPath($key);
         }
 
         return $this->root . '/' . trim($this->paths[$key], '/');
