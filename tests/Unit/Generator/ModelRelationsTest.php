@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Generator;
 
 use Crest\Contracts\Generator\GeneratorTypes;
-use Crest\Generator\ForeignKeys;
+use Crest\Database\ForeignKeys;
 use Crest\Generator\ModelNames;
 use Crest\Generator\ModelRelations;
 use Phalcon\Db\Reference;

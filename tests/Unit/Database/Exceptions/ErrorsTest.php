@@ -24,6 +24,8 @@ use Crest\Database\Exceptions\NotAConnection;
 use Crest\Database\Exceptions\NotAContainer;
 use Crest\Database\Exceptions\NotADiContainer;
 use Crest\Database\Exceptions\NotAnAdapter;
+use Crest\Database\Exceptions\TableInAnotherSchema;
+use Crest\Database\Exceptions\TableNotFound;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use stdClass;
@@ -94,6 +96,25 @@ final class ErrorsTest extends TestCase
             Exception::class,
             "the 'db' service is string, not a Phalcon\DataMapper\Pdo\Connection",
         ];
+        yield 'table not found' => [
+            static fn (): Throwable => new TableNotFound('users'),
+            Exception::class,
+            "table 'users' was not found in the database of the 'db' service",
+        ];
+        yield 'table not found in a schema' => [
+            static fn (): Throwable => new TableNotFound('users', 'billing'),
+            Exception::class,
+            "table 'users' was not found in the schema 'billing' of the 'db' service",
+        ];
+        yield 'table in another schema' => [
+            static fn (): Throwable => new TableInAnotherSchema(
+                new TableNotFound('invoices', 'public'),
+                ['audit.invoices', 'crm.invoices']
+            ),
+            Exception::class,
+            "table 'invoices' was not found in the schema 'public' of the 'db' service; "
+            . 'did you mean audit.invoices, crm.invoices?',
+        ];
     }
 
     /**
@@ -130,5 +151,14 @@ final class ErrorsTest extends TestCase
 
         $this->assertInstanceOf($parent, $error);
         $this->assertSame($message, $error->getMessage());
+    }
+
+    public function testTableInAnotherSchemaKeepsThePreviousError(): void
+    {
+        $previous = new TableNotFound('invoices', 'public');
+        $error    = new TableInAnotherSchema($previous, ['crm.invoices']);
+
+        $this->assertSame(0, $error->getCode());
+        $this->assertSame($previous, $error->getPrevious());
     }
 }

@@ -11,11 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Database;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Contracts\Database\Exceptions\DatabaseThrowable;
+use Crest\Database\ColumnTypes;
+use Crest\Database\Exceptions\TableNotFound;
 use Crest\Generator\ModelNames;
-use Crest\Generator\ModelProperties;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Column;
 use PHPUnit\Framework\TestCase;
@@ -28,7 +29,7 @@ use PHPUnit\Framework\TestCase;
  * The reads of a table of a schema (#69) use a stub adapter, so the unit
  * suite holds them too.
  */
-final class ModelPropertiesTest extends TestCase
+final class ColumnTypesTest extends TestCase
 {
     /**
      * The Phalcon column type, and the PHP type that it gives.
@@ -101,10 +102,10 @@ final class ModelPropertiesTest extends TestCase
         $adapter = $this->createStub(AdapterInterface::class);
         $adapter->method('tableExists')->willReturn(false);
 
-        $this->expectException(Exception::class);
+        $this->expectException(TableNotFound::class);
         $this->expectExceptionMessage("table 'users' was not found in the database of the 'db' service");
 
-        ModelProperties::of($adapter, 'users');
+        ColumnTypes::of($adapter, 'users');
     }
 
     public function testATableThatIsNotInTheSchemaNamesTheSchema(): void
@@ -112,10 +113,10 @@ final class ModelPropertiesTest extends TestCase
         $adapter = $this->createStub(AdapterInterface::class);
         $adapter->method('tableExists')->willReturn(false);
 
-        $this->expectException(Exception::class);
+        $this->expectException(TableNotFound::class);
         $this->expectExceptionMessage("table 'users' was not found in the schema 'billing' of the 'db' service");
 
-        ModelProperties::of($adapter, 'users', 'billing');
+        ColumnTypes::of($adapter, 'users', 'billing');
     }
 
     public function testAViewIsReadAsATable(): void
@@ -130,7 +131,7 @@ final class ModelPropertiesTest extends TestCase
         );
         $adapter->method('describeColumns')->willReturn([new Column('name', ['type' => Column::TYPE_VARCHAR])]);
 
-        $this->assertSame(['name' => 'string'], ModelProperties::of($adapter, 'customer_names', 'billing'));
+        $this->assertSame(['name' => 'string'], ColumnTypes::of($adapter, 'customer_names', 'billing'));
     }
 
     public function testOfNameReadsATableOfAnotherSchema(): void
@@ -143,7 +144,7 @@ final class ModelPropertiesTest extends TestCase
 
         $this->assertSame(
             ['total' => 'string'],
-            ModelProperties::ofName($adapter, ModelNames::of(['schema' => ['public', 'billing']]), 'billing.invoices')
+            ColumnTypes::ofName($adapter, ModelNames::of(['schema' => ['public', 'billing']]), 'billing.invoices')
         );
     }
 
@@ -159,7 +160,7 @@ final class ModelPropertiesTest extends TestCase
                 : [new Column('name', ['type' => Column::TYPE_VARCHAR])]
         );
 
-        $this->assertSame(['email' => 'string'], ModelProperties::of($adapter, 'users', 'billing'));
+        $this->assertSame(['email' => 'string'], ColumnTypes::of($adapter, 'users', 'billing'));
     }
 
     /**
@@ -167,7 +168,7 @@ final class ModelPropertiesTest extends TestCase
      */
     public function testTypeMapsAColumnTypeToAPhpType(int | string $type, string $expected): void
     {
-        $this->assertSame($expected, ModelProperties::type($type));
+        $this->assertSame($expected, ColumnTypes::type($type));
     }
 
     /**
@@ -178,8 +179,8 @@ final class ModelPropertiesTest extends TestCase
     private function error(AdapterInterface $adapter, array $schemas, string $name): string
     {
         try {
-            ModelProperties::ofName($adapter, ModelNames::of(['schema' => $schemas]), $name);
-        } catch (Exception $exception) {
+            ColumnTypes::ofName($adapter, ModelNames::of(['schema' => $schemas]), $name);
+        } catch (DatabaseThrowable $exception) {
             return $exception->getMessage();
         }
 

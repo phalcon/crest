@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Database;
 
-use Crest\Console\Exceptions\Exception;
-use Crest\Generator\TableColumns;
+use Crest\Database\Exceptions\TableNotFound;
+use Crest\Database\TableColumns;
 use Phalcon\DataMapper\Pdo\Connection;
 use PHPUnit\Framework\TestCase;
 
@@ -68,7 +68,7 @@ final class TableColumnsTest extends TestCase
 
     public function testATableThatIsNotThereStops(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(TableNotFound::class);
         $this->expectExceptionMessage("table 'nothing' was not found in the database of the 'db' service");
 
         TableColumns::of($this->connection, 'nothing');

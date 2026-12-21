@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Database\Generator;
 
 use Crest\Console\Exceptions\Exception;
-use Crest\Generator\ForeignKeys;
+use Crest\Database\ForeignKeys;
 use Crest\Generator\ModelNames;
 use Crest\Generator\ModelRelations;
 use Crest\Tests\Support\Migrations\CustomerInCapitalsMigration;

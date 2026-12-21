@@ -14,15 +14,19 @@ declare(strict_types=1);
 namespace Crest\Tests\Database\Command\Make;
 
 use Crest\Tests\Database\AbstractDatabaseTestCase;
+use Crest\Tests\Support\Migrations\CustomersMigration;
 use Crest\Tests\Support\Migrations\InvoicesMigration;
 use Crest\Tests\Support\Migrations\OddMigration;
 use Crest\Tests\Support\Migrations\UsersMigration;
 use Crest\Tests\Support\Project\DatabaseFront;
+use Crest\Tests\Support\Project\HiddenTableFront;
 use Crest\Tests\Support\Project\NoKeyReadFront;
 use Crest\Tests\Support\RunsMakeModel;
 use Phalcon\Di\Di;
 
 use function file_get_contents;
+
+use const PHP_EOL;
 
 /**
  * make:model on SQLite. NoKeyReadFront stops when crest reads the keys, so it
@@ -104,5 +108,32 @@ final class ModelCommandSqliteTest extends AbstractDatabaseTestCase
         $this->createTables(UsersMigration::class);
 
         $this->assertStops(['users'], self::NO_SCHEMAS);
+    }
+
+    public function testATableThatIsNotFoundFailsOnlyItsTableWithAll(): void
+    {
+        $this->front(HiddenTableFront::class);
+        $this->createTables(CustomersMigration::class, UsersMigration::class);
+
+        $status = $this->runCommand(['--all']);
+        $reason = "table 'customers' was not found in the database of the 'db' service";
+
+        $this->assertSame(1, $status);
+        $this->assertSame(
+            'Table customers' . PHP_EOL
+            . 'Failed: ' . $reason . PHP_EOL
+            . PHP_EOL
+            . 'Table users' . PHP_EOL
+            . 'Created ' . $this->root . '/src/Models/Base/UsersBase.php' . PHP_EOL
+            . 'No relations for users: the table has no foreign keys, and no foreign keys point to it. '
+            . 'Relations come only from foreign keys.' . PHP_EOL
+            . 'Created ' . $this->root . '/src/Models/Users.php' . PHP_EOL
+            . PHP_EOL
+            . '2 tables: 1 model created, 0 kept, 1 failed.' . PHP_EOL
+            . 'Failed tables:' . PHP_EOL
+            . '  customers: ' . $reason . PHP_EOL,
+            $this->readStdout()
+        );
+        $this->assertSame('', $this->readStderr());
     }
 }
