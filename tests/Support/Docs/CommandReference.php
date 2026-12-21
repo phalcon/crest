@@ -16,7 +16,7 @@ namespace Crest\Tests\Support\Docs;
 use Crest\Command\ProjectCommand;
 use Crest\Commands;
 use Crest\Console\Command\Command;
-use Crest\Console\Kernel;
+use Crest\Console\GlobalOptions;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Parsing\Option;
 use Crest\Console\UsageRenderer;
@@ -198,10 +198,10 @@ final class CommandReference
 
         $rows = array_map(
             fn (Option $option): array => [$this->flag($option), UsageRenderer::describe($option)],
-            Kernel::globals()->getOptions()
+            GlobalOptions::globals()->getOptions()
         );
 
-        $rows[] = ['`' . implode('`, `', Kernel::VERSION) . '`', Kernel::VERSION_DESCRIPTION];
+        $rows[] = ['`' . implode('`, `', GlobalOptions::VERSION) . '`', GlobalOptions::VERSION_DESCRIPTION];
 
         $sections[] = '## Global options' . "\n\n" . $this->table('Option', $rows);
 
@@ -355,7 +355,7 @@ final class CommandReference
     private function section(Command $command, array $aliases): string
     {
         $definition = $command->define();
-        $merged     = $command->define()->merge(Kernel::globals());
+        $merged     = $command->define()->merge(GlobalOptions::globals());
         $blocks     = ['## `' . $definition->getName() . '`'];
 
         if ('' !== $definition->getDescription()) {

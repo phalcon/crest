@@ -16,6 +16,7 @@ namespace Crest\Tests\Support;
 use Crest\Commands;
 use Crest\Console\Command\Command;
 use Crest\Console\Kernel;
+use Crest\Console\Output;
 use Crest\Console\Registry;
 
 /**
@@ -41,11 +42,7 @@ trait RunsThroughTheKernel
             Commands::NAME,
             (new Registry())->add($name, $class),
             Commands::PACKAGE,
-            $this->stdout,
-            $this->stderr,
-            false,
-            $this->stdin,
-            $interactive
+            new Output($this->stdout, $this->stderr, false, $this->stdin, $interactive)
         );
 
         return $kernel->handle(['crest', $name, ...$tokens]);

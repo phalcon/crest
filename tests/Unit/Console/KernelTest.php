@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console;
 
+use Crest\Console\GlobalOptions;
 use Crest\Console\Kernel;
 use Crest\Console\Output;
 use Crest\Console\PackageVersion;
@@ -77,7 +78,7 @@ final class KernelTest extends TestCase
     public function testACommandWithNoRulesHasNoRulesBlock(): void
     {
         $registry = (new Registry())->add('noted', NotedCommand::class);
-        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', new Output($this->stdout, $this->stderr, false));
 
         $kernel->handle(['demo', 'noted', '--help']);
 
@@ -87,7 +88,7 @@ final class KernelTest extends TestCase
     public function testACommandWithNotesAndNoRulesHasOneEmptyLineBeforeTheNotes(): void
     {
         $registry = (new Registry())->add('noted', NotedCommand::class);
-        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', new Output($this->stdout, $this->stderr, false));
 
         $kernel->handle(['demo', 'noted', '--help']);
 
@@ -99,10 +100,10 @@ final class KernelTest extends TestCase
 
     public function testAliasReachesTheOutput(): void
     {
-        $kernel = $this->kernel();
-        $kernel->alias('/srv', '/home/u/app');
+        $output = new Output($this->stdout, $this->stderr, false);
+        $output->alias('/srv', '/home/u/app');
 
-        $kernel->handle(['demo', 'fake', '/srv/x']);
+        $this->kernel($output)->handle(['demo', 'fake', '/srv/x']);
 
         $this->assertSame('hello /home/u/app/x' . PHP_EOL, $this->readStdout());
     }
@@ -141,7 +142,7 @@ final class KernelTest extends TestCase
     public function testARuleWithAnUndeclaredNameIsAProgrammingError(): void
     {
         $registry = (new Registry())->add('badly-ruled', BadlyRuledCommand::class);
-        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', new Output($this->stdout, $this->stderr, false));
 
         $status = $kernel->handle(['demo', 'badly-ruled']);
 
@@ -202,7 +203,7 @@ final class KernelTest extends TestCase
     {
         // Public because a tool embedding the kernel needs to document the
         // options it inherits without re-declaring them.
-        $globals = Kernel::globals();
+        $globals = GlobalOptions::globals();
 
         $this->assertSame('', $globals->getName());
         $this->assertNotNull($globals->findOption('config'));
@@ -231,7 +232,7 @@ final class KernelTest extends TestCase
         // A tool can register a class under a name that is not the name of
         // its definition: the help shows the aliases of the registered name.
         $registry = (new Registry())->add('other', FakeCommand::class, 'o');
-        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', new Output($this->stdout, $this->stderr, false));
 
         $kernel->handle(['demo', 'other', '--help']);
 
@@ -248,7 +249,7 @@ final class KernelTest extends TestCase
     public function testHelpShowsTheNotesOfTheCommand(): void
     {
         $registry = (new Registry())->add('noted', NotedCommand::class);
-        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+        $kernel   = new Kernel('demo', $registry, 'phalcon/crest', new Output($this->stdout, $this->stderr, false));
 
         $kernel->handle(['demo', 'noted', '--help']);
 
@@ -281,7 +282,7 @@ final class KernelTest extends TestCase
             ->add('zebra', FakeCommand::class)
             ->add('alpha', ThrowingCommand::class);
 
-        $kernel = new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+        $kernel = new Kernel('demo', $registry, 'phalcon/crest', new Output($this->stdout, $this->stderr, false));
 
         $kernel->handle(['demo']);
 
@@ -324,10 +325,10 @@ final class KernelTest extends TestCase
 
     public function testPathsAreTheGlobalsThatHoldHostPaths(): void
     {
-        $this->assertSame(['config', 'directory'], $this->names(Kernel::paths()));
+        $this->assertSame(['config', 'directory'], $this->names(GlobalOptions::paths()));
         $this->assertSame(
             ['config', 'directory', 'trace', 'help', 'quiet', 'no-interaction'],
-            $this->names(Kernel::globals())
+            $this->names(GlobalOptions::globals())
         );
     }
 
@@ -418,7 +419,7 @@ final class KernelTest extends TestCase
 
     public function testTheVersionFlagsAreDeclaredOnce(): void
     {
-        $this->assertSame(['--version', '-V'], Kernel::VERSION);
+        $this->assertSame(['--version', '-V'], GlobalOptions::VERSION);
     }
 
     public function testToolNameIsNeverHardcoded(): void
@@ -502,7 +503,7 @@ final class KernelTest extends TestCase
     {
         $registry = (new Registry())->add('fake', FakeCommand::class, 'f', 'greet');
 
-        return new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+        return new Kernel('demo', $registry, 'phalcon/crest', new Output($this->stdout, $this->stderr, false));
     }
 
     /**
@@ -521,11 +522,7 @@ final class KernelTest extends TestCase
             'tool',
             $registry,
             'vendor/package',
-            $this->stdout,
-            $this->stderr,
-            false,
-            $this->stdin,
-            true
+            new Output($this->stdout, $this->stderr, false, $this->stdin, true)
         );
 
         $kernel->handle($argv);
@@ -537,14 +534,16 @@ final class KernelTest extends TestCase
             ->add('fake', FakeCommand::class)
             ->withDefault('fake');
 
-        return new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+        return new Kernel('demo', $registry, 'phalcon/crest', new Output($this->stdout, $this->stderr, false));
     }
 
-    private function kernel(): Kernel
+    private function kernel(?Output $output = null): Kernel
     {
         $registry = (new Registry())->add('fake', FakeCommand::class);
 
-        return new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+        $output ??= new Output($this->stdout, $this->stderr, false);
+
+        return new Kernel('demo', $registry, 'phalcon/crest', $output);
     }
 
     /**
@@ -561,13 +560,13 @@ final class KernelTest extends TestCase
     {
         $registry = (new Registry())->add('ruled', RuledCommand::class);
 
-        return new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+        return new Kernel('demo', $registry, 'phalcon/crest', new Output($this->stdout, $this->stderr, false));
     }
 
     private function throwingKernel(): Kernel
     {
         $registry = (new Registry())->add('boom', ThrowingCommand::class);
 
-        return new Kernel('demo', $registry, 'phalcon/crest', $this->stdout, $this->stderr, false);
+        return new Kernel('demo', $registry, 'phalcon/crest', new Output($this->stdout, $this->stderr, false));
     }
 }

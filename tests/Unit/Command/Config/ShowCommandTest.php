@@ -16,6 +16,7 @@ namespace Crest\Tests\Unit\Command\Config;
 use Crest\Command\Config\ShowCommand;
 use Crest\Commands;
 use Crest\Console\Kernel;
+use Crest\Console\Output;
 use Crest\Console\Registry;
 use Crest\Tests\Support\CapturesOutput;
 use Crest\Tests\Support\ScratchDirectory;
@@ -511,9 +512,7 @@ final class ShowCommandTest extends TestCase
             Commands::NAME,
             $registry,
             Commands::PACKAGE,
-            $this->stdout,
-            $this->stderr,
-            false
+            new Output($this->stdout, $this->stderr, false)
         );
 
         return $kernel->handle(['crest', 'config:show', '--directory', $this->root]);

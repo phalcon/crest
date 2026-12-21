@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit;
 
 use Crest\Commands;
-use Crest\Console\Kernel;
+use Crest\Console\GlobalOptions;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Option;
 use Crest\HandOff;
@@ -925,7 +925,7 @@ final class HandOffTest extends TestCase
                 HandOff::PROTOCOL,
                 Commands::HOST,
                 Commands::ON_HOST,
-                array_map(static fn (Option $option): string => $option->name, Kernel::paths()->getOptions()),
+                array_map(static fn (Option $option): string => $option->name, GlobalOptions::paths()->getOptions()),
             ],
             'The hand-off lists changed. Change HandOff::PROTOCOL, then this snapshot.'
         );
