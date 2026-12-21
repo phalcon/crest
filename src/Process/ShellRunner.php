@@ -13,8 +13,10 @@ declare(strict_types=1);
 
 namespace Crest\Process;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Contracts\Process\Runner;
+use Crest\Process\Exceptions\NotADirectory;
+use Crest\Process\Exceptions\ProgramNotFound;
+use Crest\Process\Exceptions\ProgramNotStarted;
 
 use function basename;
 use function explode;
@@ -24,7 +26,6 @@ use function is_executable;
 use function is_file;
 use function proc_close;
 use function proc_open;
-use function sprintf;
 use function str_ends_with;
 use function strtolower;
 
@@ -49,13 +50,11 @@ final class ShellRunner implements Runner
     public function run(array $command, ?string $directory = null, array $environment = []): int
     {
         if (false === $this->exists($command[0])) {
-            throw new Exception(
-                sprintf("'%s' was not found; install it or add it to the PATH", $command[0])
-            );
+            throw new ProgramNotFound($command[0]);
         }
 
         if (null !== $directory && false === is_dir($directory)) {
-            throw new Exception(sprintf('%s is not a directory', $directory));
+            throw new NotADirectory($directory);
         }
 
         return proc_close($this->start($command, $directory, $environment));
@@ -138,7 +137,7 @@ final class ShellRunner implements Runner
         $process   = proc_open($command, [], $pipes, $directory, $variables);
 
         if (false === $process) {
-            throw new Exception(sprintf('could not start %s', $command[0])); // @codeCoverageIgnore
+            throw new ProgramNotStarted($command[0]); // @codeCoverageIgnore
         }
 
         return $process;
