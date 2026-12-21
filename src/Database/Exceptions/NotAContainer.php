@@ -22,12 +22,12 @@ use function sprintf;
  */
 final class NotAContainer extends Exception
 {
-    public function __construct(mixed $value)
+    public function __construct(mixed $container)
     {
         parent::__construct(
             sprintf(
                 '%s is not a Phalcon container; make:repository needs the container of an ADR project',
-                get_debug_type($value)
+                get_debug_type($container)
             )
         );
     }

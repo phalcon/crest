@@ -21,12 +21,12 @@ use function sprintf;
  */
 final class NotAnAdapter extends Exception
 {
-    public function __construct(mixed $value)
+    public function __construct(mixed $service)
     {
         parent::__construct(
             sprintf(
                 "the 'db' service is %s, not a Phalcon database adapter",
-                get_debug_type($value)
+                get_debug_type($service)
             )
         );
     }

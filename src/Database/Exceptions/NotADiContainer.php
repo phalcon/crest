@@ -22,12 +22,12 @@ use function sprintf;
  */
 final class NotADiContainer extends Exception
 {
-    public function __construct(mixed $value)
+    public function __construct(mixed $container)
     {
         parent::__construct(
             sprintf(
                 '%s is not a Phalcon DI container; make:model needs the DI of an MVC project',
-                get_debug_type($value)
+                get_debug_type($container)
             )
         );
     }
