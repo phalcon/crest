@@ -28,6 +28,7 @@ use Crest\Flavor\Flavor;
 use Crest\Generator\Controller\ControllerBase;
 use Crest\Generator\Controller\ControllerRoute;
 use Crest\Generator\FormElements;
+use Crest\Generator\Model\ArtifactFolder;
 use Crest\Generator\Model\ModelNames;
 use Crest\Generator\Model\ModuleLocation;
 use Crest\Project\ClassName;
@@ -93,22 +94,6 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
         return TemplateEngines::VOLT === $engine ? 'urldecode($id)' : 'rawurldecode($id)';
     }
 
-    /**
-     * The folder and the namespace of a kind of class: a path of the project,
-     * or a folder of the module. A path that no psr-4 entry covers stops the
-     * command.
-     *
-     * @return array{string, string}
-     */
-    private static function place(Config $config, ?ModuleLocation $module, string $key, string $part): array
-    {
-        if (null === $module) {
-            return [$config->path($key), $config->namespaceFor($key)];
-        }
-
-        return [$module->folder($part), $module->namespaceOf($part)];
-    }
-
     public function define(): Definition
     {
         return Definition::for('make:scaffold', 'Create MVC CRUD pages for a database table')
@@ -160,17 +145,14 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
 
         $route  = ControllerRoute::of($table, $class . ControllerRoute::SUFFIX);
 
-        [$formFolder, $formNamespace]             = self::place($config, $module, 'form', ModuleLocation::FORMS);
-        [$controllerFolder, $controllerNamespace] = self::place(
-            $config,
-            $module,
-            'controller',
-            ModuleLocation::CONTROLLERS
-        );
+        $folder = new ArtifactFolder($config, $module);
+
+        [$formFolder, $formNamespace]             = $folder->of('form', ModuleLocation::FORMS);
+        [$controllerFolder, $controllerNamespace] = $folder->of('controller', ModuleLocation::CONTROLLERS);
 
         // The result is not necessary: this stops the command before the boot when
         // no psr-4 entry covers the path of the models.
-        self::place($config, $module, 'model', ModuleLocation::MODELS);
+        $folder->of('model', ModuleLocation::MODELS);
 
         $adapter = Database::adapter($config);
 
@@ -273,7 +255,7 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
             $placement->file
         );
 
-        $views = null === $module ? $config->path('views') : $module->folder(ModuleLocation::VIEWS);
+        $views = $folder->path('views', ModuleLocation::VIEWS);
 
         // A Volt view is a .volt file from scaffold-volt-view-<view> (#85).
         $volt = TemplateEngines::VOLT === $engine ? TemplateEngines::VOLT . '-' : '';

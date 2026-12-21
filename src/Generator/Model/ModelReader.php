@@ -150,11 +150,7 @@ final class ModelReader
      */
     public static function folder(Config $config, ?ModuleLocation $module): array
     {
-        if (null === $module) {
-            return [$config->path(self::KEY), $config->namespaceFor(self::KEY)];
-        }
-
-        return [$module->folder(ModuleLocation::MODELS), $module->namespaceOf(ModuleLocation::MODELS)];
+        return (new ArtifactFolder($config, $module))->of(self::KEY, ModuleLocation::MODELS);
     }
 
     /**
