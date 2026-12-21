@@ -28,6 +28,7 @@ use Crest\Project\Exceptions\FrontControllerNotNamed;
 use Crest\Project\Exceptions\FrontControllerWithoutBoot;
 use Crest\Project\Exceptions\NamespaceNotInPsr4Map;
 use Crest\Project\Exceptions\NamespaceNotUsable;
+use Crest\Project\Exceptions\NotAPort;
 use Crest\Project\Exceptions\NoUsablePsr4Entry;
 use Crest\Project\Exceptions\ReservedClassName;
 use Crest\Project\Exceptions\RuntimeNotAnArray;
@@ -181,6 +182,11 @@ final class ErrorsTest extends TestCase
             static fn (): Throwable => new ClassNameNotUsable('my-album'),
             Exception::class,
             "'my-album' is not a usable class name; expected a single name like 'Album'",
+        ];
+        yield 'not a port' => [
+            static fn (): Throwable => new NotAPort('abc', ' (APP_PORT in the environment)'),
+            Exception::class,
+            "'abc' is not a port (APP_PORT in the environment); expected an integer from 1 to 65535",
         ];
     }
 
