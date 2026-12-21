@@ -26,6 +26,7 @@ use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Prompt;
 use Crest\Contracts\Command\TakesATable;
+use Crest\Creation\ProjectName;
 use Crest\Generator\ProjectTables;
 use Crest\HandOff;
 use Crest\Project\Config;
@@ -170,9 +171,9 @@ final class GuideCommand extends Command
         $name = $output->ask(
             'Project name',
             '',
-            static fn (string $name): ?string => 1 === preg_match(NewCommand::NAME, $name)
+            static fn (string $name): ?string => 1 === preg_match(ProjectName::PATTERN, $name)
                 ? null
-                : sprintf(NewCommand::NAME_ERROR, $name)
+                : sprintf(ProjectName::ERROR, $name)
         );
 
         $this->show($output, $folder, $program, 'new', [$name]);

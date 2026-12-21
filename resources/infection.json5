@@ -51,7 +51,7 @@
                 // Same as Locator::start: getcwd() returns false only when
                 // the working directory cannot be read, which the suite
                 // cannot cause.
-                "Crest\\Command\\NewCommand::parent",
+                "Crest\\Creation\\ProjectName::parent",
                 // Environment branch. See the note on Identical below.
                 "Crest\\Command\\AboutCommand::phalcon",
                 // The root exists: its crest.php was found. realpath() cannot
@@ -61,8 +61,8 @@
                 // with strtr(), which takes an int too, so the cast changes
                 // nothing at runtime. It stays because the replacements are
                 // array<string, string> and PHPStan holds them to that.
-                "Crest\\Command\\NewCommand::handle",
-                // The same reason as for NewCommand::handle: the column is an
+                "Crest\\Creation\\ProjectFiles::write",
+                // The same reason as for ProjectFiles::write: the column is an
                 // integer when it is a number.
                 "Crest\\Command\\Make\\ModelCommand::properties",
                 // A numeric column is an integer key. A property name cannot

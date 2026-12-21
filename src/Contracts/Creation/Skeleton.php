@@ -22,7 +22,7 @@ use Crest\Stub\Stub;
  * The project of one flavor for `new`: its view engines, its files, its
  * values and its first artifacts. NewCommand asks the questions, renders the
  * files that all flavors have, and writes. The project stubs that each flavor
- * has (project-front, project-readme) are in NewCommand::FILES: the stub
+ * has (project-front, project-readme) are in ProjectFiles::FILES: the stub
  * lookup finds the copy of the flavor.
  *
  * This is the adapter that the E03 rule "no adapter classes" does not cover:

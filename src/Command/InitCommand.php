@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace Crest\Command;
 
 use Crest\Console\Command\Command;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
@@ -23,6 +22,8 @@ use Crest\Console\Rules\Rules;
 use Crest\Contracts\Flavor\HasModels;
 use Crest\Creation\DatabaseChoice;
 use Crest\Creation\DatabaseSetup;
+use Crest\Creation\Exceptions\ConfigExists;
+use Crest\Creation\Exceptions\NoComposerProject;
 use Crest\Creation\Questions;
 use Crest\Creation\Settings;
 use Crest\Creation\Skeletons;
@@ -97,7 +98,7 @@ final class InitCommand extends Command
         $force = true === $input->option('force');
 
         if (true === is_file($file) && false === $force) {
-            throw new Exception(sprintf('%s exists; pass --force to overwrite', $file));
+            throw new ConfigExists($root);
         }
 
         // Before the questions: a refused flavor or database asks nothing.
@@ -194,6 +195,6 @@ final class InitCommand extends Command
     private function root(Input $input): string
     {
         return ProjectLocator::project(ProjectLocator::start($input->optionStringOrNull('directory')))
-            ?? throw new Exception('no composer.json found; crest init needs a composer project');
+            ?? throw new NoComposerProject();
     }
 }
