@@ -13,16 +13,15 @@ declare(strict_types=1);
 
 namespace Crest\Console\Rules;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\ChoicesWithoutValues;
+use Crest\Console\Exceptions\UnknownChoice;
 use Crest\Console\Parsing\Bound;
 use Crest\Contracts\Console\Rules\Rule;
-use LogicException;
 
 use function array_slice;
 use function count;
 use function implode;
 use function is_string;
-use function sprintf;
 use function strcasecmp;
 
 /**
@@ -44,7 +43,7 @@ final class Choices implements Rule
         private readonly array $values,
     ) {
         if ([] === $values) {
-            throw new LogicException(sprintf("a Choices rule needs values: '%s'", $name));
+            throw new ChoicesWithoutValues($name);
         }
     }
 
@@ -89,9 +88,7 @@ final class Choices implements Rule
         $present = $this->argument || $bound->hasOption($this->name);
 
         if ($present && is_string($value) && null === $this->spell($value)) {
-            throw new Exception(
-                sprintf("unknown %s '%s'; expected %s", $this->name, $value, self::listed($this->values))
-            );
+            throw new UnknownChoice($this->name, $value, self::listed($this->values));
         }
     }
 

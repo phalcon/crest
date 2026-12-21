@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace Crest\Console;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\InvalidAnswer;
+use Crest\Console\Exceptions\NoAnswer;
+use Crest\Console\Exceptions\NothingToSelect;
 
 use function array_combine;
 use function array_fill_keys;
@@ -112,7 +114,7 @@ final class Prompt
             }
 
             if (false === $this->output->isInteractive()) {
-                throw new Exception($error);
+                throw new InvalidAnswer($error);
             }
 
             $this->output->error($error);
@@ -184,7 +186,7 @@ final class Prompt
     public function select(string $question, array $items): string
     {
         if ([] === $items) {
-            throw new Exception('there is nothing to select');
+            throw new NothingToSelect();
         }
 
         $keys     = array_keys($items);
@@ -245,7 +247,7 @@ final class Prompt
         $line = $this->output->read($prompt);
 
         if (null === $line) {
-            throw new Exception('no answer; input ended');
+            throw new NoAnswer();
         }
 
         $line = trim($line);

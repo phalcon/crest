@@ -14,12 +14,11 @@ declare(strict_types=1);
 namespace Crest\Console;
 
 use Crest\Console\Command\Command;
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\UnknownCommand;
 
 use function array_keys;
 use function array_map;
 use function ksort;
-use function sprintf;
 use function str_starts_with;
 
 /**
@@ -162,7 +161,7 @@ final class Registry
         $resolved = $this->resolve($name);
 
         return $this->commands[$resolved]
-            ?? throw new Exception(sprintf("unknown command '%s'%s", $name, $this->provider($name)));
+            ?? throw new UnknownCommand($name, $this->provider($name));
     }
 
     public function has(string $name): bool
@@ -236,12 +235,12 @@ final class Registry
     }
 
     /**
-     * The end of the message for an unknown name: `; provided by <package>`
-     * for the first prefix that the name starts with. Empty when no prefix
-     * matches, or when a registered command has the prefix: then the package
-     * is installed, and only the name is wrong.
+     * The package for an unknown name: the package of the first prefix that
+     * the name starts with. Null when no prefix matches, or when a registered
+     * command has the prefix: then the package is installed, and only the
+     * name is wrong.
      */
-    private function provider(string $name): string
+    private function provider(string $name): ?string
     {
         foreach ($this->providers as $prefix => $package) {
             if (false === str_starts_with($name, $prefix)) {
@@ -250,14 +249,14 @@ final class Registry
 
             foreach (array_keys($this->commands) as $command) {
                 if (true === str_starts_with($command, $prefix)) {
-                    return '';
+                    return null;
                 }
             }
 
-            return sprintf('; provided by %s', $package);
+            return $package;
         }
 
-        return '';
+        return null;
     }
 
     /**

@@ -13,7 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Console\Rules;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\ArgumentAndOptionGiven;
+use Crest\Console\Exceptions\ArgumentOrOptionMissing;
 use Crest\Console\Parsing\Bound;
 use Crest\Contracts\Console\Rules\Rule;
 
@@ -43,11 +44,11 @@ final class OneOf implements Rule
         $option   = Given::option($bound, $this->option);
 
         if (!$argument && !$option) {
-            throw new Exception(sprintf('give <%s> or --%s', $this->argument, $this->option));
+            throw new ArgumentOrOptionMissing($this->argument, $this->option);
         }
 
         if ($argument && $option) {
-            throw new Exception(sprintf('give <%s> or --%s, not both', $this->argument, $this->option));
+            throw new ArgumentAndOptionGiven($this->argument, $this->option);
         }
     }
 
