@@ -387,6 +387,18 @@ final class ColumnPropertiesTest extends TestCase
         );
     }
 
+    public function testTwoNumericColumnsWithOneMethodNameStop(): void
+    {
+        // PHP makes a numeric column an integer key; the text names it as
+        // a column.
+        $names = ModelNames::of(['getSet' => true])->withGiven('t', ['1' => 'foo', '2' => 'Foo']);
+
+        $this->expectException(ColumnsShareMethods::class);
+        $this->expectExceptionMessage("columns '1' and '2' of table 't' give the same methods getFoo() and setFoo()");
+
+        $names->columnProperties->properties('t', ['1', '2']);
+    }
+
     /**
      * @param list<string> $columns
      *
