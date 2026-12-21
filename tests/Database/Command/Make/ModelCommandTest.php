@@ -13,12 +13,12 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Database\Command\Make;
 
-use Crest\Command\Make\ModelCommand;
 use Crest\Console\Output;
 use Crest\Generator\Model\ModelNames;
 use Crest\Project\Config;
 use Crest\Stub\Outcome;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
+use Crest\Tests\Support\Command\ModelPhases;
 use Crest\Tests\Support\Migrations\AuthorsMigration;
 use Crest\Tests\Support\Migrations\BooksMigration;
 use Crest\Tests\Support\Migrations\BoxesMigration;
@@ -486,7 +486,7 @@ final class ModelCommandTest extends AbstractDatabaseTestCase
     {
         // make:scaffold reads the table, makes its own checks, and only then
         // writes (#56).
-        $command = new ModelCommand();
+        $command = new ModelPhases();
         $config  = Config::discover($this->root);
         $plan    = $command->readTable($this->adapter(), $config, null, ModelNames::of([]), 'users');
 
