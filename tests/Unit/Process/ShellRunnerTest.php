@@ -13,7 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Process;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Process\Exceptions\NotADirectory;
+use Crest\Process\Exceptions\ProgramNotFound;
 use Crest\Process\ShellRunner;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
@@ -79,7 +80,7 @@ final class ShellRunnerTest extends TestCase
         // proc_open() ignores a working directory that does not exist, and
         // the child runs in crest's own directory. For `down`, that is the
         // wrong project.
-        $this->expectException(Exception::class);
+        $this->expectException(NotADirectory::class);
         $this->expectExceptionMessage($this->root . '/missing is not a directory');
 
         (new ShellRunner())->run([PHP_BINARY, '-r', 'exit(0);'], $this->root . '/missing');
@@ -90,7 +91,7 @@ final class ShellRunnerTest extends TestCase
         // The ending alone does not make a program: the file must exist.
         putenv('PATHEXT=.CMD');
 
-        $this->expectException(Exception::class);
+        $this->expectException(ProgramNotFound::class);
         $this->expectExceptionMessage(
             "'" . $this->root . "/bin/hello.cmd' was not found; install it or add it to the PATH"
         );
@@ -102,7 +103,7 @@ final class ShellRunnerTest extends TestCase
     {
         putenv('PATH=' . $this->root . '/bin');
 
-        $this->expectException(Exception::class);
+        $this->expectException(ProgramNotFound::class);
         $this->expectExceptionMessage("'docker' was not found; install it or add it to the PATH");
 
         (new ShellRunner())->run(['docker', 'compose', 'up', '-d']);
@@ -138,7 +139,7 @@ final class ShellRunnerTest extends TestCase
     {
         file_put_contents($this->root . '/bin/plain', "#!/bin/sh\nexit 0\n");
 
-        $this->expectException(Exception::class);
+        $this->expectException(ProgramNotFound::class);
         $this->expectExceptionMessage("'" . $this->root . "/bin/plain' was not found");
 
         (new ShellRunner())->run([$this->root . '/bin/plain']);
@@ -149,7 +150,7 @@ final class ShellRunnerTest extends TestCase
         file_put_contents($this->root . '/bin/plain', "#!/bin/sh\nexit 0\n");
         putenv('PATH=' . $this->root . '/bin');
 
-        $this->expectException(Exception::class);
+        $this->expectException(ProgramNotFound::class);
         $this->expectExceptionMessage("'plain' was not found");
 
         (new ShellRunner())->run(['plain']);
@@ -159,7 +160,7 @@ final class ShellRunnerTest extends TestCase
     {
         putenv('PATH');
 
-        $this->expectException(Exception::class);
+        $this->expectException(ProgramNotFound::class);
         $this->expectExceptionMessage("'sh' was not found");
 
         (new ShellRunner())->run(['sh']);
@@ -235,7 +236,7 @@ final class ShellRunnerTest extends TestCase
      */
     private function expectFoundProgram(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(NotADirectory::class);
         $this->expectExceptionMessage($this->root . '/missing is not a directory');
     }
 }
