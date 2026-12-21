@@ -17,6 +17,7 @@ use Crest\Contracts\Generator\Model\ModelTypes;
 use Crest\Database\ForeignKeys;
 use Crest\Generator\Model\ModelNames;
 use Crest\Generator\Model\ModelRelations;
+use Crest\Generator\Model\RelationContext;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Phalcon\Db\Adapter\AdapterInterface;
 
@@ -81,12 +82,14 @@ abstract class AbstractModelRelationsTestCase extends AbstractDatabaseTestCase
     ): ModelRelations {
         return ModelRelations::of(
             ForeignKeys::read($adapter),
-            $names ?? ModelNames::of([]),
             $table,
-            self::NAMESPACE,
-            $columns,
-            $stored,
-            self::BASE_FILE
+            new RelationContext(
+                $names ?? ModelNames::of([]),
+                self::NAMESPACE,
+                $columns,
+                $stored,
+                self::BASE_FILE
+            )
         );
     }
 }

@@ -19,6 +19,7 @@ use Crest\Generator\Model\Exceptions\AliasTwice;
 use Crest\Generator\Model\Exceptions\Exception;
 use Crest\Generator\Model\ModelNames;
 use Crest\Generator\Model\ModelRelations;
+use Crest\Generator\Model\RelationContext;
 use Crest\Tests\Support\Migrations\CustomerInCapitalsMigration;
 use Crest\Tests\Support\Migrations\CustomersMigration;
 use Crest\Tests\Support\Migrations\EmployeesMigration;
@@ -512,12 +513,14 @@ final class ModelRelationsTest extends AbstractModelRelationsTestCase
             ],
             ModelRelations::of(
                 ForeignKeys::read($this->adapter()),
-                ModelNames::of([]),
                 'invoices',
-                'Shop\\Entities',
-                ['id', 'customer_id'],
-                [],
-                self::BASE_FILE
+                new RelationContext(
+                    ModelNames::of([]),
+                    'Shop\\Entities',
+                    ['id', 'customer_id'],
+                    [],
+                    self::BASE_FILE
+                )
             )->relations
         );
     }

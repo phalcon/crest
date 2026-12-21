@@ -17,6 +17,7 @@ use Crest\Contracts\Generator\Model\ModelTypes;
 use Crest\Database\ForeignKeys;
 use Crest\Generator\Model\ModelNames;
 use Crest\Generator\Model\ModelRelations;
+use Crest\Generator\Model\RelationContext;
 use Phalcon\Db\Reference;
 use PHPUnit\Framework\TestCase;
 
@@ -59,12 +60,14 @@ final class ModelRelationsTest extends TestCase
                 ['receipts' => []],
                 ['receipts' => [$this->reference(['customer_id'], 'crm.customers', ['id'])]]
             ),
-            ModelNames::of(['schema' => ['public', 'billing']]),
             'receipts',
-            'App\\Models',
-            ['id', 'customer_id'],
-            [],
-            self::FILE
+            new RelationContext(
+                ModelNames::of(['schema' => ['public', 'billing']]),
+                'App\\Models',
+                ['id', 'customer_id'],
+                [],
+                self::FILE
+            )
         );
 
         $this->assertSame([], $relations->relations);
@@ -118,12 +121,14 @@ final class ModelRelationsTest extends TestCase
                     'audit.users' => [],
                 ]
             ),
-            ModelNames::of(['schema' => ['public', 'audit']])->withTables(['receipts', 'users', 'audit.users']),
             'receipts',
-            'App\\Models',
-            ['id', 'user_id'],
-            [],
-            self::FILE
+            new RelationContext(
+                ModelNames::of(['schema' => ['public', 'audit']])->withTables(['receipts', 'users', 'audit.users']),
+                'App\\Models',
+                ['id', 'user_id'],
+                [],
+                self::FILE
+            )
         );
 
         $this->assertSame([], $relations->relations);
@@ -198,12 +203,14 @@ final class ModelRelationsTest extends TestCase
     {
         return ModelRelations::of(
             new ForeignKeys($keys),
-            ModelNames::of(['schema' => ['public', 'billing']]),
             $table,
-            'App\\Models',
-            $properties,
-            [],
-            self::FILE
+            new RelationContext(
+                ModelNames::of(['schema' => ['public', 'billing']]),
+                'App\\Models',
+                $properties,
+                [],
+                self::FILE
+            )
         );
     }
 
@@ -232,12 +239,14 @@ final class ModelRelationsTest extends TestCase
     {
         return ModelRelations::of(
             new ForeignKeys(['customers' => [], 'invoices' => []], ['invoices' => $elsewhere]),
-            ModelNames::of([]),
             $table,
-            'App\\Models',
-            ['id', 'customer_id'],
-            $stored,
-            self::FILE
+            new RelationContext(
+                ModelNames::of([]),
+                'App\\Models',
+                ['id', 'customer_id'],
+                $stored,
+                self::FILE
+            )
         );
     }
 }
