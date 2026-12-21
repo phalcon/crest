@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Project;
 
+use Crest\Flavor\Flavor;
+
 use function array_keys;
 use function array_map;
 use function max;

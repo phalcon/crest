@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Project;
 
+use Crest\Flavor\Flavor;
 use Crest\Project\Config;
-use Crest\Project\Flavor;
 use Crest\Project\Layout;
 use PHPUnit\Framework\TestCase;
 

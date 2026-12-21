@@ -16,7 +16,7 @@ namespace Crest\Tests\Unit\Command\Guide;
 use Crest\Command\Guide\Menu;
 use Crest\Commands;
 use Crest\Console\Registry;
-use Crest\Project\Flavor;
+use Crest\Flavor\Flavor;
 use Crest\Tests\Support\Console\FakeCommand;
 use PHPUnit\Framework\TestCase;
 

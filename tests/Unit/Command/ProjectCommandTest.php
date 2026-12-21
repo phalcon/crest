@@ -26,7 +26,7 @@ use Crest\Console\Command\Command;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
-use Crest\Project\Flavor;
+use Crest\Flavor\Flavor;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\Command\FlavoredCommand;
 use Crest\Tests\Support\GeneratesInAScratchProject;

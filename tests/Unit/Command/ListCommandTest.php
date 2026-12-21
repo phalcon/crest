@@ -19,6 +19,7 @@ use Crest\Console\Command\Command;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
 use Crest\Console\PackageVersion;
+use Crest\Identity\Tool;
 use Crest\Tests\Support\Console\FakeCommand;
 use Crest\Tests\Support\InstalledPackages;
 use Crest\Tests\Support\RunsACommandDirectly;
@@ -166,7 +167,7 @@ final class ListCommandTest extends TestCase
         $this->listCommands();
 
         $this->assertStringStartsWith(
-            Output::MARK . ' ' . Commands::NAME . ' ' . PackageVersion::of(Commands::PACKAGE)
+            Output::MARK . ' ' . Tool::NAME . ' ' . PackageVersion::of(Tool::PACKAGE)
             . PHP_EOL . PHP_EOL
             . 'COMMAND',
             $this->readStdout()
@@ -250,7 +251,7 @@ final class ListCommandTest extends TestCase
      */
     private function contribute(string $name, string $class): void
     {
-        $this->installPackages($this->root . '/installed', [[Commands::KEY => ['commands' => [$name => $class]]]]);
+        $this->installPackages($this->root . '/installed', [[Tool::KEY => ['commands' => [$name => $class]]]]);
     }
 
     /**

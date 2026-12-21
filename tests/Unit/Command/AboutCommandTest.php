@@ -14,11 +14,11 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command;
 
 use Crest\Command\AboutCommand;
-use Crest\Commands;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\PackageVersion;
 use Crest\Console\Parsing\Bound;
+use Crest\Identity\Tool;
 use Crest\Tests\Support\CapturesOutput;
 use PHPUnit\Framework\TestCase;
 
@@ -47,10 +47,10 @@ final class AboutCommandTest extends TestCase
         $this->about();
 
         $this->assertStringContainsString(
-            'Crest    ' . PackageVersion::of(Commands::PACKAGE),
+            'Crest    ' . PackageVersion::of(Tool::PACKAGE),
             $this->readStdout()
         );
-        $this->assertNotSame(PackageVersion::UNKNOWN, PackageVersion::of(Commands::PACKAGE));
+        $this->assertNotSame(PackageVersion::UNKNOWN, PackageVersion::of(Tool::PACKAGE));
     }
 
     public function testDefinitionNamesItselfAbout(): void
@@ -85,7 +85,7 @@ final class AboutCommandTest extends TestCase
         $expected = 'ITEM     VALUE' . PHP_EOL
             . 'PHP      ' . PHP_VERSION . PHP_EOL
             . 'Phalcon  ' . $this->expectedPhalcon() . PHP_EOL
-            . 'Crest    ' . PackageVersion::of(Commands::PACKAGE) . PHP_EOL;
+            . 'Crest    ' . PackageVersion::of(Tool::PACKAGE) . PHP_EOL;
 
         $this->assertSame(0, $status);
         $this->assertSame($expected, $this->readStdout());

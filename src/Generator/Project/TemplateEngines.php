@@ -15,7 +15,7 @@ namespace Crest\Generator\Project;
 
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
-use Crest\Project\Flavor;
+use Crest\Flavor\Flavor;
 
 use function count;
 use function implode;

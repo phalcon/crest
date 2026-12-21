@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Project;
 
 use Crest\Console\Exceptions\Exception;
-use Crest\Project\Flavor;
+use Crest\Flavor\Flavor;
 use Crest\Project\Survey;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;

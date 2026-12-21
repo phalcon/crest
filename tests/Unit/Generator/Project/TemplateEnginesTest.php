@@ -15,8 +15,8 @@ namespace Crest\Tests\Unit\Generator\Project;
 
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
+use Crest\Flavor\Flavor;
 use Crest\Generator\Project\TemplateEngines;
-use Crest\Project\Flavor;
 use Crest\Tests\Support\CapturesOutput;
 use PHPUnit\Framework\TestCase;
 

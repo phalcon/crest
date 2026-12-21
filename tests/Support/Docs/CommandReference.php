@@ -20,8 +20,9 @@ use Crest\Console\GlobalOptions;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Parsing\Option;
 use Crest\Console\UsageRenderer;
+use Crest\Flavor\Flavor;
 use Crest\Generator\Project\Skeletons;
-use Crest\Project\Flavor;
+use Crest\Identity\Tool;
 use RuntimeException;
 
 use function array_filter;
@@ -295,7 +296,7 @@ final class CommandReference
     {
         $lines = [];
         foreach ($definition->getExamples() as $example) {
-            $lines[] = [Commands::NAME . ' ' . $example->line, $example->comment];
+            $lines[] = [Tool::NAME . ' ' . $example->line, $example->comment];
         }
 
         $width = max(0, ...array_map(static fn (array $line): int => mb_strlen($line[0]), $lines));
@@ -362,7 +363,7 @@ final class CommandReference
             $blocks[] = self::prose($definition->getDescription());
         }
 
-        $blocks[] = "```text\n" . UsageRenderer::synopsis(Commands::NAME, $merged) . "\n```";
+        $blocks[] = "```text\n" . UsageRenderer::synopsis(Tool::NAME, $merged) . "\n```";
 
         if ('' !== $definition->getHelp()) {
             $blocks[] = self::prose($definition->getHelp());

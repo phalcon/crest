@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Command\Make;
 
-use Crest\Commands;
-use Crest\Project\Flavor;
+use Crest\Flavor\Flavor;
+use Crest\Identity\Tool;
 use Crest\Stub\Placement;
 
 use function str_replace;
@@ -73,7 +73,7 @@ final class CommandCommand extends NamedArtifactCommand
             // composer.json is JSON: the namespace separators arrive doubled.
             'classJson' => str_replace('\\', '\\\\', $placement->namespace . '\\' . $placement->class),
             'command'   => $this->registryName($placement->class),
-            'extraKey'  => Commands::KEY,
+            'extraKey'  => Tool::KEY,
         ];
     }
 

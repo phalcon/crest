@@ -15,9 +15,9 @@ namespace Crest\Tests\Unit\Command;
 
 use Crest\Command\InitCommand;
 use Crest\Command\NewCommand;
+use Crest\Flavor\Flavor;
 use Crest\Paths;
 use Crest\Project\Config;
-use Crest\Project\Flavor;
 use Crest\Tests\Support\RunsThroughTheKernel;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;

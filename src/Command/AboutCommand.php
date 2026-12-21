@@ -13,12 +13,12 @@ declare(strict_types=1);
 
 namespace Crest\Command;
 
-use Crest\Commands;
 use Crest\Console\Command\Command;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\PackageVersion;
 use Crest\Console\Parsing\Definition;
+use Crest\Identity\Tool;
 
 use function extension_loaded;
 use function phpversion;
@@ -33,7 +33,7 @@ use const PHP_VERSION;
 final class AboutCommand extends Command
 {
     /**
-     * Named for what it is, because Commands::PACKAGE is also in scope here and
+     * Named for what it is, because Tool::PACKAGE is also in scope here and
      * means a different package.
      */
     private const PHALCON_PACKAGE = 'phalcon/phalcon';
@@ -64,7 +64,7 @@ final class AboutCommand extends Command
 
     private function crest(): string
     {
-        return PackageVersion::of(Commands::PACKAGE);
+        return PackageVersion::of(Tool::PACKAGE);
     }
 
     /**

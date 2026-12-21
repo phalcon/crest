@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace Crest\Command;
 
-use Crest\Commands;
 use Crest\Console\Command\Command;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
@@ -22,17 +21,20 @@ use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Rules;
 use Crest\Contracts\Creation\Skeleton;
+use Crest\Contracts\Flavor\HasModels;
 use Crest\Contracts\Process\Runner;
+use Crest\Flavor\Flavor;
+use Crest\Flavor\Flavors;
 use Crest\Generator\ClassName;
 use Crest\Generator\Project\Answers;
 use Crest\Generator\Project\DatabaseChoice;
 use Crest\Generator\Project\DatabaseSetup;
 use Crest\Generator\Project\Skeletons;
 use Crest\Generator\Project\TemplateEngines;
+use Crest\Identity\Tool;
 use Crest\Paths;
 use Crest\Process\ShellRunner;
 use Crest\Project\Config;
-use Crest\Project\Flavor;
 use Crest\Project\Layout;
 use Crest\Project\Runtime;
 use Crest\Project\Settings;
@@ -222,7 +224,7 @@ final class NewCommand extends Command
 
         return Definition::for('new', 'Create an ADR or MVC project')
             ->argument('name', true, 'Project directory, e.g. my-app')
-            ->option('flavor=s', 'Flavor: ' . implode(' or ', Skeletons::flavors()), 'mvc')
+            ->option('flavor=s', 'Flavor: ' . implode(' or ', Skeletons::flavors()), Flavors::DEFAULT->value)
             ->option(
                 'template-engine=s',
                 'The view engine of an MVC project: phtml, volt, or none for no views. An ADR project has no '
@@ -446,7 +448,7 @@ final class NewCommand extends Command
      */
     private function camelCase(Input $input, Output $output, Flavor $flavor, DatabaseChoice $database): ?bool
     {
-        if (Flavor::MVC !== $flavor) {
+        if (false === Flavors::of($flavor) instanceof HasModels) {
             return null;
         }
 
@@ -471,7 +473,7 @@ final class NewCommand extends Command
     {
         /** @var array<string, mixed> $declared */
         $declared = require $file;
-        $written  = $declared['flavor'] ?? Flavor::MVC->value;
+        $written  = $declared['flavor'] ?? Flavors::DEFAULT->value;
 
         if ($flavor !== $written) {
             throw new Exception(
@@ -527,7 +529,7 @@ final class NewCommand extends Command
      */
     private function getSet(Input $input, Output $output, Flavor $flavor, DatabaseChoice $database): ?bool
     {
-        if (Flavor::MVC !== $flavor) {
+        if (false === Flavors::of($flavor) instanceof HasModels) {
             return null;
         }
 
@@ -613,7 +615,7 @@ final class NewCommand extends Command
      */
     private function program(array $step): array
     {
-        if (Commands::NAME !== $step[0]) {
+        if (Tool::NAME !== $step[0]) {
             return $step;
         }
 
@@ -697,7 +699,7 @@ final class NewCommand extends Command
                 $output->error(
                     sprintf(
                         "%s: '%s' failed with exit status %d; the files in %s/ stay",
-                        Commands::NAME,
+                        Tool::NAME,
                         $display,
                         $status,
                         $shown

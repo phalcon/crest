@@ -15,9 +15,12 @@ namespace Crest\Generator\Project;
 
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
+use Crest\Contracts\Flavor\HasModels;
+use Crest\Contracts\Flavor\RegistersProviders;
+use Crest\Flavor\Flavor;
+use Crest\Flavor\Flavors;
 use Crest\Project\Bootstrap;
 use Crest\Project\Config;
-use Crest\Project\Flavor;
 use Crest\Project\Survey;
 use Crest\Stub\ArtifactWriter;
 use Crest\Stub\Stub;
@@ -79,7 +82,7 @@ final class DatabaseSetup
      */
     public static function next(Flavor $flavor): string
     {
-        return Flavor::MVC === $flavor
+        return Flavors::of($flavor) instanceof HasModels
             ? 'Then crest make:model <table> reads it.'
             : 'Then crest make:repository <table> reads it.';
     }
@@ -207,7 +210,7 @@ final class DatabaseSetup
             return;
         }
 
-        $front   = Flavor::ADR === $flavor ? Bootstrap::overriding($bootstrap) : null;
+        $front   = Flavors::of($flavor) instanceof RegistersProviders ? Bootstrap::overriding($bootstrap) : null;
         $values += ['arguments' => $database->arguments()];
 
         $output->write(

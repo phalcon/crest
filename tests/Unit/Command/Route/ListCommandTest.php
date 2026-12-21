@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command\Route;
 
 use Crest\Command\Route\ListCommand;
-use Crest\Commands;
 use Crest\Console\GlobalOptions;
 use Crest\Console\Input;
 use Crest\Console\Kernel;
@@ -22,6 +21,7 @@ use Crest\Console\Output;
 use Crest\Console\Parsing\Binder;
 use Crest\Console\Registry;
 use Crest\Contracts\Generator\Action\ActionResolver;
+use Crest\Identity\Tool;
 use Crest\Tests\Support\ADR\StubActionResolver;
 use Crest\Tests\Support\CapturesOutput;
 use Crest\Tests\Support\ScratchDirectory;
@@ -324,9 +324,9 @@ final class ListCommandTest extends TestCase
     {
         $registry = (new Registry())->add('route:list', ListCommand::class);
         $kernel   = new Kernel(
-            Commands::NAME,
+            Tool::NAME,
             $registry,
-            Commands::PACKAGE,
+            Tool::PACKAGE,
             new Output($this->stdout, $this->stderr, false)
         );
 

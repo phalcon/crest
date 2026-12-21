@@ -15,7 +15,7 @@ namespace Crest\Tests\Unit\Command\Make;
 
 use Crest\Command\Make\NamedArtifactCommand;
 use Crest\Console\Parsing\Definition;
-use Crest\Project\Flavor;
+use Crest\Flavor\Flavor;
 use PHPUnit\Framework\TestCase;
 
 final class NamedArtifactCommandTest extends TestCase

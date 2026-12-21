@@ -15,7 +15,7 @@ namespace Crest\Command\Guide;
 
 use Crest\Command\ProjectCommand;
 use Crest\Console\Registry;
-use Crest\Project\Flavor;
+use Crest\Flavor\Flavor;
 
 use function array_diff_key;
 use function array_flip;

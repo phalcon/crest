@@ -21,9 +21,10 @@ use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Rules;
+use Crest\Flavor\Flavor;
+use Crest\Flavor\Flavors;
 use Crest\Generator\Project\Skeletons;
 use Crest\Paths;
-use Crest\Project\Flavor;
 use Crest\Stub\ArtifactWriter;
 use Crest\Stub\PackagedStubs;
 use Crest\Stub\Stub;
@@ -88,7 +89,7 @@ final class PublishCommand extends ProjectCommand
         // does for `new`.
         if (true === str_starts_with($name, Stub::PROJECT_PREFIX)) {
             $root   = NewCommand::parent($input);
-            $flavor = Skeletons::for($given ?? Flavor::MVC->value)->flavor()->value;
+            $flavor = Skeletons::for($given ?? Flavors::DEFAULT->value)->flavor()->value;
         } elseif (null !== $given) {
             throw new Exception(
                 '--flavor is only for a project stub; in a project, the flavor comes from crest.php'

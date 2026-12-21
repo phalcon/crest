@@ -20,6 +20,7 @@ use Crest\Console\Output;
 use Crest\Console\PackageVersion;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\UsageRenderer;
+use Crest\Identity\Tool;
 use Crest\Project\Config;
 
 /**
@@ -46,7 +47,7 @@ final class ListCommand extends Command
     public function handle(Input $input, Output $output): int
     {
         (new UsageRenderer($output))->commandTable(
-            Commands::NAME . ' ' . PackageVersion::of(Commands::PACKAGE),
+            Tool::NAME . ' ' . PackageVersion::of(Tool::PACKAGE),
             Commands::registry()->descriptions($this->keep($input))
         );
 

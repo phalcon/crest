@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace Crest\Command;
 
-use Crest\Commands;
 use Crest\Console\Command\Command;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
@@ -21,13 +20,16 @@ use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Rules;
+use Crest\Contracts\Flavor\HasModels;
+use Crest\Flavor\Flavor;
+use Crest\Flavor\Flavors;
 use Crest\Generator\Project\DatabaseChoice;
 use Crest\Generator\Project\DatabaseSetup;
 use Crest\Generator\Project\Skeletons;
 use Crest\Generator\Project\TemplateEngines;
+use Crest\Identity\Tool;
 use Crest\Paths;
 use Crest\Project\Config;
-use Crest\Project\Flavor;
 use Crest\Project\Locator;
 use Crest\Project\Manifest;
 use Crest\Project\Settings;
@@ -142,7 +144,7 @@ final class InitCommand extends Command
             // names. ADR and CLI get no models key. With no getSet answer,
             // Settings writes getSet false, which keeps the public properties
             // (#70).
-            Flavor::MVC === $flavor ? false : null,
+            Flavors::of($flavor) instanceof HasModels ? false : null,
             engine: self::engine($root, $paths['views'] ?? false)
         );
 
@@ -157,8 +159,8 @@ final class InitCommand extends Command
 
         $output->success(sprintf('Created %s', $file));
 
-        if (false === Manifest::requires($root, Commands::PACKAGE)) {
-            $output->line('Next: ' . $runtime->command('composer require --dev ' . Commands::PACKAGE));
+        if (false === Manifest::requires($root, Tool::PACKAGE)) {
+            $output->line('Next: ' . $runtime->command('composer require --dev ' . Tool::PACKAGE));
         }
 
         // make:database does the same from crest.php (#95). The flavor of the

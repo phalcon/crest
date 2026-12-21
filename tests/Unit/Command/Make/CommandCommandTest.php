@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command\Make;
 
 use Crest\Command\Make\CommandCommand;
-use Crest\Commands;
+use Crest\Identity\Tool;
 use Crest\Tests\Support\NamedArtifactCommandTestCase;
 
 use function file_get_contents;
@@ -66,7 +66,7 @@ final class CommandCommandTest extends NamedArtifactCommandTestCase
             . 'Nothing lists it yet. Declare it in the package composer.json:' . PHP_EOL
             . PHP_EOL
             . '    "extra": {' . PHP_EOL
-            . '        "' . Commands::KEY . '": {' . PHP_EOL
+            . '        "' . Tool::KEY . '": {' . PHP_EOL
             . '            "commands": {' . PHP_EOL
             . '                "greet": "App\\\\Command\\\\GreetCommand"' . PHP_EOL
             . '            }' . PHP_EOL

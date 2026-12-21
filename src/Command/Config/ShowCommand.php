@@ -18,10 +18,13 @@ use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Contracts\Flavor\HasModels;
+use Crest\Contracts\Flavor\HasViews;
+use Crest\Flavor\Flavor;
+use Crest\Flavor\Flavors;
 use Crest\Generator\ModelNames;
 use Crest\Generator\Project\TemplateEngines;
 use Crest\Project\Config;
-use Crest\Project\Flavor;
 use Crest\Project\Locator;
 
 use function implode;
@@ -78,15 +81,18 @@ final class ShowCommand extends ProjectCommand
             ['service', $runtime->service, $this->origin($config, 'runtime.service')],
         ];
 
+        $facts   = Flavors::of($config->flavor());
         $classes = [];
 
-        if (Flavor::MVC === $config->flavor()) {
+        if ($facts instanceof HasModels) {
             [$models, $classes] = $this->models($config);
 
             foreach ($models as $row) {
                 $items[] = $row;
             }
+        }
 
+        if ($facts instanceof HasViews) {
             // The view engine (#85): no key is phtml.
             $items[] = ['templateEngine', $config->templateEngine(), $this->origin($config, 'templateEngine')];
         }
@@ -96,7 +102,7 @@ final class ShowCommand extends ProjectCommand
         $paths = $config->paths();
 
         // `'views' => false` (#83): the row says that the project has no views.
-        if (Flavor::MVC === $config->flavor() && false === $config->hasViews()) {
+        if ($facts instanceof HasViews && false === $config->hasViews()) {
             $paths['views'] = TemplateEngines::NONE;
         }
 

@@ -14,10 +14,10 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command\Container;
 
 use Crest\Command\Container\ListCommand;
-use Crest\Commands;
 use Crest\Console\Kernel;
 use Crest\Console\Output;
 use Crest\Console\Registry;
+use Crest\Identity\Tool;
 use Crest\Tests\Support\CapturesOutput;
 use Crest\Tests\Support\Project\EmptyFront;
 use Crest\Tests\Support\Project\FailingFront;
@@ -193,9 +193,9 @@ final class ListCommandTest extends TestCase
     {
         $registry = (new Registry())->add('container:list', ListCommand::class);
         $kernel   = new Kernel(
-            Commands::NAME,
+            Tool::NAME,
             $registry,
-            Commands::PACKAGE,
+            Tool::PACKAGE,
             new Output($this->stdout, $this->stderr, false)
         );
 
