@@ -18,7 +18,7 @@ use Crest\Console\GlobalOptions;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Binder;
-use Crest\Generator\Stub;
+use Crest\Stub\Stub;
 use Crest\Tests\Support\ADR\StubActionResolver;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use Crest\Tests\Support\RunsACommandDirectly;

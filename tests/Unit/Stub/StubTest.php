@@ -11,11 +11,14 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Stub;
 
-use Crest\Console\Exceptions\Exception;
-use Crest\Generator\Stub;
 use Crest\Paths;
+use Crest\Stub\Exceptions\PlaceholderWithoutValue;
+use Crest\Stub\Exceptions\StubNotFound;
+use Crest\Stub\PackagedStubs;
+use Crest\Stub\PlaceholderCheck;
+use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 
@@ -50,18 +53,18 @@ final class StubTest extends TestCase
         file_put_contents($this->root . '/packaged/adr/command.stub', 'packaged flavor');
         file_put_contents($this->root . '/packaged/shared/command.stub', 'packaged shared');
 
-        $stub = new Stub($this->root . '/packaged', $this->root . '/project');
+        $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
 
-        $this->assertSame($this->root . '/packaged/adr/command.stub', $stub->resolve('adr', 'command'));
+        $this->assertSame($this->root . '/packaged/adr/command.stub', $stub->resolve('command'));
     }
 
     public function testAPackagedSharedStubIsTheLastLevel(): void
     {
         file_put_contents($this->root . '/packaged/shared/command.stub', 'packaged shared');
 
-        $stub = new Stub($this->root . '/packaged', $this->root . '/project');
+        $stub = new Stub($this->root . '/packaged', 'mvc', $this->root . '/project');
 
-        $this->assertSame($this->root . '/packaged/shared/command.stub', $stub->resolve('mvc', 'command'));
+        $this->assertSame($this->root . '/packaged/shared/command.stub', $stub->resolve('command'));
     }
 
     public function testAPlaceholderWithNoValueThrows(): void
@@ -70,12 +73,12 @@ final class StubTest extends TestCase
         // Without this, the raw placeholder goes into the generated file.
         file_put_contents($this->root . '/packaged/adr/action.stub', '{{ a }}|{{ b }}');
 
-        $stub = new Stub($this->root . '/packaged');
+        $stub = new Stub($this->root . '/packaged', 'adr');
 
-        $this->expectException(Exception::class);
+        $this->expectException(PlaceholderWithoutValue::class);
         $this->expectExceptionMessage($this->root . '/packaged/adr/action.stub has no value for {{ b }}');
 
-        $stub->render('adr', 'action', ['a' => 'X']);
+        $stub->render('action', ['a' => 'X']);
     }
 
     public function testAProjectFlavorStubWinsOverAProjectSharedStub(): void
@@ -83,11 +86,11 @@ final class StubTest extends TestCase
         file_put_contents($this->root . '/project/resources/stubs/adr/command.stub', 'project flavor');
         file_put_contents($this->root . '/project/resources/stubs/shared/command.stub', 'project shared');
 
-        $stub = new Stub($this->root . '/packaged', $this->root . '/project');
+        $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
 
         $this->assertSame(
             $this->root . '/project/resources/stubs/adr/command.stub',
-            $stub->resolve('adr', 'command')
+            $stub->resolve('command')
         );
     }
 
@@ -98,11 +101,11 @@ final class StubTest extends TestCase
         file_put_contents($this->root . '/project/resources/stubs/shared/command.stub', 'project shared');
         file_put_contents($this->root . '/packaged/adr/command.stub', 'packaged flavor');
 
-        $stub = new Stub($this->root . '/packaged', $this->root . '/project');
+        $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
 
         $this->assertSame(
             $this->root . '/project/resources/stubs/shared/command.stub',
-            $stub->resolve('adr', 'command')
+            $stub->resolve('command')
         );
     }
 
@@ -112,9 +115,9 @@ final class StubTest extends TestCase
         // name of another table (#51). It goes into the file as it is.
         file_put_contents($this->root . '/packaged/adr/action.stub', '{{ a }}|{{ b }}');
 
-        $stub = new Stub($this->root . '/packaged');
+        $stub = new Stub($this->root . '/packaged', 'adr');
 
-        $this->assertSame('{{ b }}|B', $stub->render('adr', 'action', ['a' => '{{ b }}', 'b' => 'B']));
+        $this->assertSame('{{ b }}|B', $stub->render('action', ['a' => '{{ b }}', 'b' => 'B']));
     }
 
     public function testAValueWithAnUnknownPlaceholderDoesNotStop(): void
@@ -122,41 +125,41 @@ final class StubTest extends TestCase
         // The check for a missing value reads the stub, not the values.
         file_put_contents($this->root . '/packaged/adr/action.stub', '{{ a }}');
 
-        $stub = new Stub($this->root . '/packaged');
+        $stub = new Stub($this->root . '/packaged', 'adr');
 
-        $this->assertSame('{{ x }}', $stub->render('adr', 'action', ['a' => '{{ x }}']));
+        $this->assertSame('{{ x }}', $stub->render('action', ['a' => '{{ x }}']));
     }
 
     public function testHasFindsAPackagedStub(): void
     {
         file_put_contents($this->root . '/packaged/adr/action.stub', 'packaged');
 
-        $stub = new Stub($this->root . '/packaged', $this->root . '/project');
+        $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
 
-        $this->assertTrue($stub->has('adr', 'action'));
+        $this->assertTrue($stub->has('action'));
     }
 
     public function testHasFindsAStubThatOnlyTheProjectHas(): void
     {
         file_put_contents($this->root . '/project/resources/stubs/adr/only-here.stub', 'project');
 
-        $stub = new Stub($this->root . '/packaged', $this->root . '/project');
+        $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
 
-        $this->assertTrue($stub->has('adr', 'only-here'));
+        $this->assertTrue($stub->has('only-here'));
     }
 
     public function testHasFindsAStubThatOnlyTheSharedFolderHas(): void
     {
         file_put_contents($this->root . '/packaged/shared/command.stub', 'packaged shared');
 
-        $this->assertTrue((new Stub($this->root . '/packaged'))->has('mvc', 'command'));
+        $this->assertTrue((new Stub($this->root . '/packaged', 'mvc'))->has('command'));
     }
 
     public function testHasIsFalseForAStubThatNobodyHas(): void
     {
-        $stub = new Stub($this->root . '/packaged', $this->root . '/project');
+        $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
 
-        $this->assertFalse($stub->has('adr', 'nope'));
+        $this->assertFalse($stub->has('nope'));
     }
 
     public function testHasPlaceholderNeedsTheWholePlaceholder(): void
@@ -165,7 +168,9 @@ final class StubTest extends TestCase
         // placeholder.
         file_put_contents($this->root . '/packaged/adr/action.stub', '{{columnMap }} {{ columnMap}}');
 
-        $this->assertFalse((new Stub($this->root . '/packaged'))->hasPlaceholder('adr', 'action', 'columnMap'));
+        $this->assertFalse(
+            (new PlaceholderCheck(new Stub($this->root . '/packaged', 'adr')))->has('action', 'columnMap')
+        );
     }
 
     public function testHasPlaceholderReadsTheStubThatWins(): void
@@ -175,20 +180,20 @@ final class StubTest extends TestCase
         file_put_contents($this->root . '/packaged/adr/action.stub', '{{ old }} {{ new }}');
         file_put_contents($this->root . '/project/resources/stubs/adr/action.stub', '{{ old }} {{new}} new');
 
-        $stub = new Stub($this->root . '/packaged', $this->root . '/project');
+        $check = new PlaceholderCheck(new Stub($this->root . '/packaged', 'adr', $this->root . '/project'));
 
-        $this->assertTrue($stub->hasPlaceholder('adr', 'action', 'old'));
-        $this->assertFalse($stub->hasPlaceholder('adr', 'action', 'new'));
+        $this->assertTrue($check->has('action', 'old'));
+        $this->assertFalse($check->has('action', 'new'));
     }
 
     public function testOtherDelimitersCheckTheirOwnPlaceholders(): void
     {
         file_put_contents($this->root . '/packaged/adr/view.stub', '[[ a ]]|[[ b ]]|{{ c }}');
 
-        $this->expectException(Exception::class);
+        $this->expectException(PlaceholderWithoutValue::class);
         $this->expectExceptionMessage($this->root . '/packaged/adr/view.stub has no value for [[ b ]]');
 
-        (new Stub($this->root . '/packaged'))->render('adr', 'view', ['a' => 'X'], '[[ ', ' ]]');
+        (new Stub($this->root . '/packaged', 'adr'))->render('view', ['a' => 'X'], '[[ ', ' ]]');
     }
 
     public function testOtherDelimitersReplaceOnlyTheirPlaceholders(): void
@@ -198,7 +203,7 @@ final class StubTest extends TestCase
 
         $this->assertSame(
             'X|{{ a }}',
-            (new Stub($this->root . '/packaged'))->render('adr', 'view', ['a' => 'X'], '[[ ', ' ]]')
+            (new Stub($this->root . '/packaged', 'adr'))->render('view', ['a' => 'X'], '[[ ', ' ]]')
         );
     }
 
@@ -206,12 +211,12 @@ final class StubTest extends TestCase
     {
         file_put_contents($this->root . '/packaged/shared/command.stub', 'shared');
 
-        $this->assertSame(Stub::SHARED, (new Stub($this->root . '/packaged'))->packagedFolder('adr', 'command'));
+        $this->assertSame(Stub::SHARED, (new PackagedStubs($this->root . '/packaged'))->folderOf('adr', 'command'));
     }
 
     public function testPackagedFolderIsNullWhenNoFolderHasTheStub(): void
     {
-        $this->assertNull((new Stub($this->root . '/packaged'))->packagedFolder('adr', 'nope'));
+        $this->assertNull((new PackagedStubs($this->root . '/packaged'))->folderOf('adr', 'nope'));
     }
 
     public function testPackagedFolderPrefersTheFlavorFolder(): void
@@ -219,7 +224,7 @@ final class StubTest extends TestCase
         file_put_contents($this->root . '/packaged/adr/command.stub', 'flavor');
         file_put_contents($this->root . '/packaged/shared/command.stub', 'shared');
 
-        $this->assertSame('adr', (new Stub($this->root . '/packaged'))->packagedFolder('adr', 'command'));
+        $this->assertSame('adr', (new PackagedStubs($this->root . '/packaged'))->folderOf('adr', 'command'));
     }
 
     public function testPackagedFoldersAreInByteOrderOnEveryMachine(): void
@@ -240,7 +245,7 @@ final class StubTest extends TestCase
         }
 
         try {
-            $folders = (new Stub($this->root . '/packaged'))->packagedFolders('adr');
+            $folders = (new PackagedStubs($this->root . '/packaged'))->all('adr');
         } finally {
             setlocale(LC_COLLATE, $previous);
         }
@@ -257,7 +262,7 @@ final class StubTest extends TestCase
 
         $this->assertSame(
             ['command' => 'adr', 'middleware' => 'adr', 'guide' => Stub::SHARED],
-            (new Stub($this->root . '/packaged'))->packagedFolders('adr')
+            (new PackagedStubs($this->root . '/packaged'))->all('adr')
         );
     }
 
@@ -265,11 +270,11 @@ final class StubTest extends TestCase
     {
         file_put_contents($this->root . '/packaged/adr/action.stub', 'packaged');
 
-        $stub = new Stub($this->root . '/packaged/');
+        $stub = new Stub($this->root . '/packaged/', 'adr');
 
         $this->assertSame(
             $this->root . '/packaged/adr/action.stub',
-            $stub->resolve('adr', 'action')
+            $stub->resolve('action')
         );
     }
 
@@ -277,18 +282,18 @@ final class StubTest extends TestCase
     {
         file_put_contents($this->root . '/packaged/adr/action.stub', 'packaged {{ class }}');
 
-        $stub = new Stub($this->root . '/packaged');
+        $stub = new Stub($this->root . '/packaged', 'adr');
 
-        $this->assertSame('packaged X', $stub->render('adr', 'action', ['class' => 'X']));
+        $this->assertSame('packaged X', $stub->render('action', ['class' => 'X']));
     }
 
     public function testPackagedStubIsUsedWhenNoProjectOverrideExists(): void
     {
         file_put_contents($this->root . '/packaged/adr/action.stub', 'packaged {{ class }}');
 
-        $stub = new Stub($this->root . '/packaged', $this->root . '/project');
+        $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
 
-        $this->assertSame('packaged GetHealth', $stub->render('adr', 'action', ['class' => 'GetHealth']));
+        $this->assertSame('packaged GetHealth', $stub->render('action', ['class' => 'GetHealth']));
     }
 
     public function testProjectStubOverridesThePackagedOne(): void
@@ -296,9 +301,9 @@ final class StubTest extends TestCase
         file_put_contents($this->root . '/packaged/adr/action.stub', 'packaged');
         file_put_contents($this->root . '/project/resources/stubs/adr/action.stub', 'project {{ class }}');
 
-        $stub = new Stub($this->root . '/packaged', $this->root . '/project');
+        $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
 
-        $this->assertSame('project GetHealth', $stub->render('adr', 'action', ['class' => 'GetHealth']));
+        $this->assertSame('project GetHealth', $stub->render('action', ['class' => 'GetHealth']));
     }
 
     public function testResolveReturnsTheWinningPath(): void
@@ -306,20 +311,20 @@ final class StubTest extends TestCase
         file_put_contents($this->root . '/packaged/adr/action.stub', 'packaged');
         file_put_contents($this->root . '/project/resources/stubs/adr/action.stub', 'project');
 
-        $stub = new Stub($this->root . '/packaged', $this->root . '/project');
+        $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
 
         $this->assertSame(
             $this->root . '/project/resources/stubs/adr/action.stub',
-            $stub->resolve('adr', 'action')
+            $stub->resolve('action')
         );
     }
 
     public function testShippedActionStubsExistAndAreValidPhp(): void
     {
-        $stub = new Stub(Paths::stubs());
+        $stub = new Stub(Paths::stubs(), 'adr');
 
         foreach (['action', 'action-view'] as $name) {
-            $rendered = $stub->render('adr', $name, [
+            $rendered = $stub->render($name, [
                 'namespace'  => 'App\Action\Health',
                 'class'      => 'GetHealth',
                 'attributes' => '',
@@ -340,24 +345,24 @@ final class StubTest extends TestCase
         file_put_contents($this->root . '/packaged/adr/action.stub', 'packaged');
         file_put_contents($this->root . '/project/resources/stubs/adr/action.stub', 'project');
 
-        $stub = new Stub($this->root . '/packaged/', $this->root . '/project/');
+        $stub = new Stub($this->root . '/packaged/', 'adr', $this->root . '/project/');
 
         // Asserted on the resolved path, not the contents: a doubled separator
         // still opens the right file, so only the path itself shows the rtrim
         // is doing its job.
         $this->assertSame(
             $this->root . '/project/resources/stubs/adr/action.stub',
-            $stub->resolve('adr', 'action')
+            $stub->resolve('action')
         );
     }
 
     public function testUnknownStubThrows(): void
     {
-        $stub = new Stub($this->root . '/packaged', $this->root . '/project');
+        $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
 
-        $this->expectException(Exception::class);
+        $this->expectException(StubNotFound::class);
         $this->expectExceptionMessage("stub 'adr/nope' not found");
 
-        $stub->resolve('adr', 'nope');
+        $stub->resolve('nope');
     }
 }

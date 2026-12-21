@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command\Make;
 
 use Crest\Command\Make\RepositoryCommand;
-use Crest\Generator\ArtifactWriter;
+use Crest\Stub\ArtifactWriter;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use Crest\Tests\Support\Project\DatabaseFront;
 use Crest\Tests\Support\Project\EmptyFront;

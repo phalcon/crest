@@ -13,12 +13,12 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Project;
 
-use Crest\Generator\Stub;
 use Crest\Paths;
 use Crest\Project\Config;
 use Crest\Project\Flavor;
 use Crest\Project\Runtime;
 use Crest\Project\Settings;
+use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 
@@ -185,7 +185,7 @@ final class SettingsTest extends TestCase
 
         file_put_contents(
             $this->root . '/crest.php',
-            (new Stub(Paths::stubs()))->render('mvc', 'project-config', $settings->replacements())
+            (new Stub(Paths::stubs(), 'mvc'))->render('project-config', $settings->replacements())
         );
 
         $this->assertFalse(Config::discover($this->root)->hasViews());
@@ -199,7 +199,7 @@ final class SettingsTest extends TestCase
 
         file_put_contents(
             $this->root . '/crest.php',
-            (new Stub(Paths::stubs()))->render('mvc', 'project-config', $settings->replacements())
+            (new Stub(Paths::stubs(), 'mvc'))->render('project-config', $settings->replacements())
         );
 
         $this->assertSame(Flavor::MVC, Config::discover($this->root)->flavor());
@@ -220,7 +220,7 @@ final class SettingsTest extends TestCase
 
         file_put_contents(
             $this->root . '/crest.php',
-            (new Stub(Paths::stubs()))->render('adr', 'project-config', $settings->replacements())
+            (new Stub(Paths::stubs(), 'adr'))->render('project-config', $settings->replacements())
         );
 
         $config = Config::discover($this->root);
@@ -249,7 +249,7 @@ final class SettingsTest extends TestCase
 
         file_put_contents(
             $this->root . '/crest.php',
-            (new Stub(Paths::stubs()))->render('mvc', 'project-config', $settings->replacements())
+            (new Stub(Paths::stubs(), 'mvc'))->render('project-config', $settings->replacements())
         );
 
         $this->assertSame(

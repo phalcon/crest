@@ -15,8 +15,9 @@ namespace Crest\Tests\Unit\Command\Stub;
 
 use Crest\Command\Make\CommandCommand;
 use Crest\Command\Stub\PublishCommand;
-use Crest\Generator\Stub;
 use Crest\Paths;
+use Crest\Stub\PackagedStubs;
+use Crest\Stub\Stub;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use PHPUnit\Framework\TestCase;
 
@@ -304,10 +305,10 @@ final class PublishCommandTest extends TestCase
         $published = Stub::overridePath($this->root, 'adr', 'action');
         file_put_contents($published, 'edited');
 
-        $stub = new Stub(Paths::stubs(), $this->root);
+        $stub = new Stub(Paths::stubs(), 'adr', $this->root);
 
-        $this->assertSame($published, $stub->resolve('adr', 'action'));
-        $this->assertSame('edited', $stub->render('adr', 'action', []));
+        $this->assertSame($published, $stub->resolve('action'));
+        $this->assertSame('edited', $stub->render('action', []));
     }
 
     public function testASharedCopyNamesTheFlavorCopyThatWins(): void
@@ -500,7 +501,7 @@ final class PublishCommandTest extends TestCase
         // without notice. A publish by name still copies one.
         $fragments = [];
 
-        foreach ((new Stub(Paths::stubs()))->packagedFolders('adr') as $name => $folder) {
+        foreach ((new PackagedStubs(Paths::stubs()))->all('adr') as $name => $folder) {
             if (true === str_starts_with($name, Stub::FRAGMENT_PREFIX)) {
                 $fragments[$name] = $folder;
             }
@@ -521,7 +522,7 @@ final class PublishCommandTest extends TestCase
         // project into. In a project they do nothing. The shared ones too.
         $projectStubs = [];
 
-        foreach ((new Stub(Paths::stubs()))->packagedFolders('adr') as $name => $folder) {
+        foreach ((new PackagedStubs(Paths::stubs()))->all('adr') as $name => $folder) {
             if (true === str_starts_with($name, Stub::PROJECT_PREFIX)) {
                 $projectStubs[$name] = $folder;
             }
@@ -621,7 +622,7 @@ final class PublishCommandTest extends TestCase
     {
         $stubs = [];
 
-        foreach ((new Stub(Paths::stubs()))->packagedFolders('adr') as $name => $folder) {
+        foreach ((new PackagedStubs(Paths::stubs()))->all('adr') as $name => $folder) {
             if (
                 true === str_starts_with($name, Stub::PROJECT_PREFIX)
                 || true === str_starts_with($name, Stub::FRAGMENT_PREFIX)

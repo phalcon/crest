@@ -14,8 +14,9 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Generator;
 
 use Crest\Console\PackageVersion;
-use Crest\Generator\Stub;
 use Crest\Paths;
+use Crest\Stub\PackagedStubs;
+use Crest\Stub\Stub;
 use ParseError;
 use Phalcon\Mvc\View\Engine\Volt\Compiler;
 use PHPUnit\Framework\TestCase;
@@ -191,7 +192,7 @@ final class ProjectStubsTest extends TestCase
     /**
      * Every packaged project stub that `new` renders, as the lookup sees it:
      * the flavor folders and the shared folder. The key is `<folder>/<name>`,
-     * so a shared stub is in the list one time. packagedFolders() gives byte
+     * so a shared stub is in the list one time. PackagedStubs::all() gives byte
      * order on every machine.
      *
      * @return array<string, array{string, string}> The flavor and the name
@@ -201,7 +202,7 @@ final class ProjectStubsTest extends TestCase
         $stubs = [];
 
         foreach (self::FLAVORS as $flavor) {
-            foreach ((new Stub(Paths::stubs()))->packagedFolders($flavor) as $name => $folder) {
+            foreach ((new PackagedStubs(Paths::stubs()))->all($flavor) as $name => $folder) {
                 if (true === str_starts_with($name, Stub::PROJECT_PREFIX)) {
                     $stubs[$folder . '/' . $name] ??= [$flavor, $name];
                 }
@@ -303,8 +304,7 @@ final class ProjectStubsTest extends TestCase
 
     public function testTheDockerfileGetsTheExtensionConstraintFromAPlaceholder(): void
     {
-        $rendered = (new Stub(Paths::stubs()))->render(
-            'adr',
+        $rendered = (new Stub(Paths::stubs(), 'adr'))->render(
             Stub::PROJECT_PREFIX . 'dockerfile',
             [...self::REPLACEMENTS, 'extensionConstraint' => '^9.9']
         );
@@ -346,8 +346,7 @@ final class ProjectStubsTest extends TestCase
         ];
 
         foreach (self::packagedNames() as [$flavor, $name]) {
-            $rendered = (new Stub(Paths::stubs()))->render(
-                $flavor,
+            $rendered = (new Stub(Paths::stubs(), $flavor))->render(
                 $name,
                 [...self::REPLACEMENTS, ...$layout],
                 ...self::delimiters($name)
@@ -405,6 +404,6 @@ final class ProjectStubsTest extends TestCase
 
     private function render(string $flavor, string $name): string
     {
-        return (new Stub(Paths::stubs()))->render($flavor, $name, self::REPLACEMENTS, ...self::delimiters($name));
+        return (new Stub(Paths::stubs(), $flavor))->render($name, self::REPLACEMENTS, ...self::delimiters($name));
     }
 }

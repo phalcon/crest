@@ -21,12 +21,10 @@ use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Rules;
-use Crest\Generator\ArtifactWriter;
 use Crest\Generator\Project\DatabaseChoice;
 use Crest\Generator\Project\DatabaseSetup;
 use Crest\Generator\Project\Skeletons;
 use Crest\Generator\Project\TemplateEngines;
-use Crest\Generator\Stub;
 use Crest\Paths;
 use Crest\Project\Config;
 use Crest\Project\Flavor;
@@ -34,6 +32,8 @@ use Crest\Project\Locator;
 use Crest\Project\Manifest;
 use Crest\Project\Settings;
 use Crest\Project\Survey;
+use Crest\Stub\ArtifactWriter;
+use Crest\Stub\Stub;
 
 use function array_map;
 use function glob;
@@ -148,11 +148,11 @@ final class InitCommand extends Command
 
         // The lookup uses the flavor: a copy in the mvc/ folder of the
         // project wins for an MVC project, as for `crest new`.
-        $stub = new Stub(Paths::stubs(), $root);
+        $stub = new Stub(Paths::stubs(), $flavor->value, $root);
 
         ArtifactWriter::write(
             $file,
-            $stub->render($flavor->value, Stub::PROJECT_PREFIX . 'config', $settings->replacements())
+            $stub->render(Stub::PROJECT_PREFIX . 'config', $settings->replacements())
         );
 
         $output->success(sprintf('Created %s', $file));
@@ -161,9 +161,14 @@ final class InitCommand extends Command
             $output->line('Next: ' . $runtime->command('composer require --dev ' . Commands::PACKAGE));
         }
 
-        // make:database does the same from crest.php (#95).
+        // make:database does the same from crest.php (#95). The flavor of the
+        // stubs is the flavor of crest.php: a project copy of the config stub
+        // can fix another one.
         if (DatabaseChoice::NONE !== $database) {
-            (new DatabaseSetup(Config::discover($root), $stub))->add($database, $output, $force);
+            $config = Config::discover($root);
+
+            (new DatabaseSetup($config, new Stub(Paths::stubs(), $config->flavor()->value, $root)))
+                ->add($database, $output, $force);
         }
 
         return 0;

@@ -11,16 +11,13 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Contracts\Stub\Exceptions;
+
+use Crest\Contracts\CrestThrowable;
 
 /**
- * What ArtifactWriter::renderOwned() and renderOnce() did with a file. The
- * command prints a line from it.
+ * Each error of the stub component.
  */
-enum Outcome
+interface StubThrowable extends CrestThrowable
 {
-    case Created;
-    case Kept;
-    case Unchanged;
-    case Updated;
 }

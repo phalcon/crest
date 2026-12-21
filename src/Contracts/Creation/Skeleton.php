@@ -15,8 +15,8 @@ namespace Crest\Contracts\Creation;
 
 use Crest\Generator\Project\Answers;
 use Crest\Generator\Project\TemplateEngines;
-use Crest\Generator\Stub;
 use Crest\Project\Flavor;
+use Crest\Stub\Stub;
 
 /**
  * The project of one flavor for `new`: its view engines, its files, its

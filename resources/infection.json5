@@ -37,7 +37,7 @@
             "ignore": [
                 // Guarded by is_file() immediately above, so file_get_contents()
                 // cannot return false on any path reaching the cast.
-                "Crest\\Generator\\Stub::render",
+                "Crest\\Stub\\Stub::render",
                 "Crest\\Project\\Manifest::read",
                 "Crest\\Command\\ServeCommand::envValue",
                 // Guarded by is_file() in Survey::runtime().
@@ -76,7 +76,7 @@
                 "Crest\\Generator\\ModelNames::classes",
                 // resolve() gives only a file that exists, so
                 // file_get_contents() cannot return false.
-                "Crest\\Generator\\Stub::hasPlaceholder"
+                "Crest\\Stub\\PlaceholderCheck::has"
             ]
         },
         "Identical": {
@@ -130,7 +130,7 @@
                 // mkdir() mode bits are masked by umask, so the created
                 // directory is identical either way. One entry, not one per
                 // generator: every command writes through ArtifactWriter.
-                "Crest\\Generator\\ArtifactWriter::write",
+                "Crest\\Stub\\ArtifactWriter::write",
                 // The max() seed only has to be <= the shortest cell; any
                 // non-positive seed gives the same width.
                 "Crest\\Console\\TableRenderer::lines",
@@ -170,7 +170,7 @@
         "IncrementInteger": {
             "ignore": [
                 "Crest\\Project\\Bootstrap::container",
-                "Crest\\Generator\\ArtifactWriter::write",
+                "Crest\\Stub\\ArtifactWriter::write",
                 // Widening the slice by one includes the '--' token itself,
                 // which is never '--trace', '--help' or '-h'.
                 "Crest\\Console\\Kernel::beforeLiteral",

@@ -15,9 +15,9 @@ namespace Crest\Command\Make;
 
 use Crest\Console\Input;
 use Crest\Console\Output;
-use Crest\Generator\ArtifactWriter;
 use Crest\Generator\ModuleLocation;
 use Crest\Project\Flavor;
+use Crest\Stub\ArtifactWriter;
 
 /**
  * Generates an MVC module (#55): Module.php, which implements

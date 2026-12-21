@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace Crest\Generator\Project;
 
 use Crest\Console\Exceptions\Exception;
-use Crest\Generator\Stub;
 use Crest\Project\Runtime;
+use Crest\Stub\Stub;
 
 use function array_column;
 use function array_diff;
@@ -191,7 +191,7 @@ enum DatabaseChoice: string
      *
      * @return array<string, string>
      */
-    public function values(Stub $stub, string $flavor, string $project): array
+    public function values(Stub $stub, string $project): array
     {
         $server = $this->hasService();
         $name   = str_replace('-', '_', $project);
@@ -211,8 +211,8 @@ enum DatabaseChoice: string
 
         return [
             ...$values,
-            'databaseEnv'     => $this->env($stub, $flavor, $values),
-            'databaseService' => $this->service($stub, $flavor, $project),
+            'databaseEnv'     => $this->env($stub, $values),
+            'databaseService' => $this->service($stub, $project),
         ];
     }
 
@@ -261,7 +261,7 @@ enum DatabaseChoice: string
      *
      * @param array<string, string> $values
      */
-    private function env(Stub $stub, string $flavor, array $values): string
+    private function env(Stub $stub, array $values): string
     {
         $name = match ($this) {
             self::MARIADB, self::MYSQL, self::PGSQL => 'env-database',
@@ -269,7 +269,7 @@ enum DatabaseChoice: string
             self::SQLITE                            => 'env-sqlite',
         };
 
-        return null === $name ? '' : "\n" . $stub->render($flavor, Stub::PROJECT_PREFIX . $name, $values);
+        return null === $name ? '' : "\n" . $stub->render(Stub::PROJECT_PREFIX . $name, $values);
     }
 
     /**
@@ -300,14 +300,13 @@ enum DatabaseChoice: string
      * named volume. The service gets its values from .env, so the stub has
      * only {{ project }}.
      */
-    private function service(Stub $stub, string $flavor, string $project): string
+    private function service(Stub $stub, string $project): string
     {
         if (false === $this->hasService()) {
             return '';
         }
 
         return "\n" . $stub->render(
-            $flavor,
             Stub::PROJECT_PREFIX . 'compose-' . $this->value,
             ['project' => $project]
         );

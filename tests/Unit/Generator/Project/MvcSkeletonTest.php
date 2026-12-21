@@ -16,10 +16,10 @@ namespace Crest\Tests\Unit\Generator\Project;
 use Crest\Generator\Project\Answers;
 use Crest\Generator\Project\DatabaseChoice;
 use Crest\Generator\Project\MvcSkeleton;
-use Crest\Generator\Stub;
 use Crest\Paths;
 use Crest\Project\Flavor;
 use Crest\Project\Runtime;
+use Crest\Stub\Stub;
 use PHPUnit\Framework\TestCase;
 
 final class MvcSkeletonTest extends TestCase
@@ -106,11 +106,10 @@ final class MvcSkeletonTest extends TestCase
 
     public function testNoViewsGivesTheIndexControllerThatReturnsJson(): void
     {
-        $stub = new Stub(Paths::stubs());
+        $stub = new Stub(Paths::stubs(), 'mvc');
 
         $this->assertSame(
             $stub->render(
-                'mvc',
                 'project-none-controller',
                 [
                     'base'          => 'CrestControllerBase',
@@ -152,17 +151,15 @@ final class MvcSkeletonTest extends TestCase
 
     public function testTheSeedIsTheBaseAndTheIndexController(): void
     {
-        $stub = new Stub(Paths::stubs());
+        $stub = new Stub(Paths::stubs(), 'mvc');
 
         $this->assertSame(
             [
                 'src/Controllers/Base/CrestControllerBase.php' => $stub->render(
-                    'mvc',
                     'controller-base',
                     ['class' => 'CrestControllerBase', 'namespace' => 'Acme\\Shop\\Controllers\\Base']
                 ),
                 'src/Controllers/IndexController.php' => $stub->render(
-                    'mvc',
                     'controller',
                     [
                         'base'          => 'CrestControllerBase',
@@ -203,6 +200,7 @@ final class MvcSkeletonTest extends TestCase
     public function testVoltGivesItsViewsAndItsCache(): void
     {
         $skeleton = new MvcSkeleton();
+        $stub     = new Stub(Paths::stubs(), 'mvc');
 
         $this->assertSame(
             [
@@ -216,11 +214,11 @@ final class MvcSkeletonTest extends TestCase
         );
         $this->assertSame(
             "*\n!.gitignore\n",
-            $skeleton->seed(new Stub(Paths::stubs()), $this->answers('volt'))['var/cache/volt/.gitignore'] ?? null
+            $skeleton->seed($stub, $this->answers('volt'))['var/cache/volt/.gitignore'] ?? null
         );
         $this->assertArrayNotHasKey(
             'var/cache/volt/.gitignore',
-            $skeleton->seed(new Stub(Paths::stubs()), $this->answers('phtml'))
+            $skeleton->seed($stub, $this->answers('phtml'))
         );
 
         $values = $skeleton->values($this->answers('volt', DatabaseChoice::NONE, 'v6'));

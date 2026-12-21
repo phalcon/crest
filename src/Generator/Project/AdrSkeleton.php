@@ -14,9 +14,9 @@ declare(strict_types=1);
 namespace Crest\Generator\Project;
 
 use Crest\Contracts\Creation\Skeleton;
-use Crest\Generator\Stub;
 use Crest\Project\Config;
 use Crest\Project\Flavor;
+use Crest\Stub\Stub;
 
 use function sprintf;
 
@@ -65,7 +65,6 @@ final class AdrSkeleton implements Skeleton
     {
         return [
             $this->entry() => $stub->render(
-                $this->flavor()->value,
                 'action',
                 [
                     'attributes' => '',

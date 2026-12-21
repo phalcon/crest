@@ -16,6 +16,7 @@ namespace Crest\Generator;
 use CompileError;
 use Crest\Console\Exceptions\Exception;
 use Crest\Contracts\Generator\GeneratorTypes;
+use Crest\Stub\ArtifactWriter;
 
 use function array_slice;
 use function count;

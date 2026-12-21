@@ -24,8 +24,8 @@ use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Excludes;
 use Crest\Console\Rules\Rules;
 use Crest\Contracts\Generator\Action\ActionResolver;
-use Crest\Generator\Stub;
 use Crest\Project\Flavor;
+use Crest\Stub\Stub;
 use LogicException;
 
 use function array_keys;
@@ -114,7 +114,6 @@ final class ActionCommand extends ProjectCommand
         $file = $config->path('action') . '/' . $target->relativePath;
 
         $stub     = $this->stub($config);
-        $flavor   = $config->flavor()->value;
         $writer   = $this->writer($config);
         $template = $this->template($target, $input->optionString('template'));
 
@@ -124,8 +123,8 @@ final class ActionCommand extends ProjectCommand
             [
                 'namespace'  => $target->namespace,
                 'class'      => $target->class,
-                'attributes' => $this->attributeBlock($stub, $flavor, $target),
-                'params'     => $this->paramsBlock($stub, $flavor, $target),
+                'attributes' => $this->attributeBlock($stub, $target),
+                'params'     => $this->paramsBlock($stub, $target),
                 'template'   => $template,
             ],
             true === $input->option('force')
@@ -139,7 +138,7 @@ final class ActionCommand extends ProjectCommand
         // nothing rather than guessing.
         if ('view' === $responder) {
             $output->write(
-                $stub->render($flavor, Stub::FRAGMENT_PREFIX . 'guidance-action-view', ['template' => $template])
+                $stub->render(Stub::FRAGMENT_PREFIX . 'guidance-action-view', ['template' => $template])
             );
         }
 
@@ -169,24 +168,24 @@ final class ActionCommand extends ProjectCommand
      * fragment-action-attribute for each attribute, then a blank line before
      * the body of the stub.
      */
-    private function attributeBlock(Stub $stub, string $flavor, Target $target): string
+    private function attributeBlock(Stub $stub, Target $target): string
     {
         if ([] === $target->attributes) {
             return '';
         }
 
-        return $this->eachAttribute($stub, $flavor, 'action-attribute', $target) . "\n";
+        return $this->eachAttribute($stub, 'action-attribute', $target) . "\n";
     }
 
     /**
      * One fragment for each attribute, in path order.
      */
-    private function eachAttribute(Stub $stub, string $flavor, string $fragment, Target $target): string
+    private function eachAttribute(Stub $stub, string $fragment, Target $target): string
     {
         $text = '';
 
         foreach ($target->attributes as $name) {
-            $text .= $stub->render($flavor, Stub::FRAGMENT_PREFIX . $fragment, ['name' => $name]);
+            $text .= $stub->render(Stub::FRAGMENT_PREFIX . $fragment, ['name' => $name]);
         }
 
         return $text;
@@ -202,16 +201,15 @@ final class ActionCommand extends ProjectCommand
      * the framework's: fragment-action-params and fragment-action-param hold
      * it.
      */
-    private function paramsBlock(Stub $stub, string $flavor, Target $target): string
+    private function paramsBlock(Stub $stub, Target $target): string
     {
         if ([] === $target->attributes) {
             return '';
         }
 
         return $stub->render(
-            $flavor,
             Stub::FRAGMENT_PREFIX . 'action-params',
-            ['entries' => $this->eachAttribute($stub, $flavor, 'action-param', $target)]
+            ['entries' => $this->eachAttribute($stub, 'action-param', $target)]
         );
     }
 

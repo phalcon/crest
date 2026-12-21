@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command;
 
 use Crest\Command\NewCommand;
-use Crest\Generator\Stub;
 use Crest\Paths;
+use Crest\Stub\Stub;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use FilesystemIterator;
 use PHPUnit\Framework\TestCase;

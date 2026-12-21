@@ -20,12 +20,12 @@ use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Contracts\Command\TakesATable;
 use Crest\Generator\ClassName;
-use Crest\Generator\Outcome;
-use Crest\Generator\Placement;
-use Crest\Generator\Stub;
 use Crest\Generator\TableColumns;
 use Crest\Project\Database;
 use Crest\Project\Flavor;
+use Crest\Stub\Outcome;
+use Crest\Stub\Placement;
+use Crest\Stub\Stub;
 
 use function count;
 use function dirname;
@@ -158,7 +158,6 @@ final class RepositoryCommand extends ProjectCommand implements TakesATable
         $output->success(sprintf('Created %s', $placement->file));
         $output->write(
             $this->stub($config)->render(
-                $config->flavor()->value,
                 Stub::FRAGMENT_PREFIX . 'guidance-repository',
                 ['class' => $class, 'namespace' => $placement->namespace]
             )

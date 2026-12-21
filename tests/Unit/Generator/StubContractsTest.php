@@ -18,8 +18,9 @@ use Crest\Attribute\RelationAlias;
 use Crest\Console\PackageVersion;
 use Crest\Generator\PropertyNames;
 use Crest\Generator\RelationAliases;
-use Crest\Generator\Stub;
 use Crest\Paths;
+use Crest\Stub\PackagedStubs;
+use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
 use ParseError;
 use Phalcon\Contracts\ADR\Action;
@@ -250,7 +251,7 @@ final class StubContractsTest extends TestCase
         $stubs = [];
 
         foreach (self::FLAVORS as $flavor) {
-            foreach ((new Stub(Paths::stubs()))->packagedFolders($flavor) as $name => $folder) {
+            foreach ((new PackagedStubs(Paths::stubs()))->all($flavor) as $name => $folder) {
                 $stubs[$folder . '/' . $name] = [$flavor, $name];
             }
         }
@@ -289,7 +290,7 @@ final class StubContractsTest extends TestCase
      */
     public function testAVoltViewStubCompilesAndLeavesNoPlaceholder(string $name): void
     {
-        $rendered = (new Stub(Paths::stubs()))->render('mvc', $name, self::REPLACEMENTS, '[[ ', ' ]]');
+        $rendered = (new Stub(Paths::stubs(), 'mvc'))->render($name, self::REPLACEMENTS, '[[ ', ' ]]');
 
         $this->assertFalse(str_contains($rendered, '[['), sprintf("view '%s' left a placeholder unrendered", $name));
         $this->assertNotEmpty(token_get_all((new Compiler())->compileString($rendered), TOKEN_PARSE));
@@ -410,7 +411,7 @@ final class StubContractsTest extends TestCase
     public function testTheMvcControllerExtendsTheFrameworkController(): void
     {
         $namespace = 'Crest\\Tests\\Generated\\Mvc';
-        $stub      = new Stub(Paths::stubs());
+        $stub      = new Stub(Paths::stubs(), 'mvc');
 
         $this->makeScratchDirectory('stub-contracts');
 
@@ -418,7 +419,6 @@ final class StubContractsTest extends TestCase
             file_put_contents(
                 $this->root . '/Base.php',
                 $stub->render(
-                    'mvc',
                     'controller-base',
                     ['class' => 'GeneratedBase', 'namespace' => $namespace . '\\Base']
                 )
@@ -426,7 +426,6 @@ final class StubContractsTest extends TestCase
             file_put_contents(
                 $this->root . '/Controller.php',
                 $stub->render(
-                    'mvc',
                     'controller',
                     [
                         'base'          => 'GeneratedBase',
@@ -462,7 +461,7 @@ final class StubContractsTest extends TestCase
     public function testTheMvcModelExtendsTheFrameworkModel(): void
     {
         $namespace = 'Crest\\Tests\\Generated\\MvcModel';
-        $stub      = new Stub(Paths::stubs());
+        $stub      = new Stub(Paths::stubs(), 'mvc');
         $relation  = [
             'kind'       => 'belongs-to',
             'fields'     => ['id'],
@@ -477,7 +476,6 @@ final class StubContractsTest extends TestCase
         // give valid PHP in initialize() fails the require below.
         foreach (['model-belongs-to', 'model-has-many'] as $fragment) {
             $relations .= $stub->render(
-                'mvc',
                 Stub::FRAGMENT_PREFIX . $fragment,
                 [
                     'alias'      => 'Self',
@@ -494,7 +492,6 @@ final class StubContractsTest extends TestCase
             file_put_contents(
                 $this->root . '/Base.php',
                 $stub->render(
-                    'mvc',
                     'model-base',
                     [
                         'aliases'    => PropertyNames::attributes(['id' => 'id'])
@@ -502,13 +499,11 @@ final class StubContractsTest extends TestCase
                         'aliasNote'  => PropertyNames::note(['id' => 'id']) . RelationAliases::note([$relation]),
                         'class'      => 'GeneratedModelBase',
                         'columnMap'  => $stub->render(
-                            'mvc',
                             Stub::FRAGMENT_PREFIX . 'model-column-map',
                             ['pairs' => "            'id' => 'id',\n"]
                         ),
                         // The getter and the setter of #70 must be valid in the class.
                         'methods'    => $stub->render(
-                            'mvc',
                             Stub::FRAGMENT_PREFIX . 'model-get-set',
                             ['method' => 'Id', 'property' => 'id', 'type' => 'int']
                         ),
@@ -517,7 +512,6 @@ final class StubContractsTest extends TestCase
                         'properties' => "    public ?int \$id = null;\n",
                         'relations'  => $relations,
                         'schema'     => $stub->render(
-                            'mvc',
                             Stub::FRAGMENT_PREFIX . 'model-schema',
                             ['schema' => "'generated'"]
                         ),
@@ -528,7 +522,6 @@ final class StubContractsTest extends TestCase
             file_put_contents(
                 $this->root . '/Model.php',
                 $stub->render(
-                    'mvc',
                     'model',
                     [
                         'base'          => 'GeneratedModelBase',
@@ -586,8 +579,7 @@ final class StubContractsTest extends TestCase
         try {
             file_put_contents(
                 $this->root . '/Module.php',
-                (new Stub(Paths::stubs()))->render(
-                    'mvc',
+                (new Stub(Paths::stubs(), 'mvc'))->render(
                     'module',
                     ['class' => 'Module', 'module' => 'admin', 'namespace' => $namespace]
                 )
@@ -635,7 +627,7 @@ final class StubContractsTest extends TestCase
     public function testTheScaffoldFormExtendsTheFrameworkForm(): void
     {
         $namespace = 'Crest\\Tests\\Generated\\MvcForm';
-        $stub      = new Stub(Paths::stubs());
+        $stub      = new Stub(Paths::stubs(), 'mvc');
 
         $this->makeScratchDirectory('stub-contracts');
 
@@ -643,7 +635,6 @@ final class StubContractsTest extends TestCase
             file_put_contents(
                 $this->root . '/Base.php',
                 $stub->render(
-                    'mvc',
                     'scaffold-form-base',
                     [
                         'class'     => 'GeneratedFormBase',
@@ -657,7 +648,6 @@ final class StubContractsTest extends TestCase
             file_put_contents(
                 $this->root . '/Form.php',
                 $stub->render(
-                    'mvc',
                     'scaffold-form',
                     [
                         'base'          => 'GeneratedFormBase',
@@ -687,6 +677,6 @@ final class StubContractsTest extends TestCase
 
     private function render(string $flavor, string $name): string
     {
-        return (new Stub(Paths::stubs()))->render($flavor, $name, self::REPLACEMENTS);
+        return (new Stub(Paths::stubs(), $flavor))->render($name, self::REPLACEMENTS);
     }
 }

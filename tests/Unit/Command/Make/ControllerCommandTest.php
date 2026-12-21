@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command\Make;
 
 use Crest\Command\Make\ControllerCommand;
-use Crest\Generator\ArtifactWriter;
-use Crest\Generator\Stub;
+use Crest\Stub\ArtifactWriter;
+use Crest\Stub\Stub;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use PHPUnit\Framework\TestCase;
 
