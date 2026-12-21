@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace Crest\Command\Stub;
 
-use Crest\Command\NewCommand;
 use Crest\Command\ProjectCommand;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
@@ -21,9 +20,10 @@ use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Rules;
+use Crest\Creation\ProjectName;
+use Crest\Creation\Skeletons;
 use Crest\Flavor\Flavor;
 use Crest\Flavor\Flavors;
-use Crest\Generator\Project\Skeletons;
 use Crest\Paths;
 use Crest\Stub\ArtifactWriter;
 use Crest\Stub\PackagedStubs;
@@ -88,7 +88,7 @@ final class PublishCommand extends ProjectCommand
         // directory is not a project, so --flavor gives the flavor, as it
         // does for `new`.
         if (true === str_starts_with($name, Stub::PROJECT_PREFIX)) {
-            $root   = NewCommand::parent($input);
+            $root   = ProjectName::parent($input);
             $flavor = Skeletons::for($given ?? Flavors::DEFAULT->value)->flavor()->value;
         } elseif (null !== $given) {
             throw new Exception(

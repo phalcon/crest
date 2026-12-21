@@ -20,10 +20,10 @@ use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Contracts\Flavor\HasModels;
 use Crest\Contracts\Flavor\HasViews;
+use Crest\Creation\TemplateEngines;
 use Crest\Flavor\Flavor;
 use Crest\Flavor\Flavors;
 use Crest\Generator\ModelNames;
-use Crest\Generator\Project\TemplateEngines;
 use Crest\Project\Config;
 use Crest\Project\ProjectLocator;
 

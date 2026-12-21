@@ -14,26 +14,29 @@ declare(strict_types=1);
 namespace Crest\Command;
 
 use Crest\Console\Command\Command;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Rules;
 use Crest\Contracts\Flavor\HasModels;
+use Crest\Creation\DatabaseChoice;
+use Crest\Creation\DatabaseSetup;
+use Crest\Creation\Exceptions\ConfigExists;
+use Crest\Creation\Exceptions\NoComposerProject;
+use Crest\Creation\Questions;
+use Crest\Creation\Settings;
+use Crest\Creation\Skeletons;
+use Crest\Creation\Survey;
+use Crest\Creation\TemplateEngines;
 use Crest\Flavor\Flavor;
 use Crest\Flavor\Flavors;
-use Crest\Generator\Project\DatabaseChoice;
-use Crest\Generator\Project\DatabaseSetup;
-use Crest\Generator\Project\Skeletons;
-use Crest\Generator\Project\TemplateEngines;
 use Crest\Identity\Tool;
 use Crest\Paths;
 use Crest\Project\Config;
 use Crest\Project\Manifest;
 use Crest\Project\ProjectLocator;
-use Crest\Project\Settings;
-use Crest\Project\Survey;
+use Crest\Project\Psr4Map;
 use Crest\Stub\ArtifactWriter;
 use Crest\Stub\Stub;
 
@@ -95,7 +98,7 @@ final class InitCommand extends Command
         $force = true === $input->option('force');
 
         if (true === is_file($file) && false === $force) {
-            throw new Exception(sprintf('%s exists; pass --force to overwrite', $file));
+            throw new ConfigExists($root);
         }
 
         // Before the questions: a refused flavor or database asks nothing.
@@ -107,7 +110,7 @@ final class InitCommand extends Command
         $flavors   = array_map(Flavor::from(...), Skeletons::flavors());
         $proposal  = Survey::settings($root, $flavors);
         $namespace = Questions::namespace($output, $proposal->namespace, $root);
-        $folder    = Survey::folder($root, $namespace);
+        $folder    = Psr4Map::of($root)->folderOf($namespace);
 
         // The proposals follow the namespace answer: the flavor, the front
         // controller and the paths come from its folder.
@@ -192,6 +195,6 @@ final class InitCommand extends Command
     private function root(Input $input): string
     {
         return ProjectLocator::project(ProjectLocator::start($input->optionStringOrNull('directory')))
-            ?? throw new Exception('no composer.json found; crest init needs a composer project');
+            ?? throw new NoComposerProject();
     }
 }

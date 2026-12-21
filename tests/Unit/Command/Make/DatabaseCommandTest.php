@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command\Make;
 
 use Crest\Command\Make\DatabaseCommand;
-use Crest\Console\Exceptions\Exception;
+use Crest\Creation\Exceptions\NoDatabaseToAdd;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use Crest\Tests\Support\Project\EmptyFront;
 use Crest\Tests\Support\Project\FailingDatabaseFront;
@@ -407,7 +407,7 @@ final class DatabaseCommandTest extends TestCase
     {
         // Only the kernel applies the rules. A direct call skips them, so the
         // setup refuses the choice none itself.
-        $this->expectException(Exception::class);
+        $this->expectException(NoDatabaseToAdd::class);
         $this->expectExceptionMessage('no database to add; choose mariadb, mysql, pgsql or sqlite');
 
         $this->handleDirectly(new DatabaseCommand(), ['none', '--directory=' . $this->root]);

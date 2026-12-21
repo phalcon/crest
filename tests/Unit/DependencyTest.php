@@ -43,6 +43,17 @@ final class DependencyTest extends TestCase
      */
     private const RULES = [
         'Crest\\Attribute' => [],
+        'Crest\\Creation'  => [
+            'Crest\\Console',
+            'Crest\\Database',
+            'Crest\\Flavor',
+            'Crest\\Generator',
+            'Crest\\Identity',
+            'Crest\\Paths',
+            'Crest\\Process',
+            'Crest\\Project',
+            'Crest\\Stub',
+        ],
         'Crest\\Database'  => ['Crest\\Flavor', 'Crest\\Project'],
         'Crest\\Flavor'    => [],
         'Crest\\Identity'  => [],

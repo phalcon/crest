@@ -40,8 +40,8 @@
                 "Crest\\Stub\\Stub::render",
                 "Crest\\Project\\Manifest::read",
                 "Crest\\Command\\ServeCommand::envValue",
-                // Guarded by is_file() in Survey::runtime().
-                "Crest\\Project\\Survey::services",
+                // Guarded by is_file() in ComposeFile::of(), where each caller gets the file.
+                "Crest\\Creation\\ComposeFile::services",
                 // Same guarantee from further off: sources() only ever yields
                 // paths it has confirmed with is_file(), or glob() results.
                 "Crest\\Command\\Stub\\PublishCommand::handle",
@@ -51,7 +51,7 @@
                 // Same as Locator::start: getcwd() returns false only when
                 // the working directory cannot be read, which the suite
                 // cannot cause.
-                "Crest\\Command\\NewCommand::parent",
+                "Crest\\Creation\\ProjectName::parent",
                 // Environment branch. See the note on Identical below.
                 "Crest\\Command\\AboutCommand::phalcon",
                 // The root exists: its crest.php was found. realpath() cannot
@@ -61,8 +61,8 @@
                 // with strtr(), which takes an int too, so the cast changes
                 // nothing at runtime. It stays because the replacements are
                 // array<string, string> and PHPStan holds them to that.
-                "Crest\\Command\\NewCommand::handle",
-                // The same reason as for NewCommand::handle: the column is an
+                "Crest\\Creation\\ProjectFiles::write",
+                // The same reason as for ProjectFiles::write: the column is an
                 // integer when it is a number.
                 "Crest\\Command\\Make\\ModelCommand::properties",
                 // A numeric column is an integer key. A property name cannot
@@ -137,7 +137,7 @@
                 // The max() seed only stops max() from failing on no paths.
                 // With no paths, the loop does not use the width. With paths,
                 // each key is longer than the seed.
-                "Crest\\Project\\Settings::pathLines",
+                "Crest\\Creation\\Settings::pathLines",
                 // The same reason: a quoted column has two characters or
                 // more, so each one is longer than the seed.
                 "Crest\\Command\\Make\\ModelCommand::columnMap"
@@ -177,7 +177,7 @@
                 // The guard that the suite cannot reach. See Throw_.
                 "Crest\\Process\\ShellRunner::start",
                 // The same reason as for DecrementInteger.
-                "Crest\\Project\\Settings::pathLines"
+                "Crest\\Creation\\Settings::pathLines"
             ]
         },
         "InstanceOf_": {

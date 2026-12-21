@@ -15,7 +15,7 @@ namespace Crest\Project;
 
 /**
  * The layout of a project that `crest new` writes: the names that the
- * project stubs and the commands must agree on. NewCommand gives them to the
+ * project stubs and the commands must agree on. ProjectFiles gives them to the
  * stubs as placeholders. `serve`, `init` and the default paths read them
  * here. A stub that keeps its placeholders thus agrees with crest.
  */

@@ -15,6 +15,7 @@ namespace Crest\Tests\Database\Command;
 
 use Crest\Tests\Support\Migrations\CustomersMigration;
 use PDO;
+use Phalcon\Db\Adapter\Pdo\Sqlite;
 
 /**
  * `crest new --database=sqlite` (#54, spec 4.2): the DbProvider of the
@@ -71,6 +72,8 @@ final class NewCommandSqliteTest extends AbstractNewCommandTestCase
         $project = $this->generate('mvc', 'sqlite', self::MVC);
 
         $this->createCustomers($project . '/storage/database.sqlite');
+
+        $this->assertInstanceOf(Sqlite::class, $this->mvcDatabase($project));
 
         $this->makeModel($project, 'customers', 'CustomersBase');
     }
