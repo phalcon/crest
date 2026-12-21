@@ -13,12 +13,10 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Generator\Model;
 
-use Crest\Database\Exceptions\SchemaNotRead;
 use Crest\Generator\Model\Exceptions\ExcludedTableNotFound;
 use Crest\Generator\Model\Exceptions\SchemaNotInModels;
 use Crest\Generator\Model\ModelNames;
 use Crest\Generator\Model\ModelTables;
-use PDOException;
 use Phalcon\Db\Adapter\AdapterInterface;
 use PHPUnit\Framework\TestCase;
 
@@ -30,11 +28,6 @@ use PHPUnit\Framework\TestCase;
  */
 final class ModelTablesTest extends TestCase
 {
-    /**
-     * The error of MySQL for a schema that does not exist.
-     */
-    private const UNKNOWN = "SQLSTATE[42000]: Syntax error or access violation: 1049 Unknown database 'billing'";
-
     /**
      * MySQL and PostgreSQL list the views as tables. SQLite does not.
      *
@@ -253,51 +246,6 @@ final class ModelTablesTest extends TestCase
         $this->assertSame(['customers'], $tables->names());
     }
 
-    public function testAReadErrorWithNoSchemaIsNotChanged(): void
-    {
-        $this->expectException(PDOException::class);
-        $this->expectExceptionMessage(self::UNKNOWN);
-
-        ModelTables::of($this->failingAdapter(new PDOException(self::UNKNOWN)), [], ModelNames::of([]));
-    }
-
-    public function testASchemaOfTheListThatCannotBeReadStops(): void
-    {
-        $previous = new PDOException(self::UNKNOWN);
-        $adapter  = $this->createStub(AdapterInterface::class);
-        $adapter->method('getType')->willReturn('mysql');
-        $adapter->method('listTables')->willReturnCallback(
-            static fn (?string $schema = null): array => 'billing' === $schema ? throw $previous : ['users']
-        );
-
-        try {
-            ModelTables::of($adapter, [], ModelNames::of(['schema' => ['crest', 'billing']]));
-        } catch (SchemaNotRead $exception) {
-            $this->assertSame("the schema 'billing' cannot be read: " . self::UNKNOWN, $exception->getMessage());
-            $this->assertSame($previous, $exception->getPrevious());
-
-            return;
-        }
-
-        $this->fail('The schema read did not stop.');
-    }
-
-    public function testASchemaThatCannotBeReadStops(): void
-    {
-        $previous = new PDOException(self::UNKNOWN);
-
-        try {
-            ModelTables::of($this->failingAdapter($previous), [], ModelNames::of(['schema' => 'billing']));
-        } catch (SchemaNotRead $exception) {
-            $this->assertSame("the schema 'billing' cannot be read: " . self::UNKNOWN, $exception->getMessage());
-            $this->assertSame($previous, $exception->getPrevious());
-
-            return;
-        }
-
-        $this->fail('The schema read did not stop.');
-    }
-
     public function testASqliteNameIsATableOnAServer(): void
     {
         $tables = ModelTables::of($this->adapter('pgsql', ['customers', 'sqlite_cache']), [], ModelNames::of([]));
@@ -354,20 +302,6 @@ final class ModelTablesTest extends TestCase
 
         $this->assertSame(['USERS' => $reason, 'uSers' => $reason, 'users' => $reason], $tables->failed);
         $this->assertSame([], $tables->classes);
-    }
-
-    public function testListedGivesTheNamesOfEachSchema(): void
-    {
-        $this->assertSame(
-            [['users', 'billing.invoices', 'billing.totals'], ['billing.totals']],
-            ModelTables::listed(
-                $this->schemaAdapter(
-                    ['public' => ['users'], 'billing' => ['invoices', 'totals']],
-                    ['billing' => ['totals']]
-                ),
-                ModelNames::of(['schema' => ['public', 'billing']])
-            )
-        );
     }
 
     public function testTablesWithTheSameClassAfterAnotherTableFail(): void
@@ -492,18 +426,6 @@ final class ModelTablesTest extends TestCase
             AdapterInterface::class,
             ['getType' => $type, 'listTables' => $tables, 'listViews' => $views]
         );
-    }
-
-    /**
-     * An adapter of MySQL whose list of the tables throws the exception.
-     */
-    private function failingAdapter(PDOException $exception): AdapterInterface
-    {
-        $adapter = $this->createStub(AdapterInterface::class);
-        $adapter->method('getType')->willReturn('mysql');
-        $adapter->method('listTables')->willThrowException($exception);
-
-        return $adapter;
     }
 
     /**

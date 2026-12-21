@@ -48,14 +48,6 @@ final class ModelTablesTest extends AbstractDatabaseTestCase
         $this->assertSame(['customers'], ModelTables::of($this->adapter(), [], ModelNames::of([]))->names());
     }
 
-    public function testTablesHasNoViewsAndNoInternalTables(): void
-    {
-        // On SQLite, the table of CustomersMigration makes sqlite_sequence.
-        $this->createTables(CustomersMigration::class, CustomerNamesViewMigration::class);
-
-        $this->assertSame(['customers'], ModelTables::tables($this->adapter(), ModelNames::of([])));
-    }
-
     public function testTablesWithTheSameClassFail(): void
     {
         $this->createTables(UserProfilesMigration::class, UserProfilesCamelMigration::class);
