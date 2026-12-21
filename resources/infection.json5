@@ -64,11 +64,11 @@
                 "Crest\\Creation\\ProjectFiles::write",
                 // The same reason as for ProjectFiles::write: the column is an
                 // integer when it is a number.
-                "Crest\\Command\\Make\\ModelCommand::properties",
+                "Crest\\Generator\\Model\\ModelFragments::properties",
                 // A numeric column is an integer key. A property name cannot
                 // start with a digit, so it is never the text of the column,
                 // and both compares give true.
-                "Crest\\Command\\Make\\ModelCommand::mapped",
+                "Crest\\Generator\\Model\\ModelReader::mapped",
                 // A numeric table is an integer key. It goes only into keys,
                 // sprintf() and implode(), which give the same text. It stays
                 // because the return type is array<string, string> and
@@ -140,7 +140,7 @@
                 "Crest\\Creation\\Settings::pathLines",
                 // The same reason: a quoted column has two characters or
                 // more, so each one is longer than the seed.
-                "Crest\\Command\\Make\\ModelCommand::columnMap"
+                "Crest\\Generator\\Model\\ModelFragments::columnMap"
             ]
         },
         "FalseValue": {
@@ -256,7 +256,7 @@
                 // names (in_array()), and Sentence::join() and count() read
                 // only the values of the run list. They stay because the
                 // types are list<string>, and PHPStan holds them to that.
-                "Crest\\Command\\Make\\ModelCommand::read"
+                "Crest\\Generator\\Model\\ModelReader::read"
             ]
         }
     }

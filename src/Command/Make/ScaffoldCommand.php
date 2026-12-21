@@ -183,17 +183,17 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
 
         $key    = $this->primaryKey($columns, $table);
         $models = new ModelCommand();
-        $parts  = $models->readTable($adapter, $config, $module, $names, $table);
+        $plan   = $models->readTable($adapter, $config, $module, $names, $table);
 
-        $this->checkAccessors($parts['names'], $table);
+        $this->checkAccessors($plan->names, $table);
 
-        $elements = FormElements::of($columns, $parts['names']);
+        $elements = FormElements::of($columns, $plan->names);
 
         if (0 === $elements->editCount) {
             throw new Exception(sprintf("table '%s' has no columns for a form", $table));
         }
 
-        $models->writeTable($config, $parts, false, $output, 'make:model --force replaces it');
+        $models->writeTable($config, $plan, false, $output, 'make:model --force replaces it');
 
         $writer = $this->writer($config);
         $base   = $class . 'FormBase';
@@ -243,11 +243,11 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
             'class'          => $placement->class,
             'form'           => $class . 'Form',
             'formNamespace'  => $formNamespace,
-            'key'            => $parts['names'][$key->getName()],
+            'key'            => $plan->names[$key->getName()],
             'keyLabel'       => htmlspecialchars(ucfirst(str_replace('_', ' ', $key->getName()))),
             'keyValue'       => self::keyValue(ColumnTypes::type($key->getType()), $engine),
-            'model'          => $parts['class'],
-            'modelNamespace' => $parts['namespace'],
+            'model'          => $plan->class,
+            'modelNamespace' => $plan->namespace,
             'namespace'      => $placement->namespace,
             'route'          => $route,
             'table'          => $table,
