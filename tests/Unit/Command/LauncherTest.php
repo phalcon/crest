@@ -19,6 +19,7 @@ use Crest\Command\InstallCommand;
 use Crest\Command\NewCommand;
 use Crest\Command\UpCommand;
 use Crest\Commands;
+use Crest\Identity\HostCommands;
 use Crest\Paths;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\GeneratesInAScratchProject;
@@ -265,7 +266,7 @@ final class LauncherTest extends TestCase
     public function testTheLauncherRunsExactlyTheComposeCommandsOnTheHost(): void
     {
         // The launcher keeps its own list of host commands. This holds the
-        // list to Commands::COMPOSE.
+        // list to HostCommands::COMPOSE.
         preg_match_all(
             '/^\s+(\w+)\)/m',
             (string) file_get_contents(
@@ -277,7 +278,7 @@ final class LauncherTest extends TestCase
         $labels = $matches[1];
         sort($labels);
 
-        $this->assertSame(Commands::COMPOSE, $labels);
+        $this->assertSame(HostCommands::COMPOSE, $labels);
     }
 
     /**

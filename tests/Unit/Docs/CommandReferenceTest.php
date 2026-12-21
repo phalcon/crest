@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Docs;
 
 use Crest\Commands;
+use Crest\Identity\Tool;
 use Crest\Tests\Support\Console\FakeCommand;
 use Crest\Tests\Support\Docs\CommandReference;
 use Crest\Tests\Support\InstalledPackages;
@@ -339,7 +340,7 @@ final class CommandReferenceTest extends TestCase
     {
         // A package in the vendor folder adds a command (extra.crest.commands):
         // the guide documents the commands of crest only.
-        $this->installPackages($this->root, [[Commands::KEY => ['commands' => ['zz:package' => FakeCommand::class]]]]);
+        $this->installPackages($this->root, [[Tool::KEY => ['commands' => ['zz:package' => FakeCommand::class]]]]);
 
         $reference = new CommandReference('1.0');
 

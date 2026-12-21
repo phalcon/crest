@@ -13,11 +13,11 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Support;
 
-use Crest\Commands;
 use Crest\Console\Command\Command;
 use Crest\Console\Kernel;
 use Crest\Console\Output;
 use Crest\Console\Registry;
+use Crest\Identity\Tool;
 
 /**
  * Runs one command through the real kernel, with the captured streams.
@@ -39,9 +39,9 @@ trait RunsThroughTheKernel
     protected function runThroughKernel(string $name, string $class, array $tokens, bool $interactive = false): int
     {
         $kernel = new Kernel(
-            Commands::NAME,
+            Tool::NAME,
             (new Registry())->add($name, $class),
-            Commands::PACKAGE,
+            Tool::PACKAGE,
             new Output($this->stdout, $this->stderr, false, $this->stdin, $interactive)
         );
 

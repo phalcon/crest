@@ -174,13 +174,6 @@ final class CommandsTest extends TestCase
         $this->assertSame('list', Commands::registry()->defaultName());
     }
 
-    public function testTheHostCommandsAreTheComposeCommandsAndTheWriters(): void
-    {
-        $this->assertSame(['down', 'install', 'up'], Commands::COMPOSE);
-        $this->assertSame(['down', 'install', 'up', 'init', 'new'], Commands::HOST);
-        $this->assertSame(['serve', 'server'], Commands::ON_HOST);
-    }
-
     /**
      * @dataProvider registeredCommands
      *

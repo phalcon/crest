@@ -18,6 +18,7 @@ use Crest\Console\GlobalOptions;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Option;
 use Crest\HandOff;
+use Crest\Identity\HostCommands;
 use Crest\Process\ShellRunner;
 use Crest\Tests\Support\CapturesOutput;
 use Crest\Tests\Support\Process\FakeRunner;
@@ -923,8 +924,8 @@ final class HandOffTest extends TestCase
             [1, ['down', 'install', 'up', 'init', 'new'], ['serve', 'server'], ['config', 'directory']],
             [
                 HandOff::PROTOCOL,
-                Commands::HOST,
-                Commands::ON_HOST,
+                HostCommands::HOST,
+                HostCommands::ON_HOST,
                 array_map(static fn (Option $option): string => $option->name, GlobalOptions::paths()->getOptions()),
             ],
             'The hand-off lists changed. Change HandOff::PROTOCOL, then this snapshot.'

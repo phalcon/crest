@@ -14,10 +14,10 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command\Config;
 
 use Crest\Command\Config\ShowCommand;
-use Crest\Commands;
 use Crest\Console\Kernel;
 use Crest\Console\Output;
 use Crest\Console\Registry;
+use Crest\Identity\Tool;
 use Crest\Tests\Support\CapturesOutput;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
@@ -536,9 +536,9 @@ final class ShowCommandTest extends TestCase
     {
         $registry = (new Registry())->add('config:show', ShowCommand::class);
         $kernel   = new Kernel(
-            Commands::NAME,
+            Tool::NAME,
             $registry,
-            Commands::PACKAGE,
+            Tool::PACKAGE,
             new Output($this->stdout, $this->stderr, false)
         );
 
