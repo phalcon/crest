@@ -15,10 +15,10 @@ namespace Crest\Command\Guide;
 
 use Crest\Contracts\Flavor\HasDataMapper;
 use Crest\Database\Database;
+use Crest\Database\TableList;
 use Crest\Database\TableNames;
 use Crest\Flavor\Flavors;
 use Crest\Generator\Model\ModelNames;
-use Crest\Generator\Model\ModelTables;
 use Crest\Project\Config;
 
 use function sort;
@@ -41,7 +41,7 @@ final class ProjectTables
     {
         $tables = Flavors::of($config->flavor()) instanceof HasDataMapper
             ? TableNames::of(Database::connection($config))
-            : ModelTables::tables(Database::adapter($config), ModelNames::of($config->models()));
+            : TableList::tables(Database::adapter($config), ModelNames::of($config->models()));
 
         sort($tables, SORT_STRING);
 

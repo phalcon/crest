@@ -15,9 +15,8 @@ namespace Crest\Generator\Model;
 
 use Crest\Contracts\Generator\Model\Exceptions\ModelThrowable;
 use Crest\Contracts\Project\Exceptions\ProjectThrowable;
-use Crest\Database\Exceptions\SchemaNotRead;
+use Crest\Database\TableList;
 use Crest\Generator\Model\Exceptions\ExcludedTableNotFound;
-use PDOException;
 use Phalcon\Db\Adapter\AdapterInterface;
 
 use function array_diff;
@@ -29,7 +28,6 @@ use function implode;
 use function in_array;
 use function sort;
 use function sprintf;
-use function str_starts_with;
 use function strtolower;
 
 use const SORT_STRING;
@@ -71,45 +69,6 @@ final class ModelTables
     }
 
     /**
-     * The names of the tables and of the views of each schema of
-     * models.schema (#86), by ModelNames::name(). With no key, those of the
-     * default schema of the connection. MySQL and PostgreSQL also list the
-     * views as tables, SQLite does not.
-     *
-     * @return array{list<string>, list<string>} The tables, and the views
-     */
-    public static function listed(AdapterInterface $adapter, ModelNames $names): array
-    {
-        $listed = [];
-        $views  = [];
-
-        foreach ([] === $names->schemas() ? [null] : $names->schemas() as $schema) {
-            // MySQL and MariaDB throw for a schema that does not exist.
-            // PostgreSQL gives no tables (spec 3.7). With no schema, the
-            // error does not change.
-            try {
-                $found = $adapter->listTables($schema);
-            } catch (PDOException $exception) {
-                if (null === $schema) {
-                    throw $exception;
-                }
-
-                throw new SchemaNotRead($exception, $schema);
-            }
-
-            foreach ($found as $table) {
-                $listed[] = $names->name($schema, $table);
-            }
-
-            foreach ($adapter->listViews($schema) as $view) {
-                $views[] = $names->name($schema, $view);
-            }
-        }
-
-        return [$listed, $views];
-    }
-
-    /**
      * The tables of the database for --all. A name of --exclude that the
      * database does not have stops crest before it writes a file: with a
      * typo, crest would write the table that the user wants to skip.
@@ -129,9 +88,9 @@ final class ModelTables
         // name <default>.<table> is the table (#86).
         $exclude = array_map(static fn (string $name): string => $names->nameOf($name), $exclude);
 
-        [$listed, $views] = self::listed($adapter, $names);
+        [$listed, $views] = TableList::listed($adapter, $names);
 
-        $tables = self::filtered($adapter, $listed, $views);
+        $tables = TableList::filtered($adapter, $listed, $views);
 
         // MySQL and PostgreSQL also list the views as tables, SQLite does
         // not. So the views come from listViews() on each driver.
@@ -178,19 +137,6 @@ final class ModelTables
         [$classes, $failed] = self::classes($tables, $names->withTables([...$listed, ...$views]));
 
         return new self($classes, $failed, $notes, $tables);
-    }
-
-    /**
-     * The tables of the database, with no views and no internal tables of
-     * SQLite, for the questions of guide.
-     *
-     * @return list<string>
-     */
-    public static function tables(AdapterInterface $adapter, ModelNames $names): array
-    {
-        [$listed, $views] = self::listed($adapter, $names);
-
-        return self::filtered($adapter, $listed, $views);
     }
 
     /**
@@ -252,32 +198,6 @@ final class ModelTables
         }
 
         return [$classes, $failed];
-    }
-
-    /**
-     * The listed names without the views and the internal tables of SQLite.
-     *
-     * @param list<string> $listed
-     * @param list<string> $views
-     *
-     * @return list<string>
-     */
-    private static function filtered(AdapterInterface $adapter, array $listed, array $views): array
-    {
-        $sqlite = 'sqlite' === $adapter->getType();
-        $tables = [];
-
-        foreach ($listed as $table) {
-            // SQLite rejects a user table whose name starts with sqlite_, in
-            // any case. On the other servers, it is a usual name.
-            $internal = $sqlite && str_starts_with(strtolower($table), 'sqlite_');
-
-            if (false === $internal && false === in_array($table, $views, true)) {
-                $tables[] = $table;
-            }
-        }
-
-        return $tables;
     }
 
     /**

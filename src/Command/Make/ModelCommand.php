@@ -30,6 +30,7 @@ use Crest\Contracts\Stub\Exceptions\StubThrowable;
 use Crest\Database\ColumnTypes;
 use Crest\Database\Database;
 use Crest\Database\ForeignKeys;
+use Crest\Database\TableList;
 use Crest\Flavor\Flavor;
 use Crest\Generator\Model\BaseAttributes;
 use Crest\Generator\Model\Exceptions\ExcludeWithoutTable;
@@ -503,7 +504,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
         // With a list of schemas, the class of a table of another schema
         // needs the names of the other tables (#86).
         if (true === $names->isList()) {
-            $names = $names->withTables(array_merge(...ModelTables::listed($adapter, $names)));
+            $names = $names->withTables(array_merge(...TableList::listed($adapter, $names)));
         }
 
         $class              = $names->classOf($table);
