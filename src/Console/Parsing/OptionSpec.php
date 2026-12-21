@@ -13,10 +13,10 @@ declare(strict_types=1);
 
 namespace Crest\Console\Parsing;
 
-use Crest\Console\Parsing\Exceptions\Exception;
+use Crest\Console\Parsing\Exceptions\MissingMode;
+use Crest\Console\Parsing\Exceptions\UnknownMode;
 
 use function explode;
-use function sprintf;
 use function str_contains;
 
 /**
@@ -37,11 +37,11 @@ final class OptionSpec
             // OptionMode::None is backed by '', so tryFrom('') would silently
             // turn the malformed spec 'name=' into a flag.
             if ('' === $suffix) {
-                throw new Exception(sprintf("option spec '%s=' is missing a mode", $spec));
+                throw new MissingMode($spec);
             }
 
             $mode = OptionMode::tryFrom($suffix)
-                ?? throw new Exception(sprintf("unknown option mode '=%s'", $suffix));
+                ?? throw new UnknownMode($suffix);
         }
 
         $short = null;

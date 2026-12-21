@@ -13,9 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Console\Parsing;
 
-use Crest\Console\Parsing\Exceptions\Exception;
-
-use function sprintf;
+use Crest\Console\Parsing\Exceptions\OptionAlreadyDeclared;
+use Crest\Console\Parsing\Exceptions\RequiredAfterOptional;
 
 /**
  * A command's schema. Declared once, then used for four things: binding argv
@@ -59,13 +58,7 @@ final class Definition
         if (true === $required) {
             foreach ($this->arguments as $existing) {
                 if (false === $existing->required) {
-                    throw new Exception(
-                        sprintf(
-                            "required argument '%s' cannot follow optional argument '%s'",
-                            $name,
-                            $existing->name
-                        )
-                    );
+                    throw new RequiredAfterOptional($name, $existing->name);
                 }
             }
         }
@@ -189,11 +182,11 @@ final class Definition
     private function guardAgainstCollision(Option $option): void
     {
         if (null !== $this->findOption($option->name)) {
-            throw new Exception(sprintf("option '--%s' is already declared", $option->name));
+            throw new OptionAlreadyDeclared('--' . $option->name);
         }
 
         if (null !== $option->short && null !== $this->findOption($option->short)) {
-            throw new Exception(sprintf("option '-%s' is already declared", $option->short));
+            throw new OptionAlreadyDeclared('-' . $option->short);
         }
     }
 }

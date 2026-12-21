@@ -13,14 +13,17 @@ declare(strict_types=1);
 
 namespace Crest\Console\Parsing;
 
-use Crest\Console\Parsing\Exceptions\Exception;
+use Crest\Console\Parsing\Exceptions\MissingArgument;
+use Crest\Console\Parsing\Exceptions\OptionNeedsValue;
+use Crest\Console\Parsing\Exceptions\OptionTakesNoValue;
+use Crest\Console\Parsing\Exceptions\UnexpectedArgument;
+use Crest\Console\Parsing\Exceptions\UnknownOption;
 
 use function array_key_exists;
 use function array_keys;
 use function array_shift;
 use function count;
 use function explode;
-use function sprintf;
 use function str_contains;
 use function str_split;
 use function str_starts_with;
@@ -97,7 +100,7 @@ final class Binder
                 return false;
             }
 
-            throw new Exception(sprintf("unknown option '--%s'", $token));
+            throw new UnknownOption('--' . $token);
         }
 
         $options[$option->name] = $this->valueFor($option, $value, $tokens, true, $lenient);
@@ -140,7 +143,7 @@ final class Binder
         foreach ($letters as $index => $letter) {
             $option = $this->definition->findOption($letter);
             if (null === $option) {
-                throw new Exception(sprintf("unknown option '-%s'", $letter));
+                throw new UnknownOption('-' . $letter);
             }
 
             // Only the final letter in a cluster may consume the next token:
@@ -223,7 +226,7 @@ final class Binder
             }
 
             if (true === $argument->required) {
-                throw new Exception(sprintf("missing required argument '%s'", $argument->name));
+                throw new MissingArgument($argument->name);
             }
 
             $resolved[$argument->name] = $argument->default;
@@ -231,9 +234,7 @@ final class Binder
 
         $extra = count($positionals) - count($arguments);
         if ($extra > 0) {
-            throw new Exception(
-                sprintf("unexpected argument '%s'", $positionals[count($arguments)])
-            );
+            throw new UnexpectedArgument($positionals[count($arguments)]);
         }
 
         return $resolved;
@@ -275,7 +276,7 @@ final class Binder
     ): mixed {
         if ($option->mode === OptionMode::None) {
             if (null !== $attached && false === $lenient) {
-                throw new Exception(sprintf("option '--%s' takes no value", $option->name));
+                throw new OptionTakesNoValue($option->name);
             }
 
             return true;
@@ -300,7 +301,7 @@ final class Binder
                 return null;
             }
 
-            throw new Exception(sprintf("option '--%s' requires a value", $option->name));
+            throw new OptionNeedsValue($option->name);
         }
 
         if ($option->mode === OptionMode::List) {
