@@ -34,6 +34,6 @@ final class TableListTest extends AbstractDatabaseTestCase
         // On SQLite, the table of CustomersMigration makes sqlite_sequence.
         $this->createTables(CustomersMigration::class, CustomerNamesViewMigration::class);
 
-        $this->assertSame(['customers'], TableList::tables($this->adapter(), ModelNames::of([])));
+        $this->assertSame(['customers'], TableList::tables($this->adapter(), ModelNames::of([])->schemaNames));
     }
 }

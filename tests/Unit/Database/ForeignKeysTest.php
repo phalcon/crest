@@ -126,8 +126,8 @@ final class ForeignKeysTest extends TestCase
 
         $names = ModelNames::of(['schema' => 'billing']);
 
-        $this->assertSame([$key], ForeignKeys::read($adapter, '', $names)->of('bills'));
-        $this->assertSame([$key], ForeignKeys::read($adapter, 'Bills', $names)->of('Bills'));
+        $this->assertSame([$key], ForeignKeys::read($adapter, '', $names->schemaNames)->of('bills'));
+        $this->assertSame([$key], ForeignKeys::read($adapter, 'Bills', $names->schemaNames)->of('Bills'));
     }
 
     public function testReadKeepsEachKeyOnSqlite(): void
@@ -151,7 +151,7 @@ final class ForeignKeysTest extends TestCase
                 ['receipts' => [$this->schemaKey('receipts', 'customer_id', 'BILLING', 'customers')]]
             ),
             '',
-            ModelNames::of(['schema' => ['public', 'Billing']])
+            ModelNames::of(['schema' => ['public', 'Billing']])->schemaNames
         );
 
         $this->assertSame('Billing.customers', $keys->of('receipts')[0]->getReferencedTable());
@@ -185,7 +185,7 @@ final class ForeignKeysTest extends TestCase
                 ['billing.payments' => [$this->schemaKey('payments', 'customer_id', 'public', 'customers')]]
             ),
             '',
-            ModelNames::of(['schema' => ['public', 'billing']])
+            ModelNames::of(['schema' => ['public', 'billing']])->schemaNames
         );
 
         $this->assertCount(1, $keys->of('billing.payments'));
@@ -205,7 +205,7 @@ final class ForeignKeysTest extends TestCase
                 ['2024' => [$this->key('2024', 'customer_id', 'customers')]]
             ),
             '',
-            ModelNames::of(['schema' => ['public', 'billing']])
+            ModelNames::of(['schema' => ['public', 'billing']])->schemaNames
         );
 
         $this->assertSame('customers', $keys->of('2024')[0]->getReferencedTable());
@@ -219,7 +219,7 @@ final class ForeignKeysTest extends TestCase
                 ['receipts' => [$this->schemaKey('receipts', 'customer_id', 'billing', 'customers')]]
             ),
             '',
-            ModelNames::of(['schema' => ['public', 'billing']])
+            ModelNames::of(['schema' => ['public', 'billing']])->schemaNames
         );
         $key  = $keys->of('receipts')[0];
 
@@ -242,7 +242,7 @@ final class ForeignKeysTest extends TestCase
         $keys = ForeignKeys::read(
             $this->schemaAdapter(['billing' => ['bills', 'vendors']], ['bills' => [$key]]),
             '',
-            ModelNames::of(['schema' => ['billing']])
+            ModelNames::of(['schema' => ['billing']])->schemaNames
         );
 
         $this->assertSame([$key], $keys->of('bills'));
@@ -262,7 +262,7 @@ final class ForeignKeysTest extends TestCase
                 ]
             ),
             '',
-            ModelNames::of(['schema' => ['public', 'billing']])
+            ModelNames::of(['schema' => ['public', 'billing']])->schemaNames
         );
 
         // The key after the key to crm stays a key of the list.
@@ -282,7 +282,7 @@ final class ForeignKeysTest extends TestCase
                 ['billing.Payments' => [$this->schemaKey('Payments', 'customer_id', 'public', 'customers')]]
             ),
             'billing.Payments',
-            ModelNames::of(['schema' => ['public', 'billing']])
+            ModelNames::of(['schema' => ['public', 'billing']])->schemaNames
         );
 
         $this->assertSame('customers', $keys->of('billing.Payments')[0]->getReferencedTable());
@@ -296,7 +296,7 @@ final class ForeignKeysTest extends TestCase
                 ['billing.bills' => [$this->key('bills', 'vendor_id', 'vendors')]]
             ),
             '',
-            ModelNames::of(['schema' => ['public', 'billing']])
+            ModelNames::of(['schema' => ['public', 'billing']])->schemaNames
         );
 
         $this->assertSame('billing.vendors', $keys->of('billing.bills')[0]->getReferencedTable());

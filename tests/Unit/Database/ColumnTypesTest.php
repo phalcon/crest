@@ -144,7 +144,11 @@ final class ColumnTypesTest extends TestCase
 
         $this->assertSame(
             ['total' => 'string'],
-            ColumnTypes::ofName($adapter, ModelNames::of(['schema' => ['public', 'billing']]), 'billing.invoices')
+            ColumnTypes::ofName(
+                $adapter,
+                ModelNames::of(['schema' => ['public', 'billing']])->schemaNames,
+                'billing.invoices'
+            )
         );
     }
 
@@ -179,7 +183,7 @@ final class ColumnTypesTest extends TestCase
     private function error(AdapterInterface $adapter, array $schemas, string $name): string
     {
         try {
-            ColumnTypes::ofName($adapter, ModelNames::of(['schema' => $schemas]), $name);
+            ColumnTypes::ofName($adapter, ModelNames::of(['schema' => $schemas])->schemaNames, $name);
         } catch (DatabaseThrowable $exception) {
             return $exception->getMessage();
         }

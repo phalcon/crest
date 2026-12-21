@@ -35,7 +35,7 @@ final class TableListTest extends TestCase
         $this->expectException(PDOException::class);
         $this->expectExceptionMessage(self::UNKNOWN);
 
-        TableList::listed($this->failingAdapter(new PDOException(self::UNKNOWN)), ModelNames::of([]));
+        TableList::listed($this->failingAdapter(new PDOException(self::UNKNOWN)), ModelNames::of([])->schemaNames);
     }
 
     public function testASchemaOfTheListThatCannotBeReadStops(): void
@@ -48,7 +48,7 @@ final class TableListTest extends TestCase
         );
 
         try {
-            TableList::listed($adapter, ModelNames::of(['schema' => ['crest', 'billing']]));
+            TableList::listed($adapter, ModelNames::of(['schema' => ['crest', 'billing']])->schemaNames);
         } catch (SchemaNotRead $exception) {
             $this->assertSame("the schema 'billing' cannot be read: " . self::UNKNOWN, $exception->getMessage());
             $this->assertSame($previous, $exception->getPrevious());
@@ -64,7 +64,7 @@ final class TableListTest extends TestCase
         $previous = new PDOException(self::UNKNOWN);
 
         try {
-            TableList::listed($this->failingAdapter($previous), ModelNames::of(['schema' => 'billing']));
+            TableList::listed($this->failingAdapter($previous), ModelNames::of(['schema' => 'billing'])->schemaNames);
         } catch (SchemaNotRead $exception) {
             $this->assertSame("the schema 'billing' cannot be read: " . self::UNKNOWN, $exception->getMessage());
             $this->assertSame($previous, $exception->getPrevious());
@@ -84,7 +84,7 @@ final class TableListTest extends TestCase
                     ['public' => ['users'], 'billing' => ['invoices', 'totals']],
                     ['billing' => ['totals']]
                 ),
-                ModelNames::of(['schema' => ['public', 'billing']])
+                ModelNames::of(['schema' => ['public', 'billing']])->schemaNames
             )
         );
     }
