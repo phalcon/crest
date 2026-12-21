@@ -59,6 +59,13 @@ final class DependencyTest extends TestCase
         'Crest\\Generator\\Action'     => ['Crest\\Database', 'Crest\\Paths', 'Crest\\Project', 'Crest\\Stub'],
         'Crest\\Generator\\Controller' => ['Crest\\Database', 'Crest\\Project', 'Crest\\Stub'],
         'Crest\\Generator\\Model'      => ['Crest\\Attribute', 'Crest\\Database', 'Crest\\Project', 'Crest\\Stub'],
+        'Crest\\Generator\\Scaffold'   => [
+            'Crest\\Database',
+            'Crest\\Generator\\Controller',
+            'Crest\\Generator\\Model',
+            'Crest\\Project',
+            'Crest\\Stub',
+        ],
         'Crest\\Identity'              => [],
         'Crest\\Process'               => [],
         'Crest\\Project'               => ['Crest\\Flavor', 'Crest\\Identity', 'Crest\\Process'],
