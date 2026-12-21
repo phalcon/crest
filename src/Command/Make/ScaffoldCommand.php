@@ -14,42 +14,23 @@ declare(strict_types=1);
 namespace Crest\Command\Make;
 
 use Crest\Command\ProjectCommand;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Contracts\Command\TakesATable;
-use Crest\Creation\TemplateEngines;
 use Crest\Database\ColumnTypes;
 use Crest\Database\Database;
-use Crest\Database\Exceptions\CompositePrimaryKey;
-use Crest\Database\Exceptions\NoPrimaryKey;
 use Crest\Flavor\Flavor;
-use Crest\Generator\Controller\ControllerBase;
-use Crest\Generator\Controller\ControllerRoute;
-use Crest\Generator\FormElements;
 use Crest\Generator\Model\ArtifactFolder;
 use Crest\Generator\Model\ModelNames;
 use Crest\Generator\Model\ModelReader;
 use Crest\Generator\Model\ModuleLocation;
-use Crest\Project\ClassName;
-use Crest\Project\Config;
+use Crest\Generator\Scaffold\FormElements;
+use Crest\Generator\Scaffold\ScaffoldChecks;
+use Crest\Generator\Scaffold\ScaffoldPlan;
 use Crest\Stub\Outcome;
-use Crest\Stub\Placement;
-use Crest\Stub\Stub;
-use Phalcon\Db\ColumnInterface;
-use Phalcon\Mvc\Model;
 
-use function array_filter;
-use function array_values;
-use function count;
-use function dirname;
-use function htmlspecialchars;
-use function in_array;
-use function method_exists;
 use function sprintf;
-use function str_replace;
-use function ucfirst;
 
 /**
  * Generates the CRUD pages of one table for an MVC project (#56): a model, a
@@ -76,24 +57,7 @@ use function ucfirst;
  */
 final class ScaffoldCommand extends ProjectCommand implements TakesATable
 {
-    private const BASE_FOLDER = 'Base';
-
     private const KEPT = 'Kept %s: it exists; pass --force to replace it';
-
-    /**
-     * The id of the URL as the controller reads it. An integer key is a cast.
-     * The views encode a text key: phtml with rawurlencode(), Volt with its
-     * url_encode filter, which is urlencode() (#85). So the controller decodes
-     * it with the function that goes with the engine.
-     */
-    private static function keyValue(string $type, string $engine): string
-    {
-        if ('int' === $type) {
-            return '(int) $id';
-        }
-
-        return TemplateEngines::VOLT === $engine ? 'urldecode($id)' : 'rawurldecode($id)';
-    }
 
     public function define(): Definition
     {
@@ -118,22 +82,9 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
         $force  = true === $input->option('force');
         $config = $this->config($input);
 
-        // The pages are views (#83).
-        if (false === $config->hasViews()) {
-            throw new Exception(
-                "make:scaffold writes views, and this project has no views ('views' => false in crest.php)"
-            );
-        }
+        ScaffoldChecks::views($config);
 
-        // The views of the engine of the project (#85).
-        $engine = $config->templateEngine();
-
-        if (false === in_array($engine, [Config::PHTML, TemplateEngines::VOLT], true)) {
-            throw new Exception(
-                sprintf("unknown templateEngine '%s' in crest.php; expected phtml or volt", $engine)
-            );
-        }
-
+        $engine = ScaffoldChecks::engine($config);
         $value  = $input->optionStringOrNull('module');
         $module = null === $value ? null : ModuleLocation::existing($config, $value);
         $names  = ModelNames::of($config->models());
@@ -141,19 +92,12 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
         // A schema that models.schema does not have stops before the boot,
         // and <default>.<table> is the table (#86).
         $table = $names->schemaNames->nameOf($table);
-
-        $class = $names->tableClasses->classOf($table);
-
-        $route  = ControllerRoute::of($table, $class . ControllerRoute::SUFFIX);
-
-        $folder = new ArtifactFolder($config, $module);
-
-        [$formFolder, $formNamespace]             = $folder->of('form', ModuleLocation::FORMS);
-        [$controllerFolder, $controllerNamespace] = $folder->of('controller', ModuleLocation::CONTROLLERS);
-
-        // The result is not necessary: this stops the command before the boot when
-        // no psr-4 entry covers the path of the models.
-        $folder->of('model', ModuleLocation::MODELS);
+        $plan  = ScaffoldPlan::of(
+            new ArtifactFolder($config, $module),
+            $table,
+            $names->tableClasses->classOf($table),
+            $engine
+        );
 
         $adapter = Database::adapter($config);
 
@@ -166,37 +110,23 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
             $names->schemaNames->schemaOf($table)
         );
 
-        $key    = $this->primaryKey($columns, $table);
-        $plan   = (new ModelReader($this->stub($config)))->readTable($adapter, $config, $module, $names, $table);
+        $key   = ScaffoldChecks::primaryKey($columns, $table);
+        $model = (new ModelReader($this->stub($config)))->readTable($adapter, $config, $module, $names, $table);
 
-        $this->checkAccessors($plan->names, $table);
+        ScaffoldChecks::accessors($model->names, $table);
 
-        $elements = FormElements::of($columns, $plan->names);
+        $elements = FormElements::of($columns, $model->names);
 
-        if (0 === $elements->editCount) {
-            throw new Exception(sprintf("table '%s' has no columns for a form", $table));
-        }
+        ScaffoldChecks::formColumns($elements, $table);
 
-        $this->writeTable($config, $plan, false, $output, 'make:model --force replaces it');
+        $this->writeTable($config, $model, false, $output, 'make:model --force replaces it');
 
         $writer = $this->writer($config);
-        $base   = $class . 'FormBase';
-        $file   = $formFolder . '/' . self::BASE_FOLDER . '/' . $base . '.php';
 
         $this->reportOwned(
             $output,
-            $writer->renderOwned(
-                $file,
-                'scaffold-form-base',
-                [
-                    'class'     => $base,
-                    'command'   => 'make:scaffold ' . $table . (null === $module ? '' : ' --module=' . $module->key),
-                    'elements'  => $elements->code,
-                    'imports'   => $elements->imports,
-                    'namespace' => $formNamespace . '\\' . self::BASE_FOLDER,
-                ]
-            ),
-            $file
+            $writer->renderOwned($plan->formBase, 'scaffold-form-base', $plan->formBaseValues($elements)),
+            $plan->formBase
         );
 
         foreach ($elements->skipped as $column) {
@@ -205,82 +135,30 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
 
         $this->report(
             $output,
-            $writer->renderOnce(
-                $formFolder . '/' . $class . 'Form.php',
-                'scaffold-form',
-                [
-                    'base'          => $base,
-                    'baseNamespace' => $formNamespace . '\\' . self::BASE_FOLDER,
-                    'class'         => $class . 'Form',
-                    'namespace'     => $formNamespace,
-                ],
-                $force
-            ),
-            $formFolder . '/' . $class . 'Form.php'
+            $writer->renderOnce($plan->form, 'scaffold-form', $plan->formValues, $force),
+            $plan->form
         );
-
-        $placement = Placement::in($controllerFolder, $controllerNamespace, $class . ControllerRoute::SUFFIX);
-        $url       = (null === $module ? '' : $module->key . '/') . $route;
-        $values    = [
-            'base'           => ControllerBase::NAME,
-            'baseNamespace'  => ControllerBase::namespace($placement->namespace),
-            'class'          => $placement->class,
-            'form'           => $class . 'Form',
-            'formNamespace'  => $formNamespace,
-            'key'            => $plan->names[$key->getName()],
-            'keyLabel'       => htmlspecialchars(ucfirst(str_replace('_', ' ', $key->getName()))),
-            'keyValue'       => self::keyValue(ColumnTypes::type($key->getType()), $engine),
-            'model'          => $plan->class,
-            'modelNamespace' => $plan->namespace,
-            'namespace'      => $placement->namespace,
-            'route'          => $route,
-            'table'          => $table,
-            'url'            => $url,
-        ];
-        $controllerBase = ControllerBase::file(dirname($placement->file));
 
         // The base first: a controller never exists without its base.
         $this->reportOwned(
             $output,
-            $writer->renderOwned(
-                $controllerBase,
-                'controller-base',
-                ['class' => ControllerBase::NAME, 'namespace' => $values['baseNamespace']]
-            ),
-            $controllerBase
+            $writer->renderOwned($plan->controllerBase, 'controller-base', $plan->controllerBaseValues),
+            $plan->controllerBase
         );
+
+        $values = $plan->values($key, $model->names[$key->getName()], $model->class, $model->namespace);
+
         $this->report(
             $output,
-            $writer->renderOnce($placement->file, 'scaffold-controller', $values, $force),
-            $placement->file
+            $writer->renderOnce($plan->controller->file, 'scaffold-controller', $values, $force),
+            $plan->controller->file
         );
 
-        $views = $folder->path('views', ModuleLocation::VIEWS);
-
-        // A Volt view is a .volt file from scaffold-volt-view-<view> (#85).
-        $volt = TemplateEngines::VOLT === $engine ? TemplateEngines::VOLT . '-' : '';
-
-        foreach (['index', 'new', 'edit'] as $view) {
-            $file = $views . '/' . $route . '/' . $view . '.' . $engine;
-
-            $this->report(
-                $output,
-                $writer->renderOnce($file, 'scaffold-' . $volt . 'view-' . $view, $values, $force),
-                $file
-            );
+        foreach ($plan->views as $file => $stub) {
+            $this->report($output, $writer->renderOnce($file, $stub, $values, $force), $file);
         }
 
-        $output->write(
-            $this->stub($config)->render(
-                Stub::FRAGMENT_PREFIX . 'guidance-scaffold' . (null === $module ? '' : '-module'),
-                [
-                    'module'    => null === $module ? '' : $module->key,
-                    'namespace' => $placement->namespace,
-                    'table'     => $table,
-                    'url'       => $url,
-                ]
-            )
-        );
+        $output->write($this->stub($config)->render($plan->guidance, $plan->guidanceValues));
 
         return 0;
     }
@@ -288,59 +166,6 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
     protected function flavors(): array
     {
         return [Flavor::MVC];
-    }
-
-    /**
-     * Form::bind() calls set<Name>() on the entity when it exists, and
-     * Form::getValue() calls get<Name>(). So a column `source` calls
-     * Model::setSource(), and each save fails. PHP finds a method without
-     * regard to case, as Form::toCamelize() needs.
-     *
-     * @param array<string, string> $names The column and its property
-     */
-    private function checkAccessors(array $names, string $table): void
-    {
-        foreach ($names as $column => $property) {
-            $name = ClassName::studly($property);
-
-            if (
-                true === method_exists(Model::class, 'get' . $name)
-                || true === method_exists(Model::class, 'set' . $name)
-            ) {
-                throw new Exception(
-                    sprintf(
-                        "column '%s' gives the property '%s', and Phalcon\\Mvc\\Model has a method with that name; "
-                        . 'give it another name with make:model %s --property=%s=<name>',
-                        $column,
-                        $property,
-                        $table,
-                        $column
-                    )
-                );
-            }
-        }
-    }
-
-    /**
-     * The column of the primary key: the pages find a row by one column.
-     *
-     * @param array<ColumnInterface> $columns
-     */
-    private function primaryKey(array $columns, string $table): ColumnInterface
-    {
-        $keys = array_values(
-            array_filter($columns, static fn (ColumnInterface $column): bool => $column->isPrimary())
-        );
-
-        if ([] === $keys) {
-            throw new NoPrimaryKey($table, 'make:scaffold');
-        }
-
-        if (1 < count($keys)) {
-            throw new CompositePrimaryKey($table, 'make:scaffold');
-        }
-
-        return $keys[0];
     }
 
     /**

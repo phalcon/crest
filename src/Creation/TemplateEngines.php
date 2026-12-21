@@ -17,6 +17,7 @@ use Crest\Console\Output;
 use Crest\Creation\Exceptions\FlavorHasNoViews;
 use Crest\Creation\Exceptions\UnknownTemplateEngine;
 use Crest\Flavor\Flavor;
+use Crest\Project\Config;
 
 use function count;
 use function in_array;
@@ -46,7 +47,7 @@ final class TemplateEngines
     /**
      * The Volt engine (#85). Its views are `.volt` files.
      */
-    public const VOLT = 'volt';
+    public const VOLT = Config::VOLT;
 
     /**
      * @param list<string> $names The engines of the flavor. The first is the
