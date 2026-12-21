@@ -56,7 +56,7 @@
                 "Crest\\Command\\AboutCommand::phalcon",
                 // The root exists: its crest.php was found. realpath() cannot
                 // fail.
-                "Crest\\HandOff::inContainer",
+                "Crest\\HandOff\\Call::inContainer",
                 // (string) Layout::PORT: Stub::render() puts in the values
                 // with strtr(), which takes an int too, so the cast changes
                 // nothing at runtime. It stays because the replacements are
