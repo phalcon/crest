@@ -20,12 +20,14 @@ use Crest\Tests\Support\Console\AbstractFakeCommand;
 use Crest\Tests\Support\Console\ArgumentCommand;
 use Crest\Tests\Support\Console\FakeCommand;
 use Crest\Tests\Support\Console\OptionalArgumentCommand;
+use Crest\Tests\Support\Console\ShadowedCommand;
 use Crest\Tests\Support\Console\ThrowingCommand;
 use Crest\Tests\Support\InstalledPackages;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
+use function class_exists;
 use function file_put_contents;
 use function json_encode;
 use function unlink;
@@ -185,6 +187,16 @@ final class RegistryTest extends TestCase
         $registry = (new Registry())->withDiscovery(self::KEY);
 
         $this->assertSame(['fake' => FakeCommand::class], $registry->all());
+    }
+
+    public function testDiscoveryDoesNotLoadTheClassOfASeededName(): void
+    {
+        $this->installExtra([self::KEY => ['commands' => ['fake' => ShadowedCommand::class]]]);
+
+        $registry = (new Registry())->add('fake', FakeCommand::class)->withDiscovery(self::KEY);
+
+        $this->assertSame(['fake' => FakeCommand::class], $registry->all());
+        $this->assertFalse(class_exists(ShadowedCommand::class, false));
     }
 
     public function testDiscoveryIgnoresAClassThatIsNotACommand(): void

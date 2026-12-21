@@ -256,6 +256,31 @@ final class KernelTest extends TestCase
         $this->assertStringEndsWith('Note one' . PHP_EOL . 'Note two' . PHP_EOL, $this->readStdout());
     }
 
+    public function testHelpThroughAnAliasOfACommandWithRulesAndNotesIsItsHelp(): void
+    {
+        $registry = (new Registry())->add('ruled', RuledCommand::class, 'r');
+
+        (new Kernel('demo', $registry, 'phalcon/crest', new Output($this->stdout, $this->stderr, false)))
+            ->handle(['demo', 'ruled', '--help']);
+
+        $byName = $this->readStdout();
+
+        $this->closeStreams();
+        $this->captureStreams();
+
+        (new Kernel('demo', $registry, 'phalcon/crest', new Output($this->stdout, $this->stderr, false)))
+            ->handle(['demo', 'r', '--help']);
+
+        $output = $this->readStdout();
+
+        $this->assertSame($byName, $output);
+        $this->assertStringContainsString('Aliases: r' . PHP_EOL, $output);
+        $this->assertStringEndsWith(
+            '  --a, --b: not both' . PHP_EOL . PHP_EOL . 'Note: the modes are a demo.' . PHP_EOL,
+            $output
+        );
+    }
+
     public function testHelpThroughAnAliasShowsTheAliases(): void
     {
         // The kernel takes the name from the definition, not from the token:
