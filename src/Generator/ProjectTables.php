@@ -14,9 +14,9 @@ declare(strict_types=1);
 namespace Crest\Generator;
 
 use Crest\Contracts\Flavor\HasDataMapper;
+use Crest\Database\Database;
 use Crest\Flavor\Flavors;
 use Crest\Project\Config;
-use Crest\Project\Database;
 
 use function sort;
 
