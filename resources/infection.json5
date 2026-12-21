@@ -30,7 +30,7 @@
                 // readTable() gives its table as the table that the run writes.
                 // ForeignKeys::using() never gives the table itself, so an
                 // empty list changes nothing.
-                "Crest\\Command\\Make\\ModelCommand::readTable"
+                "Crest\\Generator\\Model\\ModelReader::readTable"
             ]
         },
         "CastString": {

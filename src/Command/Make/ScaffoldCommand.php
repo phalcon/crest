@@ -30,6 +30,7 @@ use Crest\Generator\Controller\ControllerRoute;
 use Crest\Generator\FormElements;
 use Crest\Generator\Model\ArtifactFolder;
 use Crest\Generator\Model\ModelNames;
+use Crest\Generator\Model\ModelReader;
 use Crest\Generator\Model\ModuleLocation;
 use Crest\Project\ClassName;
 use Crest\Project\Config;
@@ -166,8 +167,7 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
         );
 
         $key    = $this->primaryKey($columns, $table);
-        $models = new ModelCommand();
-        $plan   = $models->readTable($adapter, $config, $module, $names, $table);
+        $plan   = (new ModelReader($this->stub($config)))->readTable($adapter, $config, $module, $names, $table);
 
         $this->checkAccessors($plan->names, $table);
 
@@ -177,7 +177,7 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
             throw new Exception(sprintf("table '%s' has no columns for a form", $table));
         }
 
-        $models->writeTable($config, $plan, false, $output, 'make:model --force replaces it');
+        $this->writeTable($config, $plan, false, $output, 'make:model --force replaces it');
 
         $writer = $this->writer($config);
         $base   = $class . 'FormBase';

@@ -20,6 +20,10 @@ use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Creation\Skeletons;
 use Crest\Flavor\Flavor;
+use Crest\Generator\Model\ModelFragments;
+use Crest\Generator\Model\ModelPlan;
+use Crest\Generator\Model\ModelReport;
+use Crest\Generator\Model\ModelWriter;
 use Crest\Paths;
 use Crest\Project\ClassName;
 use Crest\Project\Config;
@@ -56,6 +60,8 @@ use function sprintf;
  */
 abstract class ProjectCommand extends Command
 {
+    private const KEPT = 'pass --force to replace it';
+
     /**
      * The rule of the commands that a project of the flavor shows: each
      * command that is not a ProjectCommand, and each ProjectCommand that
@@ -215,5 +221,45 @@ abstract class ProjectCommand extends Command
     protected function writer(Config $config): ArtifactWriter
     {
         return new ArtifactWriter($this->stub($config));
+    }
+
+    /**
+     * The write phase of one table: the base, its lines, and the model. The
+     * lines are the lines of make:model <table>. make:model and make:scaffold
+     * use it.
+     *
+     * @param string $kept The end of the line for a model that exists
+     */
+    protected function writeTable(
+        Config $config,
+        ModelPlan $plan,
+        bool $force,
+        Output $output,
+        string $kept = self::KEPT
+    ): Outcome {
+        $writer = new ModelWriter($this->writer($config), new ModelFragments($this->stub($config)));
+
+        // The base first: a model never exists without its base.
+        $this->reportOwned($output, $writer->base($plan), $plan->baseFile);
+
+        foreach (ModelReport::baseLines($plan) as $line) {
+            $output->line($line);
+        }
+
+        $outcome = $writer->model($plan, $force);
+
+        if (Outcome::Kept === $outcome) {
+            $output->line(sprintf('Kept %s: it exists; %s', $plan->file, $kept));
+        } else {
+            $output->success(sprintf('Created %s', $plan->file));
+        }
+
+        // The old files of the table stay: the developer moves the code and
+        // deletes them (#71).
+        if (null !== $plan->note) {
+            $output->line($plan->note);
+        }
+
+        return $outcome;
     }
 }
