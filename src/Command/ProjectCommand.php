@@ -37,7 +37,6 @@ use function array_map;
 use function array_values;
 use function implode;
 use function in_array;
-use function sprintf;
 
 /**
  * Base for the commands of crest that read the project they run against.
@@ -60,8 +59,6 @@ use function sprintf;
  */
 abstract class ProjectCommand extends Command
 {
-    private const KEPT = 'pass --force to replace it';
-
     /**
      * The rule of the commands that a project of the flavor shows: each
      * command that is not a ProjectCommand, and each ProjectCommand that
@@ -169,30 +166,6 @@ abstract class ProjectCommand extends Command
     }
 
     /**
-     * One line for a base that crest owns (renderOwned()): none when it did
-     * not change, and a note when crest kept it. make:controller and
-     * make:model use it, so the three lines have one copy.
-     */
-    protected function reportOwned(Output $output, Outcome $outcome, string $file): void
-    {
-        if (Outcome::Kept === $outcome) {
-            $output->line(
-                sprintf(
-                    'Kept %s: it has no "%s" line, so crest does not change it',
-                    $file,
-                    ArtifactWriter::MARKER
-                )
-            );
-
-            return;
-        }
-
-        if (Outcome::Unchanged !== $outcome) {
-            $output->success(sprintf('%s %s', Outcome::Created === $outcome ? 'Created' : 'Updated', $file));
-        }
-    }
-
-    /**
      * The stubs of the project: its overrides first, then the packaged
      * copies.
      */
@@ -229,12 +202,13 @@ abstract class ProjectCommand extends Command
         ModelPlan $plan,
         bool $force,
         Output $output,
-        string $kept = self::KEPT
+        string $kept = OutcomeReport::REPLACE
     ): Outcome {
         $writer = new ModelWriter($this->writer($config), new ModelFragments($this->stub($config)));
+        $report = new OutcomeReport($output);
 
         // The base first: a model never exists without its base.
-        $this->reportOwned($output, $writer->base($plan), $plan->baseFile);
+        $report->owned($writer->base($plan), $plan->baseFile);
 
         foreach (ModelReport::baseLines($plan) as $line) {
             $output->line($line);
@@ -242,11 +216,7 @@ abstract class ProjectCommand extends Command
 
         $outcome = $writer->model($plan, $force);
 
-        if (Outcome::Kept === $outcome) {
-            $output->line(sprintf('Kept %s: it exists; %s', $plan->file, $kept));
-        } else {
-            $output->success(sprintf('Created %s', $plan->file));
-        }
+        $report->once($outcome, $plan->file, $kept);
 
         // The old files of the table stay: the developer moves the code and
         // deletes them (#71).

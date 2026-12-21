@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Command\Make;
 
+use Crest\Command\OutcomeReport;
 use Crest\Command\ProjectCommand;
 use Crest\Console\Input;
 use Crest\Console\Output;
@@ -30,7 +31,6 @@ use Crest\Stub\Stub;
 
 use function count;
 use function dirname;
-use function sprintf;
 use function var_export;
 
 /**
@@ -117,9 +117,9 @@ final class RepositoryCommand extends ProjectCommand implements TakesATable
         $baseNamespace = $placement->namespace . '\\' . self::BASE_FOLDER;
         $baseFile      = dirname($placement->file) . '/' . self::BASE_FOLDER . '/' . $base . '.php';
         $writer        = $this->writer($config);
+        $report        = new OutcomeReport($output);
 
-        $this->reportOwned(
-            $output,
+        $report->owned(
             $writer->renderOwned(
                 $baseFile,
                 'repository-base',
@@ -148,13 +148,12 @@ final class RepositoryCommand extends ProjectCommand implements TakesATable
             true === $input->option('force')
         );
 
-        if (Outcome::Kept === $outcome) {
-            $output->line(sprintf('Kept %s: it exists; pass --force to replace it', $placement->file));
+        $report->once($outcome, $placement->file);
 
+        if (Outcome::Kept === $outcome) {
             return 0;
         }
 
-        $output->success(sprintf('Created %s', $placement->file));
         $output->write(
             $this->stub($config)->render(
                 Stub::FRAGMENT_PREFIX . 'guidance-repository',

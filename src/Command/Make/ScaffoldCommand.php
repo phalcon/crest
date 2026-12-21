@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Command\Make;
 
+use Crest\Command\OutcomeReport;
 use Crest\Command\ProjectCommand;
 use Crest\Console\Input;
 use Crest\Console\Output;
@@ -28,7 +29,6 @@ use Crest\Generator\Model\ModuleLocation;
 use Crest\Generator\Scaffold\FormElements;
 use Crest\Generator\Scaffold\ScaffoldChecks;
 use Crest\Generator\Scaffold\ScaffoldPlan;
-use Crest\Stub\Outcome;
 
 use function sprintf;
 
@@ -57,8 +57,6 @@ use function sprintf;
  */
 final class ScaffoldCommand extends ProjectCommand implements TakesATable
 {
-    private const KEPT = 'Kept %s: it exists; pass --force to replace it';
-
     public function define(): Definition
     {
         return Definition::for('make:scaffold', 'Create MVC CRUD pages for a database table')
@@ -122,9 +120,9 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
         $this->writeTable($config, $model, false, $output, 'make:model --force replaces it');
 
         $writer = $this->writer($config);
+        $report = new OutcomeReport($output);
 
-        $this->reportOwned(
-            $output,
+        $report->owned(
             $writer->renderOwned($plan->formBase, 'scaffold-form-base', $plan->formBaseValues($elements)),
             $plan->formBase
         );
@@ -133,8 +131,7 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
             $output->line(sprintf('Skipped %s: a binary column has no field in the form', $column));
         }
 
-        $this->report(
-            $output,
+        $report->once(
             $writer->renderOnce($plan->form, 'scaffold-form', $plan->formValues, $force),
             $plan->form
         );
@@ -142,20 +139,18 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
         $values = $plan->values($key, $model->names[$key->getName()], $model->class, $model->namespace);
 
         // The base first: a controller never exists without its base.
-        $this->reportOwned(
-            $output,
+        $report->owned(
             $writer->renderOwned($plan->controllerBase, 'controller-base', $plan->controllerBaseValues),
             $plan->controllerBase
         );
 
-        $this->report(
-            $output,
+        $report->once(
             $writer->renderOnce($plan->controller->file, 'scaffold-controller', $values, $force),
             $plan->controller->file
         );
 
         foreach ($plan->views as $file => $stub) {
-            $this->report($output, $writer->renderOnce($file, $stub, $values, $force), $file);
+            $report->once($writer->renderOnce($file, $stub, $values, $force), $file);
         }
 
         $output->write($this->stub($config)->render($plan->guidance, $plan->guidanceValues));
@@ -166,19 +161,5 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
     protected function flavors(): array
     {
         return [Flavor::MVC];
-    }
-
-    /**
-     * The line for a file that the developer owns.
-     */
-    private function report(Output $output, Outcome $outcome, string $file): void
-    {
-        if (Outcome::Kept === $outcome) {
-            $output->line(sprintf(self::KEPT, $file));
-
-            return;
-        }
-
-        $output->success(sprintf('Created %s', $file));
     }
 }

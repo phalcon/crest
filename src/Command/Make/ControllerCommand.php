@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Command\Make;
 
+use Crest\Command\OutcomeReport;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
@@ -26,7 +27,6 @@ use Crest\Stub\Outcome;
 use Crest\Stub\Placement;
 
 use function dirname;
-use function sprintf;
 
 /**
  * Generates an MVC controller with the Generation Gap pattern.
@@ -82,10 +82,10 @@ final class ControllerCommand extends NamedArtifactCommand
             'route'         => ControllerRoute::of($name, $placement->class),
         ];
         $writer        = $this->writer($config);
+        $report        = new OutcomeReport($output);
 
         // The base first: a controller never exists without its base.
-        $this->reportOwned(
-            $output,
+        $report->owned(
             $writer->renderOwned(
                 $base,
                 'controller-base',
@@ -96,13 +96,12 @@ final class ControllerCommand extends NamedArtifactCommand
 
         $outcome = $writer->renderOnce($placement->file, $this->key(), $values, true === $input->option('force'));
 
-        if (Outcome::Kept === $outcome) {
-            $output->line(sprintf('Kept %s: it exists; pass --force to replace it', $placement->file));
+        $report->once($outcome, $placement->file);
 
+        if (Outcome::Kept === $outcome) {
             return 0;
         }
 
-        $output->success(sprintf('Created %s', $placement->file));
 
         // A project with no views (#83) gets the guidance with no view.
         $views = $config->hasViews();
