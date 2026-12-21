@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Process\Exceptions;
 
+use Closure;
 use Crest\Contracts\Console\Exceptions\ConsoleThrowable;
 use Crest\Contracts\Process\Exceptions\ProcessThrowable;
 use Crest\Process\Exceptions\Exception;
@@ -30,21 +31,28 @@ use Throwable;
 final class ErrorsTest extends TestCase
 {
     /**
-     * @return iterable<string, array{Throwable, class-string, string}>
+     * The test makes each error, not the provider: PHPUnit counts no
+     * coverage in a data provider, and no other test makes ProgramNotStarted.
+     *
+     * @return iterable<string, array{Closure(): Throwable, class-string, string}>
      */
     public static function errors(): iterable
     {
         yield 'program not found' => [
-            new ProgramNotFound('docker'),
+            static fn (): Throwable => new ProgramNotFound('docker'),
             Exception::class,
             "'docker' was not found; install it or add it to the PATH",
         ];
         yield 'not a directory' => [
-            new NotADirectory('/srv/missing'),
+            static fn (): Throwable => new NotADirectory('/srv/missing'),
             Exception::class,
             '/srv/missing is not a directory',
         ];
-        yield 'program not started' => [new ProgramNotStarted('docker'), Exception::class, 'could not start docker'];
+        yield 'program not started' => [
+            static fn (): Throwable => new ProgramNotStarted('docker'),
+            Exception::class,
+            'could not start docker',
+        ];
     }
 
     /**
@@ -67,12 +75,15 @@ final class ErrorsTest extends TestCase
     }
 
     /**
-     * @param class-string $parent
+     * @param Closure(): Throwable $make
+     * @param class-string         $parent
      *
      * @dataProvider errors
      */
-    public function testEachErrorHasItsParentAndItsText(Throwable $error, string $parent, string $message): void
+    public function testEachErrorHasItsParentAndItsText(Closure $make, string $parent, string $message): void
     {
+        $error = $make();
+
         $this->assertInstanceOf($parent, $error);
         $this->assertSame($message, $error->getMessage());
     }
