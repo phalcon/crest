@@ -77,9 +77,8 @@ final class DatabaseSetup
 
     /**
      * Writes DbProvider and the SQLite files, then prints the lines to add
-     * (DatabaseGuidance).
-     * A SQLite file that exists stays, also with --force: git ignores it, so
-     * nothing can restore its data.
+     * (DatabaseGuidance). A SQLite file that exists stays, also with --force:
+     * git ignores it, so nothing can restore its data.
      */
     public function add(DatabaseChoice $database, Output $output, bool $force): void
     {

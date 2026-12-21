@@ -28,7 +28,6 @@ use Crest\Creation\ProjectName;
 use Crest\Creation\ProjectQuestions;
 use Crest\Creation\Questions;
 use Crest\Creation\Skeletons;
-use Crest\Flavor\Flavor;
 use Crest\Flavor\Flavors;
 use Crest\Paths;
 use Crest\Process\ShellRunner;

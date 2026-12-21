@@ -29,7 +29,7 @@ $fail = static function (string $message, int $status = 1): never {
     exit($status);
 };
 
-// The rule of `crest new` (NewCommand::NAME). The name is also the docker
+// The rule of `crest new` (ProjectName::PATTERN). The name is also the docker
 // container prefix.
 if (1 !== preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]*\z/', $name)) {
     $fail(

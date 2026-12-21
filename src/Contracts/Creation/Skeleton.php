@@ -20,10 +20,10 @@ use Crest\Stub\Stub;
 
 /**
  * The project of one flavor for `new`: its view engines, its files, its
- * values and its first artifacts. NewCommand asks the questions, renders the
- * files that all flavors have, and writes. The project stubs that each flavor
- * has (project-front, project-readme) are in ProjectFiles::FILES: the stub
- * lookup finds the copy of the flavor.
+ * values and its first artifacts. ProjectQuestions asks the questions, and
+ * ProjectFiles renders the files that all flavors have, and writes them. The
+ * project stubs that each flavor has (project-front, project-readme) are in
+ * ProjectFiles::FILES: the stub lookup finds the copy of the flavor.
  *
  * This is the adapter that the E03 rule "no adapter classes" does not cover:
  * that rule is about the make:* generators, where only the stub path
@@ -42,7 +42,7 @@ interface Skeleton
     public function entry(): string;
 
     /**
-     * The project stubs of the flavor that NewCommand does not list: stub
+     * The project stubs of the flavor that ProjectFiles does not list: stub
      * name => path in the project.
      *
      * @return array<string, string>
