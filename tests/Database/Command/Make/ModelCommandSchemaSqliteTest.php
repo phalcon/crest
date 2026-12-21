@@ -180,9 +180,9 @@ final class ModelCommandSchemaSqliteTest extends AbstractDatabaseTestCase
         );
         $command = new ModelCommand();
         $config  = Config::discover($this->root);
-        $parts   = $command->readTable($adapter, $config, null, ModelNames::of(['schema' => "it's"]), 'notes');
+        $plan    = $command->readTable($adapter, $config, null, ModelNames::of(['schema' => "it's"]), 'notes');
 
-        $command->writeTable($config, $parts, false, new Output($this->stdout, $this->stderr, false));
+        $command->writeTable($config, $plan, false, new Output($this->stdout, $this->stderr, false));
 
         $base = (string) file_get_contents($this->root . '/src/Models/Base/NotesBase.php');
 

@@ -420,6 +420,28 @@ final class ModelCommandTest extends AbstractDatabaseTestCase
         );
     }
 
+    public function testTheBaseLinesComeBeforeAModelThatCannotBeWritten(): void
+    {
+        // A folder in the place of the model: the write of the model fails
+        // after crest wrote the base and printed its lines.
+        $this->createTables(CustomersMigration::class);
+        mkdir($this->root . '/src/Models/Customers.php', 0o775, true);
+
+        $status = $this->runCommand(['customers']);
+
+        $this->assertSame(1, $status);
+        $this->assertSame(
+            'Created ' . $this->root . '/src/Models/Base/CustomersBase.php' . PHP_EOL
+            . 'No relations for customers: the table has no foreign keys, and no foreign keys point to it. '
+            . 'Relations come only from foreign keys.' . PHP_EOL,
+            $this->readStdout()
+        );
+        $this->assertSame(
+            'crest: could not write ' . $this->root . '/src/Models/Customers.php' . PHP_EOL,
+            $this->readStderr()
+        );
+    }
+
     public function testTheModelReadsARow(): void
     {
         // The "done when" of #50. The classes stay loaded in the PHP process,
@@ -466,22 +488,22 @@ final class ModelCommandTest extends AbstractDatabaseTestCase
         // writes (#56).
         $command = new ModelCommand();
         $config  = Config::discover($this->root);
-        $parts   = $command->readTable($this->adapter(), $config, null, ModelNames::of([]), 'users');
+        $plan    = $command->readTable($this->adapter(), $config, null, ModelNames::of([]), 'users');
 
         $this->assertSame(
             ['id' => 'id', 'name' => 'name', 'score' => 'score', 'price' => 'price', 'created' => 'created'],
-            $parts['names']
+            $plan->names
         );
         // The read phase changes no file.
         $this->assertDirectoryDoesNotExist($this->root . '/src/Models');
 
         $output = new Output($this->stdout, $this->stderr, false);
 
-        $this->assertSame(Outcome::Created, $command->writeTable($config, $parts, false, $output));
+        $this->assertSame(Outcome::Created, $command->writeTable($config, $plan, false, $output));
         $this->assertFileExists($this->root . self::USERS);
         $this->assertSame(
             Outcome::Kept,
-            $command->writeTable($config, $parts, false, $output, 'make:model --force replaces it')
+            $command->writeTable($config, $plan, false, $output, 'make:model --force replaces it')
         );
         $this->assertStringContainsString(
             'Kept ' . $this->root . self::USERS . ': it exists; make:model --force replaces it' . PHP_EOL,
