@@ -41,7 +41,7 @@ if (!class_exists(Kernel::class)) {
 
 $arguments = $_SERVER['argv'] ?? [];
 $output    = new Output();
-$kernel    = new Kernel(Commands::NAME, Commands::registry(), Commands::PACKAGE);
+$kernel    = new Kernel(Commands::NAME, Commands::registry(), Commands::PACKAGE, $output);
 
 // In the container of a docker runtime, the hand-off and ./crest give the
 // host folder of the project. The output then shows host paths. The working
@@ -50,7 +50,6 @@ $host = getenv(HandOff::ROOT_VARIABLE);
 
 if (is_string($host) && '' !== $host) {
     $output->alias((string) getcwd(), $host);
-    $kernel->alias((string) getcwd(), $host);
 }
 
 // In a project, a global crest passes the project commands to the crest of

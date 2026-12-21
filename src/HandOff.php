@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest;
 
 use Crest\Console\Exceptions\Exception;
+use Crest\Console\GlobalOptions;
 use Crest\Console\Kernel;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Binder;
@@ -66,8 +67,9 @@ final class HandOff
 {
     /**
      * The version of the hand-off protocol: Commands::HOST, Commands::ON_HOST
-     * and the options of Kernel::paths(). The global crest sends it to the
-     * crest of the project in VARIABLE. Change it when one of them changes.
+     * and the options of GlobalOptions::paths(). The global crest sends it to
+     * the crest of the project in VARIABLE. Change it when one of them
+     * changes.
      */
     public const PROTOCOL = 1;
 
@@ -123,7 +125,7 @@ final class HandOff
             return null;
         }
 
-        $paths = (new Binder(Kernel::paths()))->extract($tokens);
+        $paths = (new Binder(GlobalOptions::paths()))->extract($tokens);
         $file  = $this->file($paths);
 
         if (null === $file) {
@@ -202,9 +204,10 @@ final class HandOff
 
     /**
      * The tokens for the crest in the container: without the options of
-     * Kernel::paths(), which hold host paths, and with only the file name of
-     * --config. The container works in the root, the folder of the config
-     * file, so the name finds the file there. The command name stays first.
+     * GlobalOptions::paths(), which hold host paths, and with only the file
+     * name of --config. The container works in the root, the folder of the
+     * config file, so the name finds the file there. The command name stays
+     * first.
      *
      * @param list<string> $tokens
      *
@@ -261,7 +264,7 @@ final class HandOff
         $command = Kernel::command($tokens);
 
         if (null === $command) {
-            return false === in_array($tokens[0] ?? null, Kernel::VERSION, true);
+            return false === in_array($tokens[0] ?? null, GlobalOptions::VERSION, true);
         }
 
         return false === in_array($command, Commands::HOST, true);
