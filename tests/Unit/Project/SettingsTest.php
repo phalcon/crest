@@ -13,9 +13,9 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Project;
 
+use Crest\Flavor\Flavor;
 use Crest\Paths;
 use Crest\Project\Config;
-use Crest\Project\Flavor;
 use Crest\Project\Runtime;
 use Crest\Project\Settings;
 use Crest\Stub\Stub;

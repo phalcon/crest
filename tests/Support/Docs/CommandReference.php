@@ -20,8 +20,8 @@ use Crest\Console\GlobalOptions;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Parsing\Option;
 use Crest\Console\UsageRenderer;
+use Crest\Flavor\Flavor;
 use Crest\Generator\Project\Skeletons;
-use Crest\Project\Flavor;
 use RuntimeException;
 
 use function array_filter;

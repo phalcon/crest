@@ -13,11 +13,11 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Generator\Project;
 
+use Crest\Flavor\Flavor;
 use Crest\Generator\Project\Answers;
 use Crest\Generator\Project\DatabaseChoice;
 use Crest\Generator\Project\MvcSkeleton;
 use Crest\Paths;
-use Crest\Project\Flavor;
 use Crest\Project\Runtime;
 use Crest\Stub\Stub;
 use PHPUnit\Framework\TestCase;

@@ -17,7 +17,7 @@ use Crest\Command\ProjectCommand;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
-use Crest\Project\Flavor;
+use Crest\Flavor\Flavor;
 
 /**
  * A project command for two flavors, ADR and MVC. No command of crest has two
