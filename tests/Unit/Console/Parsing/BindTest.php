@@ -15,7 +15,11 @@ namespace Crest\Tests\Unit\Console\Parsing;
 
 use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Definition;
-use Crest\Console\Parsing\Exceptions\Exception;
+use Crest\Console\Parsing\Exceptions\MissingArgument;
+use Crest\Console\Parsing\Exceptions\OptionNeedsValue;
+use Crest\Console\Parsing\Exceptions\OptionTakesNoValue;
+use Crest\Console\Parsing\Exceptions\UnexpectedArgument;
+use Crest\Console\Parsing\Exceptions\UnknownOption;
 use PHPUnit\Framework\TestCase;
 
 final class BindTest extends TestCase
@@ -74,7 +78,7 @@ final class BindTest extends TestCase
 
     public function testFlagWithAnAttachedValueIsRejected(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(OptionTakesNoValue::class);
         $this->expectExceptionMessage("option '--force' takes no value");
 
         (new Binder($this->definition()))->bind(['GET', '/health', '--force=yes']);
@@ -91,7 +95,7 @@ final class BindTest extends TestCase
 
     public function testMissingRequiredArgumentThrows(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(MissingArgument::class);
         $this->expectExceptionMessage("missing required argument 'path'");
 
         (new Binder($this->definition()))->bind(['GET']);
@@ -149,7 +153,7 @@ final class BindTest extends TestCase
 
     public function testRequiredValueOptionWithNoValueThrows(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(OptionNeedsValue::class);
         $this->expectExceptionMessage("option '--responder' requires a value");
 
         (new Binder($this->definition()))->bind(['GET', '/health', '--responder']);
@@ -177,7 +181,7 @@ final class BindTest extends TestCase
 
     public function testTooManyArgumentsThrows(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(UnexpectedArgument::class);
         $this->expectExceptionMessage("unexpected argument 'extra'");
 
         (new Binder($this->definition()))->bind(['GET', '/health', 'extra']);
@@ -185,7 +189,7 @@ final class BindTest extends TestCase
 
     public function testUnknownOptionThrows(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownOption::class);
         $this->expectExceptionMessage("unknown option '--frce'");
 
         (new Binder($this->definition()))->bind(['GET', '/health', '--frce']);
@@ -193,7 +197,7 @@ final class BindTest extends TestCase
 
     public function testUnknownShortOptionThrows(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownOption::class);
         $this->expectExceptionMessage("unknown option '-z'");
 
         (new Binder($this->definition()))->bind(['GET', '/health', '-z']);

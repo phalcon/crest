@@ -15,7 +15,10 @@ namespace Crest\Tests\Unit\Console\Parsing;
 
 use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Definition;
-use Crest\Console\Parsing\Exceptions\Exception;
+use Crest\Console\Parsing\Exceptions\MissingMode;
+use Crest\Console\Parsing\Exceptions\OptionAlreadyDeclared;
+use Crest\Console\Parsing\Exceptions\RequiredAfterOptional;
+use Crest\Console\Parsing\Exceptions\UnknownMode;
 use Crest\Console\Parsing\OptionMode;
 use PHPUnit\Framework\TestCase;
 
@@ -49,7 +52,7 @@ final class DefinitionTest extends TestCase
 
     public function testDuplicateOptionOnTheSameDefinitionIsRejected(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(OptionAlreadyDeclared::class);
         $this->expectExceptionMessage("option '--force' is already declared");
 
         Definition::for('make:action')->option('force')->option('force');
@@ -57,7 +60,7 @@ final class DefinitionTest extends TestCase
 
     public function testEmptyModeSuffixIsRejected(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(MissingMode::class);
         $this->expectExceptionMessage("option spec 'stub=' is missing a mode");
 
         Definition::for('make:action')->option('stub=', 'Stub');
@@ -161,7 +164,7 @@ final class DefinitionTest extends TestCase
         $globals = Definition::for('')->option('force', 'Global force');
         $command = Definition::for('make:action')->option('force', 'Command force');
 
-        $this->expectException(Exception::class);
+        $this->expectException(OptionAlreadyDeclared::class);
         $this->expectExceptionMessage("option '--force' is already declared");
 
         $command->merge($globals);
@@ -172,7 +175,7 @@ final class DefinitionTest extends TestCase
         $globals = Definition::for('')->option('help|h', 'Help');
         $command = Definition::for('make:action')->option('host|h', 'Host');
 
-        $this->expectException(Exception::class);
+        $this->expectException(OptionAlreadyDeclared::class);
         $this->expectExceptionMessage("option '-h' is already declared");
 
         $command->merge($globals);
@@ -180,7 +183,7 @@ final class DefinitionTest extends TestCase
 
     public function testModeSuffixIsTakenWholeNotUpToTheSecondEquals(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownMode::class);
         $this->expectExceptionMessage("unknown option mode '=s=x'");
 
         Definition::for('make:action')->option('stub=s=x', 'Stub');
@@ -188,7 +191,7 @@ final class DefinitionTest extends TestCase
 
     public function testOptionalArgumentsMayNotPrecedeRequiredOnes(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(RequiredAfterOptional::class);
         $this->expectExceptionMessage("required argument 'path' cannot follow optional argument 'method'");
 
         Definition::for('make:action')
@@ -206,7 +209,7 @@ final class DefinitionTest extends TestCase
 
     public function testUnknownModeSuffixIsRejected(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownMode::class);
         $this->expectExceptionMessage("unknown option mode '=x'");
 
         Definition::for('make:action')->option('stub=x', 'Stub');
