@@ -16,10 +16,10 @@ namespace Crest\Tests\Unit\Generator\Project;
 use Crest\Generator\Project\AdrSkeleton;
 use Crest\Generator\Project\Answers;
 use Crest\Generator\Project\DatabaseChoice;
-use Crest\Generator\Stub;
 use Crest\Paths;
 use Crest\Project\Flavor;
 use Crest\Project\Runtime;
+use Crest\Stub\Stub;
 use PHPUnit\Framework\TestCase;
 
 final class AdrSkeletonTest extends TestCase
@@ -81,12 +81,11 @@ final class AdrSkeletonTest extends TestCase
 
     public function testTheSeedIsTheGetActionFromTheActionStub(): void
     {
-        $stub = new Stub(Paths::stubs());
+        $stub = new Stub(Paths::stubs(), 'adr');
 
         $this->assertSame(
             [
                 'src/Action/Get.php' => $stub->render(
-                    'adr',
                     'action',
                     [
                         'attributes' => '',

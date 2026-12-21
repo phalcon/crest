@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Stub;
 
-use Crest\Generator\Placement;
+use Crest\Stub\Placement;
 use PHPUnit\Framework\TestCase;
 
 final class PlacementTest extends TestCase

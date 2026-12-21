@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Database\Command\Make;
 
-use Crest\Generator\ArtifactWriter;
+use Crest\Stub\ArtifactWriter;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\Migrations\MessagesMigration;
 use Crest\Tests\Support\Migrations\SplitUsersMigration;

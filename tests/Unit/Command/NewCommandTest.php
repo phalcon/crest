@@ -17,8 +17,8 @@ use Closure;
 use Crest\Command\NewCommand;
 use Crest\Command\Stub\PublishCommand;
 use Crest\Contracts\Process\Runner;
-use Crest\Generator\Stub;
 use Crest\Paths;
+use Crest\Stub\Stub;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use Crest\Tests\Support\Process\FakeRunner;
 use Crest\Tests\Support\RunsACommandDirectly;
@@ -1358,11 +1358,10 @@ final class NewCommandTest extends TestCase
         // The packaged controller stubs, as make:controller renders them.
         $this->runCommand(['my-app', '--flavor', 'mvc', '--namespace', 'Shop']);
 
-        $stub = new Stub(Paths::stubs());
+        $stub = new Stub(Paths::stubs(), 'mvc');
 
         $this->assertSame(
             $stub->render(
-                'mvc',
                 'controller-base',
                 ['class' => 'CrestControllerBase', 'namespace' => 'Shop\\Controllers\\Base']
             ),
@@ -1370,7 +1369,6 @@ final class NewCommandTest extends TestCase
         );
         $this->assertSame(
             $stub->render(
-                'mvc',
                 'controller',
                 [
                     'base'          => 'CrestControllerBase',
@@ -1534,8 +1532,7 @@ final class NewCommandTest extends TestCase
         // The packaged action stub, as make:action would render GET /.
         $this->runCommand(['my-app', '--flavor', 'adr']);
 
-        $expected = (new Stub(Paths::stubs()))->render(
-            'adr',
+        $expected = (new Stub(Paths::stubs(), 'adr'))->render(
             'action',
             [
                 'attributes' => '',

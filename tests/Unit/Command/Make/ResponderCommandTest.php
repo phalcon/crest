@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command\Make;
 
 use Crest\Command\Make\ResponderCommand;
-use Crest\Generator\Stub;
+use Crest\Stub\Stub;
 use Crest\Tests\Support\NamedArtifactCommandTestCase;
 
 use function dirname;

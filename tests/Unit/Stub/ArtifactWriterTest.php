@@ -11,12 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Stub;
 
 use Crest\Console\Exceptions\Exception;
-use Crest\Generator\ArtifactWriter;
-use Crest\Generator\Outcome;
-use Crest\Generator\Stub;
+use Crest\Stub\ArtifactWriter;
+use Crest\Stub\Outcome;
+use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 
@@ -247,6 +247,6 @@ final class ArtifactWriterTest extends TestCase
 
     private function writer(): ArtifactWriter
     {
-        return new ArtifactWriter(new Stub($this->root . '/packaged'), 'adr');
+        return new ArtifactWriter(new Stub($this->root . '/packaged', 'adr'));
     }
 }

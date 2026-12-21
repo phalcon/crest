@@ -15,8 +15,8 @@ namespace Crest\Tests\Unit\Generator\Project;
 
 use Crest\Console\Exceptions\Exception;
 use Crest\Generator\Project\DatabaseChoice;
-use Crest\Generator\Stub;
 use Crest\Paths;
+use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 
@@ -106,7 +106,7 @@ final class DatabaseChoiceTest extends TestCase
         mkdir(dirname($copy), 0o775, true);
         file_put_contents($copy, "  database:\n    image: mysql:9.1\n");
 
-        $values = DatabaseChoice::MYSQL->values(new Stub(Paths::stubs(), $this->root), 'adr', 'shop');
+        $values = DatabaseChoice::MYSQL->values(new Stub(Paths::stubs(), 'adr', $this->root), 'shop');
 
         $this->assertSame("\n  database:\n    image: mysql:9.1\n", $values['databaseService']);
     }
@@ -328,6 +328,6 @@ final class DatabaseChoiceTest extends TestCase
      */
     private function values(DatabaseChoice $choice, string $project): array
     {
-        return $choice->values(new Stub(Paths::stubs()), 'adr', $project);
+        return $choice->values(new Stub(Paths::stubs(), 'adr'), $project);
     }
 }
