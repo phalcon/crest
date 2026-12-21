@@ -45,12 +45,8 @@
                 // Same guarantee from further off: sources() only ever yields
                 // paths it has confirmed with is_file(), or glob() results.
                 "Crest\\Command\\Stub\\PublishCommand::handle",
-                // getcwd() returns false only when the working directory is
-                // unreadable, which the suite cannot produce.
-                "Crest\\Project\\Locator::start",
-                // Same as Locator::start: getcwd() returns false only when
-                // the working directory cannot be read, which the suite
-                // cannot cause.
+                // getcwd() returns false only when the working directory
+                // cannot be read, which the suite cannot cause.
                 "Crest\\Creation\\ProjectName::parent",
                 // Environment branch. See the note on Identical below.
                 "Crest\\Command\\AboutCommand::phalcon",
