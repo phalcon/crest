@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\ADR;
+namespace Crest\Generator\Action;
 
 /**
  * A route resolved to the class that will answer it.

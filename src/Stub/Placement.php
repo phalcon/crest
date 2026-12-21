@@ -16,7 +16,7 @@ namespace Crest\Stub;
 /**
  * Where a named artifact goes and what it is called.
  *
- * The counterpart to Crest\ADR\Target, which answers the same question for
+ * The counterpart to Crest\Generator\Action\Target, which answers the same question for
  * Actions - except an Action's name is derived from its route, so Target also
  * carries the method and path. Everything else is named by the user, so this
  * carries nothing but the placement.
