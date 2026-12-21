@@ -13,9 +13,9 @@ declare(strict_types=1);
 
 namespace Crest\Generator;
 
+use Crest\Flavor\Flavor;
 use Crest\Project\Config;
 use Crest\Project\Database;
-use Crest\Project\Flavor;
 
 use function sort;
 

@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Command\Make;
 
-use Crest\Project\Flavor;
+use Crest\Flavor\Flavor;
 
 /**
  * Generates an ADR Responder - the one layer that speaks HTTP, turning a domain

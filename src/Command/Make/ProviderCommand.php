@@ -14,9 +14,9 @@ declare(strict_types=1);
 namespace Crest\Command\Make;
 
 use Crest\Console\Output;
+use Crest\Flavor\Flavor;
 use Crest\Project\Bootstrap;
 use Crest\Project\Config;
-use Crest\Project\Flavor;
 
 /**
  * Generates a service provider for the flavor's container.

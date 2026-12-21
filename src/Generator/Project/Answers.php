@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Generator\Project;
 
-use Crest\Project\Flavor;
+use Crest\Flavor\Flavor;
 use Crest\Project\Runtime;
 
 /**

@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace Crest\Generator\Project;
 
 use Crest\Contracts\Creation\Skeleton;
+use Crest\Flavor\Flavor;
 use Crest\Project\Config;
-use Crest\Project\Flavor;
 use Crest\Stub\Stub;
 
 use function sprintf;

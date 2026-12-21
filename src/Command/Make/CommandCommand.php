@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Command\Make;
 
 use Crest\Commands;
-use Crest\Project\Flavor;
+use Crest\Flavor\Flavor;
 use Crest\Stub\Placement;
 
 use function str_replace;

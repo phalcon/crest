@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Command\Make;
 
-use Crest\Project\Flavor;
+use Crest\Flavor\Flavor;
 
 /**
  * Generates an ADR Middleware - a wrapper around the handler chain that may

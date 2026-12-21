@@ -15,6 +15,8 @@ namespace Crest\Project;
 
 use Crest\Console\Exceptions\Exception;
 use Crest\Contracts\Project\ProjectContext;
+use Crest\Flavor\Flavor;
+use Crest\Flavor\Flavors;
 
 use function array_filter;
 use function array_keys;
@@ -104,9 +106,8 @@ final class Config implements ProjectContext
      * directories for artifacts it can never generate. An artifact that is the
      * same class in each flavor is in SHARED_PATHS.
      *
-     * ADR and MVC have sets of their own. CLI gets its keys when its
-     * generators land - defaults no command reads would show up in
-     * `config:show` as locations that mean nothing.
+     * The class of each flavor holds its set (Crest\Flavor). CLI has no set
+     * of its own yet.
      *
      * The keys are sorted, so crest.php lists them in the same order for each
      * flavor.
@@ -115,31 +116,7 @@ final class Config implements ProjectContext
      */
     public static function defaultPaths(Flavor $flavor): array
     {
-        $paths = [
-            ...self::SHARED_PATHS,
-            ...match ($flavor) {
-                Flavor::ADR => [
-                    'action'     => Layout::SOURCE . '/Action',
-                    'middleware' => Layout::SOURCE . '/Middleware',
-                    'provider'   => Layout::SOURCE . '/Provider',
-                    // make:repository (#84).
-                    'repository' => Layout::SOURCE . '/Repository',
-                    'responder'  => Layout::SOURCE . '/Responder',
-                ],
-                Flavor::CLI => [],
-                Flavor::MVC => [
-                    'controller' => Layout::SOURCE . '/Controllers',
-                    'form'       => Layout::SOURCE . '/Forms',
-                    'model'      => Layout::SOURCE . '/Models',
-                    // One folder for all the modules (#55).
-                    'module'     => Layout::SOURCE . '/Modules',
-                    'provider'   => Layout::SOURCE . '/Providers',
-                    // The layout of the Phalcon sample applications (vokuro,
-                    // invo), with one fixed theme.
-                    'views'      => 'themes/default',
-                ],
-            },
-        ];
+        $paths = [...self::SHARED_PATHS, ...Flavors::of($flavor)->paths(Layout::SOURCE)];
 
         ksort($paths);
 
@@ -231,7 +208,7 @@ final class Config implements ProjectContext
             $stated[] = 'runtime.service';
         }
 
-        $flavor = Flavor::MVC;
+        $flavor = Flavors::DEFAULT;
         if (true === isset($declared['flavor']) && true === is_string($declared['flavor'])) {
             $flavor = Flavor::tryFrom($declared['flavor'])
                 ?? throw new Exception(sprintf("unknown flavor '%s'", $declared['flavor']));

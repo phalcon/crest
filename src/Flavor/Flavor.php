@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Project;
+namespace Crest\Flavor;
 
 /**
  * Which application architecture a project uses. Flavor is a generator

@@ -16,11 +16,11 @@ namespace Crest\Command\Make;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Flavor\Flavor;
 use Crest\Generator\ClassName;
 use Crest\Generator\ControllerBase;
 use Crest\Generator\ControllerRoute;
 use Crest\Generator\ModuleLocation;
-use Crest\Project\Flavor;
 use Crest\Stub\Outcome;
 use Crest\Stub\Placement;
 

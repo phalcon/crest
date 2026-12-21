@@ -18,10 +18,10 @@ use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Flavor\Flavor;
 use Crest\Generator\ModelNames;
 use Crest\Generator\Project\TemplateEngines;
 use Crest\Project\Config;
-use Crest\Project\Flavor;
 use Crest\Project\Locator;
 
 use function implode;

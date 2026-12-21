@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Project;
 
 use Crest\Console\Exceptions\Exception;
+use Crest\Flavor\Flavor;
 
 use function array_filter;
 use function basename;

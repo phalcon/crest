@@ -15,9 +15,9 @@ namespace Crest\Generator\Project;
 
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
+use Crest\Flavor\Flavor;
 use Crest\Project\Bootstrap;
 use Crest\Project\Config;
-use Crest\Project\Flavor;
 use Crest\Project\Survey;
 use Crest\Stub\ArtifactWriter;
 use Crest\Stub\Stub;

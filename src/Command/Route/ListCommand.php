@@ -19,7 +19,7 @@ use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Contracts\Generator\Action\ActionResolver;
-use Crest\Project\Flavor;
+use Crest\Flavor\Flavor;
 use FilesystemIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;

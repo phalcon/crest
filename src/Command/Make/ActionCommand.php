@@ -24,7 +24,7 @@ use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Excludes;
 use Crest\Console\Rules\Rules;
 use Crest\Contracts\Generator\Action\ActionResolver;
-use Crest\Project\Flavor;
+use Crest\Flavor\Flavor;
 use Crest\Stub\Stub;
 use LogicException;
 
