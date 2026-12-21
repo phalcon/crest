@@ -11,10 +11,17 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Generator\Model;
 
-use Crest\Console\Exceptions\Exception;
-use Crest\Generator\ModelNames;
+use Crest\Generator\Model\Exceptions\ColumnsShareMethods;
+use Crest\Generator\Model\Exceptions\Exception;
+use Crest\Generator\Model\Exceptions\ModelsSchemaOnSqlite;
+use Crest\Generator\Model\Exceptions\NoUsableProperty;
+use Crest\Generator\Model\Exceptions\PropertyColumnNotFound;
+use Crest\Generator\Model\Exceptions\SchemaNotInModels;
+use Crest\Generator\Model\Exceptions\TablesGiveOneClass;
+use Crest\Generator\Model\ModelNames;
+use Crest\Project\Exceptions\TableGivesNoClass;
 use Phalcon\Db\Adapter\AdapterInterface;
 use PHPUnit\Framework\TestCase;
 
@@ -296,12 +303,12 @@ final class ModelNamesTest extends TestCase
         $this->expectException(Exception::class);
         $this->expectExceptionMessage('the reason');
 
-        ModelNames::of([])->withFailed('customers', 'the reason')->propertyOf('customers', 'id');
+        ModelNames::of([])->withFailed('customers', new Exception('the reason'))->propertyOf('customers', 'id');
     }
 
     public function testAGivenColumnThatTheTableDoesNotHaveStops(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(PropertyColumnNotFound::class);
         $this->expectExceptionMessage("--property: table 'users' has no column 'Name'; did you mean name?");
 
         ModelNames::of([])->withGiven('users', ['Name' => 'fullName'])->properties('users', ['id', 'name']);
@@ -309,7 +316,7 @@ final class ModelNamesTest extends TestCase
 
     public function testAGivenColumnWithNoMatchHasNoHint(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(PropertyColumnNotFound::class);
         $this->expectExceptionMessageMatches("/\\A--property: table 'users' has no column 'nope'\\z/");
 
         ModelNames::of([])->withGiven('users', ['nope' => 'x'])->properties('users', ['id', 'name']);
@@ -325,7 +332,7 @@ final class ModelNamesTest extends TestCase
 
     public function testAHintGivesTheColumnWithItsCase(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(PropertyColumnNotFound::class);
         $this->expectExceptionMessage("--property: table 'users' has no column 'firstname'; did you mean FirstName?");
 
         ModelNames::of([])->withGiven('users', ['firstname' => 'x'])->properties('users', ['id', 'FirstName']);
@@ -421,7 +428,7 @@ final class ModelNamesTest extends TestCase
         // uses.
         $names = ModelNames::of(['schema' => ['public', 'billing']])->withTables(['payments', 'billing.payments']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(TablesGiveOneClass::class);
         $this->expectExceptionMessage(
             "the tables billing.payments and payments give the class Payments; "
             . "add 'billing.payments' to models.classes"
@@ -434,7 +441,7 @@ final class ModelNamesTest extends TestCase
     {
         $names = ModelNames::of([])->withTables(['user-profiles', 'users', 'audit.users']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(TablesGiveOneClass::class);
         $this->expectExceptionMessage('the tables audit.users and users give the class Users');
 
         $names->classOf('audit.users');
@@ -489,7 +496,7 @@ final class ModelNamesTest extends TestCase
         $names = ModelNames::of(['classes' => ['audit.users' => 'Users']])
             ->withTables(['audit.users', 'billing.users']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(TablesGiveOneClass::class);
         $this->expectExceptionMessage(
             "the tables audit.users and billing.users give the class Users; add 'billing.users' to models.classes"
         );
@@ -499,7 +506,7 @@ final class ModelNamesTest extends TestCase
 
     public function testATableWithNoClassStillStops(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(TableGivesNoClass::class);
         $this->expectExceptionMessage("'user-profiles' gives no usable class name");
 
         ModelNames::of([])->classOf('user-profiles');
@@ -567,7 +574,7 @@ final class ModelNamesTest extends TestCase
 
     public function testCheckSchemaStopsOnSqlite(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ModelsSchemaOnSqlite::class);
         $this->expectExceptionMessage(
             "crest.php: models.schema is 'billing', but SQLite has no schemas; remove the key"
         );
@@ -577,7 +584,7 @@ final class ModelNamesTest extends TestCase
 
     public function testCheckSchemaStopsOnSqliteWithAList(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ModelsSchemaOnSqlite::class);
         $this->expectExceptionMessage(
             "crest.php: models.schema is 'public, billing', but SQLite has no schemas; remove the key"
         );
@@ -614,7 +621,7 @@ final class ModelNamesTest extends TestCase
 
     public function testFieldOfStopsOnANameThatIsNotUsable(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(NoUsableProperty::class);
         $this->expectExceptionMessage("column 'id' of table 'customers' has no usable property name");
 
         ModelNames::of([])
@@ -624,7 +631,7 @@ final class ModelNamesTest extends TestCase
 
     public function testFieldOfStopsOnTheNameOfAModelProperty(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(NoUsableProperty::class);
         $this->expectExceptionMessage("column 'box' of table 'customers' has no usable property name");
 
         ModelNames::of([])->withStored('customers', ['box' => ['name' => 'container', 'line' => 6]], '/b.php')
@@ -690,7 +697,7 @@ final class ModelNamesTest extends TestCase
      */
     public function testNameOfStopsForASchemaNotInTheList(array $models, string $name, string $message): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(SchemaNotInModels::class);
         $this->expectExceptionMessage($message);
 
         ModelNames::of($models)->nameOf($name);
@@ -754,7 +761,7 @@ final class ModelNamesTest extends TestCase
 
         $this->assertSame('Users', $names->classOf('users'));
 
-        $this->expectException(Exception::class);
+        $this->expectException(TablesGiveOneClass::class);
         $this->expectExceptionMessage(
             "the tables audit.users and users give the class Users; add 'audit.users' to models.classes"
         );
@@ -768,7 +775,7 @@ final class ModelNamesTest extends TestCase
         // names only the table of the call.
         $names = ModelNames::of([])->withTables(['users', 'audit.users', 'billing.Users']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(TablesGiveOneClass::class);
         $this->expectExceptionMessage(
             "the tables audit.users, billing.Users and users give the class Users; "
             . "add 'billing.Users' to models.classes"
@@ -808,7 +815,7 @@ final class ModelNamesTest extends TestCase
 
         $this->assertTrue($names->withGiven('t', [])->getSet());
         $this->assertTrue($names->withStored('t', [], '/b.php')->getSet());
-        $this->assertTrue($names->withFailed('t', 'x')->getSet());
+        $this->assertTrue($names->withFailed('t', new Exception('x'))->getSet());
     }
 
     public function testTheWithMethodsKeepTheSchema(): void
@@ -817,13 +824,13 @@ final class ModelNamesTest extends TestCase
 
         $this->assertSame('billing', $names->withGiven('t', [])->schema());
         $this->assertSame('billing', $names->withStored('t', [], '/b.php')->schema());
-        $this->assertSame('billing', $names->withFailed('t', 'x')->schema());
+        $this->assertSame('billing', $names->withFailed('t', new Exception('x'))->schema());
 
         $list = ModelNames::of(['schema' => ['public', 'billing']]);
 
         $this->assertSame(['public', 'billing'], $list->withGiven('t', [])->schemas());
         $this->assertSame(['public', 'billing'], $list->withStored('t', [], '/b.php')->schemas());
-        $this->assertSame(['public', 'billing'], $list->withFailed('t', 'x')->schemas());
+        $this->assertSame(['public', 'billing'], $list->withFailed('t', new Exception('x'))->schemas());
     }
 
     public function testTheWithMethodsKeepTheTables(): void
@@ -832,7 +839,7 @@ final class ModelNamesTest extends TestCase
         $calls = [
             $names->withGiven('t', []),
             $names->withStored('t', [], '/b.php'),
-            $names->withFailed('t', 'x'),
+            $names->withFailed('t', new Exception('x')),
             $names->withTables(['users', 'audit.users']),
         ];
 
@@ -840,7 +847,7 @@ final class ModelNamesTest extends TestCase
             try {
                 $call->classOf('audit.users');
                 $this->fail('The tables are lost');
-            } catch (Exception $exception) {
+            } catch (TablesGiveOneClass $exception) {
                 $this->assertStringStartsWith('the tables audit.users and users', $exception->getMessage());
             }
         }
@@ -853,7 +860,7 @@ final class ModelNamesTest extends TestCase
         $names = ModelNames::of(['schema' => ['public', 'billing']])
             ->withTables(['billing.Payments', 'billing.payments']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(TablesGiveOneClass::class);
         $this->expectExceptionMessage(
             "the tables billing.Payments and billing.payments give the class Payments; "
             . "add 'billing.Payments' or 'billing.payments' to models.classes"
@@ -875,7 +882,7 @@ final class ModelNamesTest extends TestCase
     {
         $names = ModelNames::of([])->withTables(['audit.users', 'billing.users']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(TablesGiveOneClass::class);
         $this->expectExceptionMessage(
             "the tables audit.users and billing.users give the class Users; "
             . "add 'audit.users' or 'billing.users' to models.classes"
@@ -891,7 +898,7 @@ final class ModelNamesTest extends TestCase
      */
     public function testTwoPropertiesWithOneMethodNameStop(ModelNames $names, array $columns, string $message): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ColumnsShareMethods::class);
         $this->expectExceptionMessage($message);
 
         $names->properties('people', $columns);

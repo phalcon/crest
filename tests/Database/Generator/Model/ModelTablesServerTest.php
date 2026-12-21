@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Database\Generator;
+namespace Crest\Tests\Database\Generator\Model;
 
-use Crest\Generator\ModelNames;
-use Crest\Generator\ModelTables;
+use Crest\Generator\Model\ModelNames;
+use Crest\Generator\Model\ModelTables;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\Migrations\SqliteCacheMigration;
 

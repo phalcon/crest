@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Database\Generator;
+namespace Crest\Tests\Database\Command\Guide;
 
-use Crest\Generator\ProjectTables;
+use Crest\Command\Guide\ProjectTables;
 use Crest\Project\Config;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\GeneratesInAScratchProject;

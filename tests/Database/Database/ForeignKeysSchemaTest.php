@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Database\Database;
 
 use Crest\Database\ForeignKeys;
-use Crest\Generator\ModelNames;
+use Crest\Generator\Model\ModelNames;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\Migrations\BillingCustomersMigration;
 use Crest\Tests\Support\Migrations\BillingInvoicesMigration;

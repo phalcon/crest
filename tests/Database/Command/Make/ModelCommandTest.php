@@ -15,7 +15,7 @@ namespace Crest\Tests\Database\Command\Make;
 
 use Crest\Command\Make\ModelCommand;
 use Crest\Console\Output;
-use Crest\Generator\ModelNames;
+use Crest\Generator\Model\ModelNames;
 use Crest\Project\Config;
 use Crest\Stub\Outcome;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
@@ -325,6 +325,34 @@ final class ModelCommandTest extends AbstractDatabaseTestCase
             . 'Kept ' . $this->root . self::USERS . ': it exists; pass --force to replace it' . PHP_EOL,
             $this->readStdout()
         );
+    }
+
+    public function testARelatedBaseThatCannotBeReadSkipsItsRelation(): void
+    {
+        // The base of invoices has an attribute with only the key. The
+        // hasMany() of customers needs the names of invoices, so make:model
+        // customers skips it with the reason, and drops its alias attribute.
+        // The attribute is on line 16 of the base.
+        $this->createTables(CustomersMigration::class, InvoicesMigration::class);
+        $this->runCommand(['--all']);
+        $baseFile = $this->root . '/src/Models/Base/InvoicesBase.php';
+        $reason   = $baseFile . ', line 16: a RelationAlias attribute needs two plain strings '
+            . '(single quotes, or double quotes with no backslash), the key and the alias';
+        file_put_contents($baseFile, str_replace(", alias: 'Customer'", '', (string) file_get_contents($baseFile)));
+        $this->freshStreams();
+
+        $status = $this->runCommand(['customers']);
+
+        $this->assertSame(0, $status);
+        $this->assertSame(
+            'Updated ' . $this->root . '/src/Models/Base/CustomersBase.php' . PHP_EOL
+            . 'Skipped the relation hasMany invoices(customer_id) -> customers(id): ' . $reason . PHP_EOL
+            . "Dropped the alias Invoices of 'hasMany invoices(customer_id) -> customers(id)': "
+            . 'crest skips the relation' . PHP_EOL
+            . 'Kept ' . $this->root . '/src/Models/Customers.php' . ': it exists; pass --force to replace it' . PHP_EOL,
+            $this->readStdout()
+        );
+        $this->assertSame('', $this->readStderr());
     }
 
     public function testASkippedRelationIsReported(): void

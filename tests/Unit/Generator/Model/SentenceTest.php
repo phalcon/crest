@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Generator\Model;
 
-use Crest\Generator\Sentence;
+use Crest\Generator\Model\Sentence;
 use PHPUnit\Framework\TestCase;
 
 /**

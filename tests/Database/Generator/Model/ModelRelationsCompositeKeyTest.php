@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Database\Generator;
+namespace Crest\Tests\Database\Generator\Model;
 
 use Crest\Tests\Support\Migrations\LinesMigration;
 use Crest\Tests\Support\Migrations\ShipmentsMigration;

@@ -11,12 +11,14 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Database\Generator;
+namespace Crest\Tests\Database\Generator\Model;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Database\ForeignKeys;
-use Crest\Generator\ModelNames;
-use Crest\Generator\ModelRelations;
+use Crest\Generator\Model\Exceptions\AliasTaken;
+use Crest\Generator\Model\Exceptions\AliasTwice;
+use Crest\Generator\Model\Exceptions\Exception;
+use Crest\Generator\Model\ModelNames;
+use Crest\Generator\Model\ModelRelations;
 use Crest\Tests\Support\Migrations\CustomerInCapitalsMigration;
 use Crest\Tests\Support\Migrations\CustomersMigration;
 use Crest\Tests\Support\Migrations\EmployeesMigration;
@@ -248,7 +250,7 @@ final class ModelRelationsTest extends AbstractModelRelationsTestCase
         // case: Total is the column total.
         $this->createTables(CustomersMigration::class, InvoicesMigration::class);
 
-        $this->expectException(Exception::class);
+        $this->expectException(AliasTaken::class);
         $this->expectExceptionMessage(
             self::BASE_FILE . ", line 16: the alias Total of '" . self::INVOICE_KEY
             . "' has the name of a property; change it"
@@ -347,7 +349,7 @@ final class ModelRelationsTest extends AbstractModelRelationsTestCase
             'invoices',
             ['id', 'customer_id', 'total'],
             [],
-            ModelNames::of([])->withFailed('customers', 'the reason')
+            ModelNames::of([])->withFailed('customers', new Exception('the reason'))
         );
 
         $this->assertSame([], $relations->relations);
@@ -549,7 +551,7 @@ final class ModelRelationsTest extends AbstractModelRelationsTestCase
         // message gives the two lines in order.
         $this->createTables(UsersMigration::class, MessagesMigration::class);
 
-        $this->expectException(Exception::class);
+        $this->expectException(AliasTwice::class);
         $this->expectExceptionMessage(
             self::BASE_FILE . ', lines 16 and 17: two attributes have the alias Users; change one of them'
         );
@@ -642,7 +644,7 @@ final class ModelRelationsTest extends AbstractModelRelationsTestCase
     {
         $this->createTables(CustomersMigration::class, InvoicesMigration::class);
 
-        $this->expectException(Exception::class);
+        $this->expectException(AliasTaken::class);
         $this->expectExceptionMessage(
             self::BASE_FILE . ", line 16: the alias Customer of '" . self::INVOICE_KEY
             . "' has the name of a getter; change it"

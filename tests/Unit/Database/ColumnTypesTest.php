@@ -16,7 +16,7 @@ namespace Crest\Tests\Unit\Database;
 use Crest\Contracts\Database\Exceptions\DatabaseThrowable;
 use Crest\Database\ColumnTypes;
 use Crest\Database\Exceptions\TableNotFound;
-use Crest\Generator\ModelNames;
+use Crest\Generator\Model\ModelNames;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Column;
 use PHPUnit\Framework\TestCase;

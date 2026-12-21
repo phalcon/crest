@@ -11,17 +11,17 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Generator\Model;
 
-use Crest\Contracts\Generator\GeneratorTypes;
-use Crest\Generator\RelationAliases;
+use Crest\Contracts\Generator\Model\ModelTypes;
+use Crest\Generator\Model\RelationAliases;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The RelationAlias attribute lines and the docblock note of a model base
  * (#51, spec 3.4). BaseAttributesTest has the read tests (#53).
  *
- * @phpstan-import-type Relation from GeneratorTypes
+ * @phpstan-import-type Relation from ModelTypes
  */
 final class RelationAliasesTest extends TestCase
 {

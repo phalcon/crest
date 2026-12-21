@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Database;
 
 use Crest\Database\ForeignKeys;
-use Crest\Generator\ModelNames;
+use Crest\Generator\Model\ModelNames;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Reference;
 use PHPUnit\Framework\TestCase;

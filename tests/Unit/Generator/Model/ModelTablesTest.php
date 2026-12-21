@@ -11,11 +11,13 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Generator\Model;
 
-use Crest\Console\Exceptions\Exception;
-use Crest\Generator\ModelNames;
-use Crest\Generator\ModelTables;
+use Crest\Database\Exceptions\SchemaNotRead;
+use Crest\Generator\Model\Exceptions\ExcludedTableNotFound;
+use Crest\Generator\Model\Exceptions\SchemaNotInModels;
+use Crest\Generator\Model\ModelNames;
+use Crest\Generator\Model\ModelTables;
 use PDOException;
 use Phalcon\Db\Adapter\AdapterInterface;
 use PHPUnit\Framework\TestCase;
@@ -207,7 +209,7 @@ final class ModelTablesTest extends TestCase
 
     public function testAnExcludeNameOfASchemaNotInTheListStops(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(SchemaNotInModels::class);
         $this->expectExceptionMessage("the schema 'crm' of 'crm.users' is not in models.schema");
 
         ModelTables::of(
@@ -270,7 +272,7 @@ final class ModelTablesTest extends TestCase
 
         try {
             ModelTables::of($adapter, [], ModelNames::of(['schema' => ['crest', 'billing']]));
-        } catch (Exception $exception) {
+        } catch (SchemaNotRead $exception) {
             $this->assertSame("the schema 'billing' cannot be read: " . self::UNKNOWN, $exception->getMessage());
             $this->assertSame($previous, $exception->getPrevious());
 
@@ -286,7 +288,7 @@ final class ModelTablesTest extends TestCase
 
         try {
             ModelTables::of($this->failingAdapter($previous), [], ModelNames::of(['schema' => 'billing']));
-        } catch (Exception $exception) {
+        } catch (SchemaNotRead $exception) {
             $this->assertSame("the schema 'billing' cannot be read: " . self::UNKNOWN, $exception->getMessage());
             $this->assertSame($previous, $exception->getPrevious());
 
@@ -319,7 +321,7 @@ final class ModelTablesTest extends TestCase
     {
         // MySQL on macOS and Windows, and PostgreSQL for a name with no
         // quotes, keep a name in another case.
-        $this->expectException(Exception::class);
+        $this->expectException(ExcludedTableNotFound::class);
         $this->expectExceptionMessageMatches(
             '/\A--exclude: the database has no table USERS, nope; did you mean Users\?\z/'
         );
@@ -330,7 +332,7 @@ final class ModelTablesTest extends TestCase
     public function testAWrongCaseViewGetsAHint(): void
     {
         // SQLite gives no views in listTables().
-        $this->expectException(Exception::class);
+        $this->expectException(ExcludedTableNotFound::class);
         $this->expectExceptionMessageMatches(
             '/\A--exclude: the database has no table Customer_Names; did you mean customer_names\?\z/'
         );
@@ -421,7 +423,7 @@ final class ModelTablesTest extends TestCase
 
     public function testUnknownExcludeNamesStopTogether(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ExcludedTableNotFound::class);
         $this->expectExceptionMessageMatches('/\A--exclude: the database has no table nope, other\z/');
 
         ModelTables::of(
@@ -433,7 +435,7 @@ final class ModelTablesTest extends TestCase
 
     public function testUnlistedSqliteNameIsUnknown(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ExcludedTableNotFound::class);
         $this->expectExceptionMessageMatches('/\A--exclude: the database has no table sqlite_nope\z/');
 
         ModelTables::of($this->adapter('sqlite', ['customers']), ['sqlite_nope'], ModelNames::of([]));

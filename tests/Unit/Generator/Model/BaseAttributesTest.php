@@ -11,13 +11,17 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Generator\Model;
 
-use Crest\Console\Exceptions\Exception;
-use Crest\Contracts\Generator\GeneratorTypes;
-use Crest\Generator\BaseAttributes;
-use Crest\Generator\RelationAliases;
+use Crest\Contracts\Generator\Model\ModelTypes;
+use Crest\Generator\Model\BaseAttributes;
+use Crest\Generator\Model\Exceptions\AliasNotAName;
+use Crest\Generator\Model\Exceptions\AttributeNeedsTwoStrings;
+use Crest\Generator\Model\Exceptions\BaseNotValidPhp;
+use Crest\Generator\Model\Exceptions\TwoAttributesForOne;
+use Crest\Generator\Model\RelationAliases;
 use Crest\Stub\ArtifactWriter;
+use Crest\Stub\Exceptions\FileNotRead;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 
@@ -31,7 +35,7 @@ use function preg_quote;
  * #53). Each test writes its base into a scratch folder. The attributes of a
  * base start on line 6 (text()).
  *
- * @phpstan-import-type Relation from GeneratorTypes
+ * @phpstan-import-type Relation from ModelTypes
  */
 final class BaseAttributesTest extends TestCase
 {
@@ -331,7 +335,7 @@ final class BaseAttributesTest extends TestCase
             $this->markTestSkipped('this user can read a file with mode 000');
         }
 
-        $this->expectException(Exception::class);
+        $this->expectException(FileNotRead::class);
         $this->expectExceptionMessage('could not read ' . $file);
 
         BaseAttributes::read($file);
@@ -358,7 +362,7 @@ final class BaseAttributesTest extends TestCase
             $this->text("#[\\Crest\\Attribute\\RelationAlias('" . self::KEY . "', alias: 'Client']\n")
         );
 
-        $this->expectException(Exception::class);
+        $this->expectException(BaseNotValidPhp::class);
         $this->expectExceptionMessageMatches('/^' . preg_quote($file . ' is not valid PHP: ', '/') . '.+ on line 6$/');
 
         BaseAttributes::read($file);
@@ -374,7 +378,7 @@ final class BaseAttributesTest extends TestCase
             . "abstract class Base\n{\n    public public \$name;\n}\n"
         );
 
-        $this->expectException(Exception::class);
+        $this->expectException(BaseNotValidPhp::class);
         $this->expectExceptionMessageMatches('/^' . preg_quote($file . ' is not valid PHP: ', '/') . '.+ on line 8$/');
 
         BaseAttributes::read($file);
@@ -384,7 +388,7 @@ final class BaseAttributesTest extends TestCase
     {
         $file = $this->file($this->text("#[\\Crest\\Attribute\\RelationAlias('" . self::KEY . "', alias: '2nd')]\n"));
 
-        $this->expectException(Exception::class);
+        $this->expectException(AliasNotAName::class);
         $this->expectExceptionMessage($file . ", line 6: the alias '2nd' is not a valid name");
 
         BaseAttributes::read($file);
@@ -394,7 +398,7 @@ final class BaseAttributesTest extends TestCase
     {
         $file = $this->file($this->text("#[\\Crest\\Attribute\\PropertyName('first name')]\n"));
 
-        $this->expectException(Exception::class);
+        $this->expectException(AttributeNeedsTwoStrings::class);
         $this->expectExceptionMessage(
             $file . ', line 6: a PropertyName attribute needs two plain strings (single quotes, '
             . 'or double quotes with no backslash), the column and the name'
@@ -408,7 +412,7 @@ final class BaseAttributesTest extends TestCase
         // key: is an argument of RelationAlias, not of PropertyName.
         $file = $this->file($this->text("#[\\Crest\\Attribute\\PropertyName(key: 'first name', name: 'x')]\n"));
 
-        $this->expectException(Exception::class);
+        $this->expectException(AttributeNeedsTwoStrings::class);
         $this->expectExceptionMessage(
             $file . ', line 6: a PropertyName attribute needs two plain strings (single quotes, '
             . 'or double quotes with no backslash), the column and the name'
@@ -424,7 +428,7 @@ final class BaseAttributesTest extends TestCase
     {
         $file = $this->file($this->text($attribute));
 
-        $this->expectException(Exception::class);
+        $this->expectException(AttributeNeedsTwoStrings::class);
         $this->expectExceptionMessage(
             $file . ', line 6: a RelationAlias attribute needs two plain strings (single quotes, '
             . 'or double quotes with no backslash), the key and the alias'
@@ -442,7 +446,7 @@ final class BaseAttributesTest extends TestCase
             )
         );
 
-        $this->expectException(Exception::class);
+        $this->expectException(TwoAttributesForOne::class);
         $this->expectExceptionMessage($file . ", line 7: two RelationAlias attributes for '" . self::KEY . "'");
 
         BaseAttributes::read($file);
@@ -457,7 +461,7 @@ final class BaseAttributesTest extends TestCase
             )
         );
 
-        $this->expectException(Exception::class);
+        $this->expectException(TwoAttributesForOne::class);
         $this->expectExceptionMessage($file . ", line 7: two PropertyName attributes for 'first name'");
 
         BaseAttributes::read($file);

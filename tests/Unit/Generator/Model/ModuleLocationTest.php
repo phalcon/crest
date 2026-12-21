@@ -11,10 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Generator\Model;
 
-use Crest\Console\Exceptions\Exception;
-use Crest\Generator\ModuleLocation;
+use Crest\Generator\Model\Exceptions\ModuleFolderTwice;
+use Crest\Generator\Model\Exceptions\ModuleNameNotUsable;
+use Crest\Generator\Model\Exceptions\ModuleNotFound;
+use Crest\Generator\Model\ModuleLocation;
 use Crest\Project\Config;
 use Crest\Project\Exceptions\FolderNotInPsr4Map;
 use Crest\Tests\Support\ScratchDirectory;
@@ -145,7 +147,7 @@ final class ModuleLocationTest extends TestCase
      */
     public function testAnUnusableNameStops(string $name): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ModuleNameNotUsable::class);
         $this->expectExceptionMessage(
             "'" . $name . "' is not a usable module name; expected a single name like 'admin'"
         );
@@ -161,7 +163,7 @@ final class ModuleLocationTest extends TestCase
         try {
             ModuleLocation::existing($this->config(), 'admin_panel');
             $this->fail('a module with no Module.php was found');
-        } catch (Exception $exception) {
+        } catch (ModuleNotFound $exception) {
             $this->assertSame(
                 "module 'adminpanel' was not found: no Module.php in " . $this->root
                 . '/src/Modules/AdminPanel; run crest make:module admin_panel first',
@@ -177,7 +179,7 @@ final class ModuleLocationTest extends TestCase
         try {
             ModuleLocation::existing($config, 'admin');
             $this->fail('a module with no Module.php was found');
-        } catch (Exception $exception) {
+        } catch (ModuleNotFound $exception) {
             $this->assertSame(
                 "module 'admin' was not found: no Module.php in " . $this->root
                 . "/src/Modules/Admin; run crest make:module admin first",
@@ -228,7 +230,7 @@ final class ModuleLocationTest extends TestCase
 
         mkdir($this->root . '/src/Modules/ADMIN', 0o775, true);
 
-        $this->expectException(Exception::class);
+        $this->expectException(ModuleFolderTwice::class);
         $this->expectExceptionMessage(
             "two folders give the module 'admin': " . $this->root . '/src/Modules/ADMIN and '
             . $this->root . '/src/Modules/Admin'
@@ -253,7 +255,7 @@ final class ModuleLocationTest extends TestCase
         try {
             ModuleLocation::of($this->config(), 'admin');
             $this->fail('two folders with one key were accepted');
-        } catch (Exception $exception) {
+        } catch (ModuleFolderTwice $exception) {
             $this->assertSame(
                 "two folders give the module 'admin': " . $this->root . '/src/Modules/ADMIN and '
                 . $this->root . '/src/Modules/Admin',

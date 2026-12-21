@@ -16,7 +16,7 @@ namespace Crest\Tests\Database\Command\Make;
 use Crest\Command\Make\ModelCommand;
 use Crest\Command\Make\ScaffoldCommand;
 use Crest\Console\Output;
-use Crest\Generator\ModelNames;
+use Crest\Generator\Model\ModelNames;
 use Crest\Paths;
 use Crest\Project\Config;
 use Crest\Tests\Database\AbstractDatabaseTestCase;

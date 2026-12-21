@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Database\Generator;
+namespace Crest\Tests\Database\Generator\Model;
 
 use Crest\Tests\Support\Migrations\CustomerInCapitalsMigration;
 use Crest\Tests\Support\Migrations\CustomersMigration;

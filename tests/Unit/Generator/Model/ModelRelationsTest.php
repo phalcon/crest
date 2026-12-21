@@ -11,12 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Generator\Model;
 
-use Crest\Contracts\Generator\GeneratorTypes;
+use Crest\Contracts\Generator\Model\ModelTypes;
 use Crest\Database\ForeignKeys;
-use Crest\Generator\ModelNames;
-use Crest\Generator\ModelRelations;
+use Crest\Generator\Model\ModelNames;
+use Crest\Generator\Model\ModelRelations;
 use Phalcon\Db\Reference;
 use PHPUnit\Framework\TestCase;
 
@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  * no database. The tests in tests/Database show the relations of each
  * driver.
  *
- * @phpstan-import-type Stored from GeneratorTypes
+ * @phpstan-import-type Stored from ModelTypes
  */
 final class ModelRelationsTest extends TestCase
 {

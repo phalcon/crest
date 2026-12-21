@@ -11,10 +11,13 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Project;
 
-use Crest\Console\Exceptions\Exception;
-use Crest\Generator\ClassName;
+use Crest\Project\ClassName;
+use Crest\Project\Exceptions\ClassNameNotUsable;
+use Crest\Project\Exceptions\NamespaceNotUsable;
+use Crest\Project\Exceptions\ReservedClassName;
+use Crest\Project\Exceptions\TableGivesNoClass;
 use PHPUnit\Framework\TestCase;
 
 use function ucfirst;
@@ -71,7 +74,7 @@ final class ClassNameTest extends TestCase
 
     public function testABackslashedNameIsRejected(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ClassNameNotUsable::class);
         $this->expectExceptionMessage("'Admin\\Album' is not a usable class name");
 
         ClassName::suffixed('Admin\\Album', 'Responder');
@@ -79,7 +82,7 @@ final class ClassNameTest extends TestCase
 
     public function testALeadingDigitIsRejected(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ClassNameNotUsable::class);
         $this->expectExceptionMessage("'2Fast' is not a usable class name");
 
         ClassName::suffixed('2Fast', 'Responder');
@@ -99,7 +102,7 @@ final class ClassNameTest extends TestCase
 
     public function testANamespacedNameIsRejected(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ClassNameNotUsable::class);
         $this->expectExceptionMessage(
             "'Admin/Album' is not a usable class name; expected a single name like 'Album'"
         );
@@ -119,7 +122,7 @@ final class ClassNameTest extends TestCase
 
     public function testANamespaceWithAHyphenIsRejected(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(NamespaceNotUsable::class);
         $this->expectExceptionMessage(
             "'my-app' is not a usable namespace; expected something like 'App' or 'Acme\\Shop'"
         );
@@ -129,7 +132,7 @@ final class ClassNameTest extends TestCase
 
     public function testANamespaceWithAnEmptySegmentIsRejected(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(NamespaceNotUsable::class);
         $this->expectExceptionMessage("'Acme\\\\Shop' is not a usable namespace");
 
         ClassName::namespace('Acme\\\\Shop');
@@ -137,7 +140,7 @@ final class ClassNameTest extends TestCase
 
     public function testANamespaceWithATrailingNewlineIsRejected(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(NamespaceNotUsable::class);
         $this->expectExceptionMessage("'Acme\n' is not a usable namespace");
 
         ClassName::namespace("Acme\n");
@@ -145,7 +148,7 @@ final class ClassNameTest extends TestCase
 
     public function testANameWithASpaceIsRejected(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ClassNameNotUsable::class);
         $this->expectExceptionMessage("'My Responder' is not a usable class name");
 
         ClassName::suffixed('My Responder', 'Responder');
@@ -153,7 +156,7 @@ final class ClassNameTest extends TestCase
 
     public function testANameWithATrailingNewlineIsRejected(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ClassNameNotUsable::class);
         $this->expectExceptionMessage("'Album\n' is not a usable class name");
 
         ClassName::suffixed("Album\n", 'Responder');
@@ -161,7 +164,7 @@ final class ClassNameTest extends TestCase
 
     public function testAnEmptyNameIsRejected(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ClassNameNotUsable::class);
         $this->expectExceptionMessage("'' is not a usable class name");
 
         ClassName::suffixed('', 'Responder');
@@ -169,7 +172,7 @@ final class ClassNameTest extends TestCase
 
     public function testAnEmptyNamespaceIsRejected(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(NamespaceNotUsable::class);
         $this->expectExceptionMessage("'' is not a usable namespace");
 
         ClassName::namespace('');
@@ -191,7 +194,7 @@ final class ClassNameTest extends TestCase
     public function testFromTableIgnoresTheCaseOfAReservedName(): void
     {
         // PHP compares class names without regard to case.
-        $this->expectException(Exception::class);
+        $this->expectException(ReservedClassName::class);
         $this->expectExceptionMessage("'lIST' gives the class LIST, but PHP reserves that name");
 
         ClassName::fromTable('lIST');
@@ -210,7 +213,7 @@ final class ClassNameTest extends TestCase
      */
     public function testFromTableStopsOnAReservedName(string $word): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ReservedClassName::class);
         $this->expectExceptionMessage(
             "'" . $word . "' gives the class " . ucfirst($word) . ', but PHP reserves that name'
         );
@@ -223,7 +226,7 @@ final class ClassNameTest extends TestCase
      */
     public function testFromTableStopsOnATableThatGivesNoClass(string $table): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(TableGivesNoClass::class);
         $this->expectExceptionMessage(
             "'" . $table . "' gives no usable class name; expected a table name like 'users' or 'user_profiles'"
         );

@@ -24,8 +24,10 @@ use Crest\Database\Exceptions\NotAConnection;
 use Crest\Database\Exceptions\NotAContainer;
 use Crest\Database\Exceptions\NotADiContainer;
 use Crest\Database\Exceptions\NotAnAdapter;
+use Crest\Database\Exceptions\SchemaNotRead;
 use Crest\Database\Exceptions\TableInAnotherSchema;
 use Crest\Database\Exceptions\TableNotFound;
+use PDOException;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use stdClass;
@@ -114,6 +116,11 @@ final class ErrorsTest extends TestCase
             Exception::class,
             "table 'invoices' was not found in the schema 'public' of the 'db' service; "
             . 'did you mean audit.invoices, crm.invoices?',
+        ];
+        yield 'schema not read' => [
+            static fn (): Throwable => new SchemaNotRead(new PDOException('no schema'), 'billing'),
+            Exception::class,
+            "the schema 'billing' cannot be read: no schema",
         ];
     }
 

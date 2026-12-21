@@ -11,12 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Database\Generator;
+namespace Crest\Tests\Database\Generator\Model;
 
-use Crest\Contracts\Generator\GeneratorTypes;
+use Crest\Contracts\Generator\Model\ModelTypes;
 use Crest\Database\ForeignKeys;
-use Crest\Generator\ModelNames;
-use Crest\Generator\ModelRelations;
+use Crest\Generator\Model\ModelNames;
+use Crest\Generator\Model\ModelRelations;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Phalcon\Db\Adapter\AdapterInterface;
 
@@ -26,8 +26,8 @@ use Phalcon\Db\Adapter\AdapterInterface;
  * The table of a migration can have more columns: the relations read only the
  * keys of the database.
  *
- * @phpstan-import-type Relation from GeneratorTypes
- * @phpstan-import-type Stored from GeneratorTypes
+ * @phpstan-import-type Relation from ModelTypes
+ * @phpstan-import-type Stored from ModelTypes
  */
 abstract class AbstractModelRelationsTestCase extends AbstractDatabaseTestCase
 {
