@@ -25,6 +25,7 @@ use Phalcon\Db\ColumnInterface;
 
 use function dirname;
 use function htmlspecialchars;
+use function ksort;
 use function str_replace;
 use function ucfirst;
 
@@ -39,29 +40,29 @@ final readonly class ScaffoldPlan
     private const BASE_FOLDER = 'Base';
 
     /**
-     * $views has the file of each view and its stub.
+     * $views has the file of each view and its stub. $controllerValues has
+     * the values of the controller and the views that are known before the
+     * read of the table.
      *
      * @param array<string, string> $controllerBaseValues
      * @param array<string, string> $formValues
      * @param array<string, string> $guidanceValues
      * @param array<string, string> $views
+     * @param array<string, string> $controllerValues
      */
     private function __construct(
-        public string $command,
         public Placement $controller,
         public string $controllerBase,
         public array $controllerBaseValues,
-        public string $engine,
         public string $form,
         public string $formBase,
-        public string $formNamespace,
         public array $formValues,
         public string $guidance,
         public array $guidanceValues,
-        public string $route,
-        public string $table,
-        public string $url,
         public array $views,
+        private string $command,
+        private array $controllerValues,
+        private string $engine,
     ) {
     }
 
@@ -83,10 +84,11 @@ final readonly class ScaffoldPlan
         // boot when no psr-4 entry covers the path of the models.
         $folder->of('model', ModuleLocation::MODELS);
 
-        $module     = $folder->module?->key;
-        $controller = Placement::in($controllerFolder, $controllerNamespace, $class . ControllerRoute::SUFFIX);
-        $url        = (null === $module ? '' : $module . '/') . $route;
-        $folderOf   = $folder->path('views', ModuleLocation::VIEWS) . '/' . $route . '/';
+        $module        = $folder->module?->key;
+        $controller    = Placement::in($controllerFolder, $controllerNamespace, $class . ControllerRoute::SUFFIX);
+        $baseNamespace = ControllerBase::namespace($controller->namespace);
+        $url           = (null === $module ? '' : $module . '/') . $route;
+        $folderOf      = $folder->path('views', ModuleLocation::VIEWS) . '/' . $route . '/';
 
         // A Volt view is a .volt file from scaffold-volt-view-<view> (#85).
         $volt  = Config::VOLT === $engine ? Config::VOLT . '-' : '';
@@ -97,17 +99,14 @@ final readonly class ScaffoldPlan
         }
 
         return new self(
-            command: 'make:scaffold ' . $table . (null === $module ? '' : ' --module=' . $module),
             controller: $controller,
             controllerBase: ControllerBase::file(dirname($controller->file)),
             controllerBaseValues: [
                 'class'     => ControllerBase::NAME,
-                'namespace' => ControllerBase::namespace($controller->namespace),
+                'namespace' => $baseNamespace,
             ],
-            engine: $engine,
             form: $formFolder . '/' . $class . 'Form.php',
             formBase: $formFolder . '/' . self::BASE_FOLDER . '/' . $class . 'FormBase.php',
-            formNamespace: $formNamespace,
             formValues: [
                 'base'          => $class . 'FormBase',
                 'baseNamespace' => $formNamespace . '\\' . self::BASE_FOLDER,
@@ -121,10 +120,20 @@ final readonly class ScaffoldPlan
                 'table'     => $table,
                 'url'       => $url,
             ],
-            route: $route,
-            table: $table,
-            url: $url,
             views: $views,
+            command: 'make:scaffold ' . $table . (null === $module ? '' : ' --module=' . $module),
+            controllerValues: [
+                'base'          => ControllerBase::NAME,
+                'baseNamespace' => $baseNamespace,
+                'class'         => $controller->class,
+                'form'          => $class . 'Form',
+                'formNamespace' => $formNamespace,
+                'namespace'     => $controller->namespace,
+                'route'         => $route,
+                'table'         => $table,
+                'url'           => $url,
+            ],
+            engine: $engine,
         );
     }
 
@@ -171,21 +180,15 @@ final readonly class ScaffoldPlan
      */
     public function values(ColumnInterface $key, string $property, string $model, string $modelNamespace): array
     {
-        return [
-            'base'           => ControllerBase::NAME,
-            'baseNamespace'  => $this->controllerBaseValues['namespace'],
-            'class'          => $this->controller->class,
-            'form'           => $this->formValues['class'],
-            'formNamespace'  => $this->formNamespace,
+        $values = $this->controllerValues + [
             'key'            => $property,
             'keyLabel'       => htmlspecialchars(ucfirst(str_replace('_', ' ', $key->getName()))),
             'keyValue'       => self::keyValue(ColumnTypes::type($key->getType()), $this->engine),
             'model'          => $model,
             'modelNamespace' => $modelNamespace,
-            'namespace'      => $this->controller->namespace,
-            'route'          => $this->route,
-            'table'          => $this->table,
-            'url'            => $this->url,
         ];
+        ksort($values);
+
+        return $values;
     }
 }
