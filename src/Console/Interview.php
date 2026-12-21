@@ -15,6 +15,7 @@ namespace Crest\Console;
 
 use Closure;
 use Crest\Console\Exceptions\Exception;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Parsing\Option;
 use Crest\Console\Parsing\OptionMode;
@@ -144,7 +145,7 @@ final class Interview
             $tokens  = self::tokens($definition, $options, $arguments);
 
             try {
-                $rules->apply($definition, $definition->bind($tokens));
+                $rules->apply($definition, (new Binder($definition))->bind($tokens));
 
                 return $tokens;
             } catch (Exception $exception) {

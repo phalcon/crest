@@ -16,6 +16,7 @@ namespace Crest;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Kernel;
 use Crest\Console\Output;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Extracted;
 use Crest\Contracts\Process\Runner;
 use Crest\Process\Compose;
@@ -59,7 +60,7 @@ use const STDIN;
  *
  * The host commands (Commands::HOST) and --version stay in the crest that the
  * user typed. The arguments are read with the rules of the parser:
- * Kernel::command() and Definition::extract().
+ * Kernel::command() and Binder::extract().
  */
 final class HandOff
 {
@@ -122,7 +123,7 @@ final class HandOff
             return null;
         }
 
-        $paths = Kernel::paths()->extract($tokens);
+        $paths = (new Binder(Kernel::paths()))->extract($tokens);
         $file  = $this->file($paths);
 
         if (null === $file) {

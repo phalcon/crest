@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Console;
 
 use Crest\Console\Command\Command;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Definition;
 use Throwable;
 
@@ -110,7 +111,7 @@ final class Kernel
 
     /**
      * The global options that hold host paths. A caller that passes a call
-     * to another process reads them with Definition::extract().
+     * to another process reads them with Binder::extract().
      */
     public static function paths(): Definition
     {
@@ -227,7 +228,7 @@ final class Kernel
             return 0;
         }
 
-        $bound = $rules->apply($definition, $definition->bind($tokens));
+        $bound = $rules->apply($definition, (new Binder($definition))->bind($tokens));
 
         if (true === $bound->option('no-interaction')) {
             $this->output->disableInteraction();
