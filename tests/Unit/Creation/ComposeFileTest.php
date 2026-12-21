@@ -62,16 +62,6 @@ final class ComposeFileTest extends TestCase
         $this->assertSame('app', ComposeFile::runtime($this->root)->service);
     }
 
-    public function testAComposeFileWithoutAnAppServiceUsesTheFirstService(): void
-    {
-        file_put_contents(
-            $this->root . '/docker-compose.yml',
-            "services:\n  web:\n    image: php\n  db:\n    image: mysql\n"
-        );
-
-        $this->assertSame('web', ComposeFile::runtime($this->root)->service);
-    }
-
     public function testAComposeFileWithoutServicesUsesApp(): void
     {
         file_put_contents($this->root . '/docker-compose.yml', "volumes:\n  data:\n");

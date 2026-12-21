@@ -58,6 +58,16 @@ final class SurveyTest extends TestCase
         $this->removeScratchDirectory();
     }
 
+    public function testAComposeFileWithoutAnAppServiceUsesTheFirstService(): void
+    {
+        file_put_contents(
+            $this->root . '/docker-compose.yml',
+            "services:\n  web:\n    image: php\n  db:\n    image: mysql\n"
+        );
+
+        $this->assertSame('web', Survey::settings($this->root, self::FLAVORS)->runtime->service);
+    }
+
     public function testAFileInThemesIsNotAFolder(): void
     {
         mkdir($this->root . '/themes/vokuro', 0o775, true);
