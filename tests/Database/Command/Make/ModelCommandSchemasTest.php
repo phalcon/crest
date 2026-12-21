@@ -15,6 +15,7 @@ namespace Crest\Tests\Database\Command\Make;
 
 use Crest\Command\Make\ScaffoldCommand;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\Migrations\BillingBillsMigration;
 use Crest\Tests\Support\Migrations\BillingCustomersMigration;
@@ -269,7 +270,7 @@ final class ModelCommandSchemasTest extends AbstractDatabaseTestCase
         Di::setDefault((new DatabaseFront())->boot());
 
         /** @var class-string<Model> $class */
-        $class   = Config::discover($this->root)->namespaceFor('model') . '\\Payments';
+        $class   = Config::discover(new ProjectSelector($this->root))->namespaceFor('model') . '\\Payments';
         $payment = $class::findFirst();
 
         $this->assertInstanceOf(Model::class, $payment);

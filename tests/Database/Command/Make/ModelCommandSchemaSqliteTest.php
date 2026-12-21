@@ -18,6 +18,7 @@ use Crest\Console\Output;
 use Crest\Generator\Model\ModelNames;
 use Crest\Paths;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\Command\ModelPhases;
 use Crest\Tests\Support\Migrations\BillingMigration;
@@ -179,7 +180,7 @@ final class ModelCommandSchemaSqliteTest extends AbstractDatabaseTestCase
             ]
         );
         $command = new ModelPhases();
-        $config  = Config::discover($this->root);
+        $config  = Config::discover(new ProjectSelector($this->root));
         $plan    = $command->readTable($adapter, $config, null, ModelNames::of(['schema' => "it's"]), 'notes');
 
         $command->writeTable($config, $plan, false, new Output($this->stdout, $this->stderr, false));

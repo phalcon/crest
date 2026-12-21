@@ -16,6 +16,7 @@ namespace Crest\Tests\Database\Command\Make;
 use Crest\Console\Output;
 use Crest\Generator\Model\ModelNames;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Stub\Outcome;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\Command\ModelPhases;
@@ -462,7 +463,7 @@ final class ModelCommandTest extends AbstractDatabaseTestCase
         Di::setDefault((new DatabaseFront())->boot());
 
         /** @var class-string<Model> $class */
-        $class = Config::discover($this->root)->namespaceFor('model') . '\\Members';
+        $class = Config::discover(new ProjectSelector($this->root))->namespaceFor('model') . '\\Members';
         $row   = $class::findFirst();
 
         $this->assertInstanceOf(Model::class, $row);
@@ -487,7 +488,7 @@ final class ModelCommandTest extends AbstractDatabaseTestCase
         // make:scaffold reads the table, makes its own checks, and only then
         // writes (#56).
         $command = new ModelPhases();
-        $config  = Config::discover($this->root);
+        $config  = Config::discover(new ProjectSelector($this->root));
         $plan    = $command->readTable($this->adapter(), $config, null, ModelNames::of([]), 'users');
 
         $this->assertSame(
@@ -534,7 +535,7 @@ final class ModelCommandTest extends AbstractDatabaseTestCase
         Di::setDefault((new DatabaseFront())->boot());
 
         /** @var class-string<Model> $class */
-        $class = Config::discover($this->root)->namespaceFor('model') . '\\Books';
+        $class = Config::discover(new ProjectSelector($this->root))->namespaceFor('model') . '\\Books';
         $book  = $class::findFirst();
 
         $this->assertInstanceOf(Model::class, $book);

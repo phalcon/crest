@@ -19,6 +19,7 @@ use Crest\Command\NewCommand;
 use Crest\Database\Database;
 use Crest\Project\Bootstrap;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use Phalcon\Container\Container;
@@ -84,7 +85,7 @@ abstract class AbstractNewCommandTestCase extends AbstractDatabaseTestCase
      */
     protected function adrDatabase(string $project): Connection
     {
-        $container = Bootstrap::container(Config::discover($project));
+        $container = Bootstrap::container(Config::discover(new ProjectSelector($project)));
 
         if (false === $container instanceof Container) {
             $this->fail('the ADR front did not give a Phalcon container');
@@ -197,6 +198,6 @@ abstract class AbstractNewCommandTestCase extends AbstractDatabaseTestCase
      */
     protected function mvcDatabase(string $project): AdapterInterface
     {
-        return Database::adapter(Config::discover($project));
+        return Database::adapter(Config::discover(new ProjectSelector($project)));
     }
 }

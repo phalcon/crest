@@ -22,10 +22,14 @@ use SplFileInfo;
 
 use function dirname;
 use function implode;
+use function sort;
 use function sprintf;
 use function str_replace;
+use function str_starts_with;
 use function strlen;
 use function substr;
+
+use const DIRECTORY_SEPARATOR;
 
 /**
  * The map of the components of crest 2.0: what each component may use. The
@@ -66,6 +70,7 @@ final class DependencyTest extends TestCase
             'Crest\\Project',
             'Crest\\Stub',
         ],
+        'Crest\\HandOff'               => ['Crest\\Console', 'Crest\\Identity', 'Crest\\Process', 'Crest\\Project'],
         'Crest\\Identity'              => [],
         'Crest\\Process'               => [],
         'Crest\\Project'               => ['Crest\\Flavor', 'Crest\\Identity', 'Crest\\Process'],
@@ -125,5 +130,38 @@ final class DependencyTest extends TestCase
             $outside,
             sprintf('%s uses what the map of %s does not allow: %s', $path, $component, implode(', ', $outside))
         );
+    }
+
+    /**
+     * The console error is for the console. Each other component has its own
+     * errors (design 6.3), so no file outside the console names it.
+     */
+    public function testOnlyTheConsoleUsesTheConsoleError(): void
+    {
+        $src   = dirname(__DIR__, 2) . '/src/';
+        $users = [];
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($src, FilesystemIterator::SKIP_DOTS)
+        );
+
+        /** @var SplFileInfo $file */
+        foreach ($iterator as $file) {
+            $path  = str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($src)));
+            $names = CrestNames::of($file->getPathname());
+
+            if (
+                'php' === $file->getExtension()
+                && false === str_starts_with($path, 'Console/')
+                && false === str_starts_with($path, 'Contracts/Console/')
+                && $names !== CrestNames::outside($names, ['Crest\\Console\\Exceptions'])
+            ) {
+                $users[] = $path;
+            }
+        }
+
+        sort($users);
+
+        $this->assertSame([], $users);
     }
 }

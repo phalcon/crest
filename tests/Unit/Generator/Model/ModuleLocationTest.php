@@ -19,6 +19,7 @@ use Crest\Generator\Model\Exceptions\ModuleNotFound;
 use Crest\Generator\Model\ModuleLocation;
 use Crest\Project\Config;
 use Crest\Project\Exceptions\FolderNotInPsr4Map;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 
@@ -268,6 +269,6 @@ final class ModuleLocationTest extends TestCase
 
     private function config(): Config
     {
-        return Config::discover($this->root);
+        return Config::discover(new ProjectSelector($this->root));
     }
 }

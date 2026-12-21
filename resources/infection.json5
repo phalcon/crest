@@ -39,7 +39,7 @@
                 // cannot return false on any path reaching the cast.
                 "Crest\\Stub\\Stub::render",
                 "Crest\\Project\\Manifest::read",
-                "Crest\\Command\\ServeCommand::envValue",
+                "Crest\\Project\\Port::envValue",
                 // Guarded by is_file() in ComposeFile::of(), where each caller gets the file.
                 "Crest\\Creation\\ComposeFile::services",
                 // Same guarantee from further off: sources() only ever yields
@@ -56,7 +56,7 @@
                 "Crest\\Command\\AboutCommand::phalcon",
                 // The root exists: its crest.php was found. realpath() cannot
                 // fail.
-                "Crest\\HandOff::inContainer",
+                "Crest\\HandOff\\Call::inContainer",
                 // (string) Layout::PORT: Stub::render() puts in the values
                 // with strtr(), which takes an int too, so the cast changes
                 // nothing at runtime. It stays because the replacements are

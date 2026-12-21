@@ -16,6 +16,7 @@ namespace Crest\Command;
 use Crest\Console\Input;
 use Crest\Contracts\Project\ProjectContext;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 
 /**
  * The project of a call, by the root rule of all commands: the file that
@@ -38,10 +39,7 @@ final class Project
      */
     public static function config(Input $input): Config
     {
-        return Config::discover(
-            $input->optionStringOrNull('directory'),
-            $input->optionStringOrNull('config')
-        );
+        return Config::discover(self::selector($input));
     }
 
     /**
@@ -50,5 +48,16 @@ final class Project
     public static function context(Input $input): ProjectContext
     {
         return self::config($input);
+    }
+
+    /**
+     * The directory and the config file of the call, for the root rule. Each
+     * command gets them here.
+     *
+     * @internal
+     */
+    public static function selector(Input $input): ProjectSelector
+    {
+        return new ProjectSelector($input->optionStringOrNull('directory'), $input->optionStringOrNull('config'));
     }
 }

@@ -18,6 +18,7 @@ use Crest\Command\NewCommand;
 use Crest\Flavor\Flavor;
 use Crest\Paths;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Support\RunsThroughTheKernel;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
@@ -130,7 +131,7 @@ final class InitCommandTest extends TestCase
             $stdout
         );
         $this->assertStringEndsWith('Then crest make:model <table> reads it.' . PHP_EOL, $stdout);
-        $this->assertSame(Flavor::MVC, Config::discover($this->root)->flavor());
+        $this->assertSame(Flavor::MVC, Config::discover(new ProjectSelector($this->root))->flavor());
     }
 
     public function testADatabaseUsesTheFlavorOfTheWrittenCrestPhp(): void
@@ -147,7 +148,7 @@ final class InitCommandTest extends TestCase
         );
 
         $this->assertSame(0, $this->init(['--flavor', 'adr', '--database', 'sqlite']));
-        $this->assertSame(Flavor::MVC, Config::discover($this->root)->flavor());
+        $this->assertSame(Flavor::MVC, Config::discover(new ProjectSelector($this->root))->flavor());
         $this->assertStringContainsString(
             'final class DbProvider implements ServiceProviderInterface',
             (string) file_get_contents($this->root . '/src/Provider/DbProvider.php')
@@ -176,7 +177,7 @@ final class InitCommandTest extends TestCase
         // The scratch root has src/Action: the proposal is adr.
         $this->assertSame(0, $this->init(['--flavor', 'mvc']));
 
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertSame(Flavor::MVC, $config->flavor());
         $this->assertSame($this->root . '/src/Controllers', $config->path('controller'));
@@ -186,7 +187,7 @@ final class InitCommandTest extends TestCase
     public function testAGivenFlavorIgnoresTheCase(): void
     {
         $this->assertSame(0, $this->init(['--flavor', 'MVC']));
-        $this->assertSame(Flavor::MVC, Config::discover($this->root)->flavor());
+        $this->assertSame(Flavor::MVC, Config::discover(new ProjectSelector($this->root))->flavor());
     }
 
     public function testAnAdrCrestPhpHasNoModelsKey(): void
@@ -220,7 +221,7 @@ final class InitCommandTest extends TestCase
             'crest: ' . $this->root . '/crest.php exists; pass --force to overwrite' . PHP_EOL,
             $this->readStderr()
         );
-        $this->assertSame('Kept', Config::discover($this->root)->namespace());
+        $this->assertSame('Kept', Config::discover(new ProjectSelector($this->root))->namespace());
     }
 
     public function testAnExistingDbProviderStopsBeforeCrestPhp(): void
@@ -257,7 +258,7 @@ final class InitCommandTest extends TestCase
             . 'views folder (does not exist yet), or none for no views [themes/default]: ',
             $this->readStderr()
         );
-        $this->assertSame(Flavor::MVC, Config::discover($this->root)->flavor());
+        $this->assertSame(Flavor::MVC, Config::discover(new ProjectSelector($this->root))->flavor());
     }
 
     public function testAnMvcAnswerOfNoneForTheViewsIsAProjectWithNoViews(): void
@@ -271,7 +272,7 @@ final class InitCommandTest extends TestCase
             "        'views'      => false,\n",
             (string) file_get_contents($this->root . '/crest.php')
         );
-        $this->assertFalse(Config::discover($this->root)->hasViews());
+        $this->assertFalse(Config::discover(new ProjectSelector($this->root))->hasViews());
     }
 
     public function testAnMvcCrestPhpKeepsThePropertyNames(): void
@@ -282,7 +283,7 @@ final class InitCommandTest extends TestCase
         $this->assertSame(0, $this->init(['--flavor', 'mvc']));
         $this->assertSame(
             ['camelCase' => false, 'getSet' => false, 'classes' => []],
-            Config::discover($this->root)->models()
+            Config::discover(new ProjectSelector($this->root))->models()
         );
     }
 
@@ -311,7 +312,7 @@ final class InitCommandTest extends TestCase
 
         $this->assertSame(0, $this->init(['-n'], true));
 
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertSame(Flavor::MVC, $config->flavor());
         $this->assertNull($config->bootstrap());
@@ -339,7 +340,7 @@ final class InitCommandTest extends TestCase
 
         $this->assertSame(1, $this->init(['--flavor', 'cli']));
         $this->assertSame("crest: unknown flavor 'cli'; expected mvc or adr" . PHP_EOL, $this->readStderr());
-        $this->assertSame('Kept', Config::discover($this->root)->namespace());
+        $this->assertSame('Kept', Config::discover(new ProjectSelector($this->root))->namespace());
     }
 
     public function testAnUnknownFlavorStopsBeforeTheQuestions(): void
@@ -359,7 +360,7 @@ final class InitCommandTest extends TestCase
         file_put_contents($this->root . '/inner/composer.json', '{"autoload":{"psr-4":{"Inner\\\\":"src/"}}}');
 
         $this->assertSame(0, $this->init(['--directory', $this->root . '/inner']));
-        $this->assertSame('Inner', Config::discover($this->root . '/inner')->namespace());
+        $this->assertSame('Inner', Config::discover(new ProjectSelector($this->root . '/inner'))->namespace());
     }
 
     public function testAProjectCopyOfTheConfigStubWinsForAnMvcInit(): void
@@ -432,7 +433,7 @@ final class InitCommandTest extends TestCase
         file_put_contents($this->root . '/docker-compose.yml', self::VOKURO_COMPOSE);
 
         $status = $this->init([]);
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertSame(0, $status);
         $this->assertSame('Vokuro', $config->namespace());
@@ -458,7 +459,7 @@ final class InitCommandTest extends TestCase
         file_put_contents($this->root . '/themes/default/' . $view, '{{ content() }}');
 
         $this->assertSame(0, $this->init(['--flavor', 'mvc']));
-        $this->assertSame('volt', Config::discover($this->root)->templateEngine());
+        $this->assertSame('volt', Config::discover(new ProjectSelector($this->root))->templateEngine());
     }
 
     public function testDefinitionNamesItselfInit(): void
@@ -471,7 +472,7 @@ final class InitCommandTest extends TestCase
         $this->writeCrestPhp("['namespace' => 'Old']");
 
         $this->assertSame(0, $this->init(['--force']));
-        $this->assertSame('App', Config::discover($this->root)->namespace());
+        $this->assertSame('App', Config::discover(new ProjectSelector($this->root))->namespace());
     }
 
     public function testForceWritesAnExistingDbProviderAgain(): void
@@ -494,7 +495,7 @@ final class InitCommandTest extends TestCase
         $this->answers("App\\Shop\nadr\nApp\\Shop\\Front\n\nsrc/Shop/Commands\n\n\n\n\ndocker\nweb\n\n");
 
         $status = $this->init([], true);
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertSame(0, $status);
         $this->assertSame('App\\Shop', $config->namespace());
@@ -517,7 +518,7 @@ final class InitCommandTest extends TestCase
         $this->answers("Other\n");
 
         $this->assertSame(0, $this->init(['-n'], true));
-        $this->assertSame('App', Config::discover($this->root)->namespace());
+        $this->assertSame('App', Config::discover(new ProjectSelector($this->root))->namespace());
     }
 
     public function testNoneWritesNoFrontController(): void
@@ -526,7 +527,7 @@ final class InitCommandTest extends TestCase
         $this->answers("\n\nnone\n\n\n\n\n\n\n\n\n");
 
         $this->assertSame(0, $this->init([], true));
-        $this->assertNull(Config::discover($this->root)->bootstrap());
+        $this->assertNull(Config::discover(new ProjectSelector($this->root))->bootstrap());
     }
 
     public function testNoVoltFileGivesNoTemplateEngineKey(): void
@@ -556,7 +557,7 @@ final class InitCommandTest extends TestCase
 
         $this->assertSame(0, $this->init([], true));
         $this->assertStringStartsWith('Root namespace [App]: Flavor (mvc, adr) [mvc]: ', $this->readStderr());
-        $this->assertSame(Flavor::MVC, Config::discover($this->root)->flavor());
+        $this->assertSame(Flavor::MVC, Config::discover(new ProjectSelector($this->root))->flavor());
     }
 
     public function testTheQuestionsComeInOrder(): void

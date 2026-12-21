@@ -22,6 +22,7 @@ use Crest\Project\Exceptions\FolderNotInPsr4Map;
 use Crest\Project\Exceptions\RuntimeNotAnArray;
 use Crest\Project\Exceptions\UnknownFlavor;
 use Crest\Project\Exceptions\UnknownPath;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 
@@ -62,7 +63,7 @@ final class ConfigTest extends TestCase
         $this->expectException(NotADirectory::class);
         $this->expectExceptionMessage($this->root . '/missing is not a directory');
 
-        Config::rootFor($this->root . '/missing');
+        Config::rootFor(new ProjectSelector($this->root . '/missing'));
     }
 
     public function testAdrGetsADefaultPathForEveryGeneratedArtifact(): void
@@ -79,7 +80,7 @@ final class ConfigTest extends TestCase
                 'repository' => $this->root . '/src/Repository',
                 'responder'  => $this->root . '/src/Responder',
             ],
-            Config::discover($this->root)->paths()
+            Config::discover(new ProjectSelector($this->root))->paths()
         );
     }
 
@@ -88,14 +89,17 @@ final class ConfigTest extends TestCase
         $this->expectException(ConfigFileNotFound::class);
         $this->expectExceptionMessage($this->root . '/missing.php was not found');
 
-        Config::discover($this->root, $this->root . '/missing.php');
+        Config::discover(new ProjectSelector($this->root, $this->root . '/missing.php'));
     }
 
     public function testAnEmptyConfigFileMeansTheWalkUp(): void
     {
         $this->writeCrestPhp("['namespace' => 'Walked']");
 
-        $this->assertSame('Walked', Config::discover($this->root . '/src/Action', '')->namespace());
+        $this->assertSame(
+            'Walked',
+            Config::discover(new ProjectSelector($this->root . '/src/Action', ''))->namespace()
+        );
     }
 
     public function testAnEmptyDirectoryMeansTheWorkingDirectory(): void
@@ -104,7 +108,7 @@ final class ConfigTest extends TestCase
         $this->writeCrestPhp();
         chdir($this->root . '/src');
 
-        $this->assertSame($this->root, Config::discover('')->root());
+        $this->assertSame($this->root, Config::discover(new ProjectSelector(''))->root());
     }
 
     public function testAnMvcProjectWithNoFormKeyGetsTheDefault(): void
@@ -113,7 +117,7 @@ final class ConfigTest extends TestCase
         $this->writeComposerJson(['App\\' => 'src/']);
         file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['flavor' => 'mvc'];\n");
 
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertSame($this->root . '/src/Forms', $config->path('form'));
         $this->assertSame('App\\Forms', $config->namespaceFor('form'));
@@ -128,7 +132,7 @@ final class ConfigTest extends TestCase
         $this->expectException(UnknownFlavor::class);
         $this->expectExceptionMessage("unknown flavor 'nope'");
 
-        Config::discover($this->root);
+        Config::discover(new ProjectSelector($this->root));
     }
 
     public function testARelativeDirectoryIsWalkedFromWhereItPoints(): void
@@ -140,7 +144,7 @@ final class ConfigTest extends TestCase
         file_put_contents($this->root . '/a/crest.php', "<?php\n\nreturn [];\n");
         chdir($this->root . '/a');
 
-        $this->assertNull(Config::file('../b'));
+        $this->assertNull(Config::file(new ProjectSelector('../b')));
     }
 
     public function testAStringRuntimeIsTheRuntimeError(): void
@@ -152,7 +156,7 @@ final class ConfigTest extends TestCase
         $this->expectException(RuntimeNotAnArray::class);
         $this->expectExceptionMessage("'runtime' must be an array, e.g. ['type' => 'docker', 'service' => 'app']");
 
-        Config::discover($this->root);
+        Config::discover(new ProjectSelector($this->root));
     }
 
     public function testATemplateEngineIsReadInLowercase(): void
@@ -160,7 +164,7 @@ final class ConfigTest extends TestCase
         $this->writeComposerJson(['App\\' => 'src/']);
         file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['templateEngine' => 'Volt'];\n");
 
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertSame('volt', $config->templateEngine());
         $this->assertTrue($config->isDeclared('templateEngine'));
@@ -174,7 +178,7 @@ final class ConfigTest extends TestCase
             "<?php\n\nreturn ['flavor' => 'mvc', 'paths' => ['views' => false]];\n"
         );
 
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertFalse($config->hasViews());
         $this->assertArrayNotHasKey('views', $config->paths());
@@ -193,7 +197,7 @@ final class ConfigTest extends TestCase
             . "'namespaces' => ['action' => 'Shop\\\\Handlers']];\n"
         );
 
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertSame(Flavor::MVC, $config->flavor());
         $this->assertSame('Shop', $config->namespace());
@@ -210,7 +214,7 @@ final class ConfigTest extends TestCase
             "<?php\n\nreturn ['flavor' => 'adr', 'namespace' => 'Shop'];\n"
         );
 
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertSame('Shop', $config->namespace());
 
@@ -228,7 +232,7 @@ final class ConfigTest extends TestCase
             "<?php\n\nreturn ['namespaces' => ['action' => '\\\\Shop\\\\Handlers\\\\']];\n"
         );
 
-        $this->assertSame('Shop\Handlers', Config::discover($this->root)->namespaceFor('action'));
+        $this->assertSame('Shop\Handlers', Config::discover(new ProjectSelector($this->root))->namespaceFor('action'));
     }
 
     public function testDeclaredNamespaceIsStrippedOfSurroundingBackslashes(): void
@@ -239,7 +243,7 @@ final class ConfigTest extends TestCase
             "<?php\n\nreturn ['namespace' => '\\\\Shop\\\\'];\n"
         );
 
-        $this->assertSame('Shop', Config::discover($this->root)->namespace());
+        $this->assertSame('Shop', Config::discover(new ProjectSelector($this->root))->namespace());
     }
 
     public function testDeclaredPathIsStrippedOfSurroundingSlashes(): void
@@ -250,7 +254,10 @@ final class ConfigTest extends TestCase
             "<?php\n\nreturn ['paths' => ['action' => '/src/Action/']];\n"
         );
 
-        $this->assertSame($this->root . '/src/Action', Config::discover($this->root)->path('action'));
+        $this->assertSame(
+            $this->root . '/src/Action',
+            Config::discover(new ProjectSelector($this->root))->path('action')
+        );
     }
 
     public function testDeclaredPathsAreMergedOverTheDefaultsNotReplaced(): void
@@ -261,7 +268,7 @@ final class ConfigTest extends TestCase
             "<?php\n\nreturn ['flavor' => 'adr', 'paths' => ['views' => 'templates']];\n"
         );
 
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         // The declared key is added and the default 'action' survives.
         $this->assertSame($this->root . '/templates', $config->path('views'));
@@ -273,7 +280,7 @@ final class ConfigTest extends TestCase
         $this->writeComposerJson(['App\\' => 'src/']);
         $this->writeCrestPhp();
 
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertSame(Flavor::MVC, $config->flavor());
         $this->assertSame('App', $config->namespace());
@@ -290,7 +297,7 @@ final class ConfigTest extends TestCase
         file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['namespace' => 'Discovered'];\n");
         file_put_contents($this->root . '/elsewhere.php', "<?php\n\nreturn ['namespace' => 'Explicit'];\n");
 
-        $config = Config::discover($this->root, $this->root . '/elsewhere.php');
+        $config = Config::discover(new ProjectSelector($this->root, $this->root . '/elsewhere.php'));
 
         $this->assertSame('Explicit', $config->namespace());
     }
@@ -303,7 +310,7 @@ final class ConfigTest extends TestCase
             "<?php\n\nreturn ['namespace' => 'Other'];\n"
         );
 
-        $config = Config::discover($this->root, $this->root . '/elsewhere.php');
+        $config = Config::discover(new ProjectSelector($this->root, $this->root . '/elsewhere.php'));
 
         $this->assertSame('Other', $config->namespace());
     }
@@ -311,27 +318,27 @@ final class ConfigTest extends TestCase
     public function testFileIsNullWithoutCrestPhp(): void
     {
         // This repository has no crest.php above tests/_output.
-        $this->assertNull(Config::file($this->root));
+        $this->assertNull(Config::file(new ProjectSelector($this->root)));
     }
 
     public function testFileIsTheNearestCrestPhpAbove(): void
     {
         $this->writeCrestPhp();
 
-        $this->assertSame($this->root . '/crest.php', Config::file($this->root . '/src/Action'));
+        $this->assertSame($this->root . '/crest.php', Config::file(new ProjectSelector($this->root . '/src/Action')));
     }
 
     public function testFindIsNullWithoutCrestPhp(): void
     {
         // This repository has no crest.php above tests/_output.
-        $this->assertNull(Config::find($this->root));
+        $this->assertNull(Config::find(new ProjectSelector($this->root)));
     }
 
     public function testFindLoadsTheNearestCrestPhp(): void
     {
         $this->writeCrestPhp("['namespace' => 'Found']");
 
-        $config = Config::find($this->root . '/src/Action');
+        $config = Config::find(new ProjectSelector($this->root . '/src/Action'));
 
         $this->assertNotNull($config);
         $this->assertSame($this->root, $config->root());
@@ -348,7 +355,7 @@ final class ConfigTest extends TestCase
         );
         $this->writeCrestPhp("['flavor' => 'adr']");
 
-        $this->assertSame('First', Config::discover($this->root)->namespaceFor('action'));
+        $this->assertSame('First', Config::discover(new ProjectSelector($this->root))->namespaceFor('action'));
     }
 
     public function testFlavorsWithoutGeneratorsGetOnlyTheSharedPaths(): void
@@ -360,7 +367,7 @@ final class ConfigTest extends TestCase
         $this->writeComposerJson(['App\\' => 'src/']);
 
         file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['flavor' => 'cli'];\n");
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
         $this->assertSame(['command' => $this->root . '/src/Command'], $config->paths());
     }
 
@@ -372,7 +379,7 @@ final class ConfigTest extends TestCase
         $this->writeComposerJson(['App\\' => 'src/']);
         file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['flavor' => '" . $flavor . "'];\n");
 
-        $this->assertSame($views, Config::discover($this->root)->hasViews());
+        $this->assertSame($views, Config::discover(new ProjectSelector($this->root))->hasViews());
     }
 
     public function testModelsGivesTheKeyAsTheFileHasIt(): void
@@ -382,7 +389,7 @@ final class ConfigTest extends TestCase
 
         // Config does not check the key, so a bad value does not stop the
         // other commands. make:model checks it (#53).
-        $this->assertSame(['camelCase' => 'yes'], Config::discover($this->root)->models());
+        $this->assertSame(['camelCase' => 'yes'], Config::discover(new ProjectSelector($this->root))->models());
     }
 
     public function testModelsIsEmptyWithNoKey(): void
@@ -390,7 +397,7 @@ final class ConfigTest extends TestCase
         $this->writeComposerJson(['App\\' => 'src/']);
         $this->writeCrestPhp();
 
-        $this->assertSame([], Config::discover($this->root)->models());
+        $this->assertSame([], Config::discover(new ProjectSelector($this->root))->models());
     }
 
     public function testMvcGetsTheControllerPath(): void
@@ -398,7 +405,7 @@ final class ConfigTest extends TestCase
         $this->writeComposerJson(['App\\' => 'src/']);
         file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['flavor' => 'mvc'];\n");
 
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertSame(
             [
@@ -423,7 +430,7 @@ final class ConfigTest extends TestCase
         $this->writeComposerJson(['App\\' => 'src/']);
         $this->writeCrestPhp("['flavor' => 'adr']");
 
-        $this->assertSame('App\Action', Config::discover($this->root)->namespaceFor('action'));
+        $this->assertSame('App\Action', Config::discover(new ProjectSelector($this->root))->namespaceFor('action'));
     }
 
     public function testNamespaceForKeepsTheLongestMatchWhenAShorterOneComesLater(): void
@@ -440,7 +447,7 @@ final class ConfigTest extends TestCase
             "<?php\n\nreturn ['paths' => ['action' => 'src/Action/Company']];\n"
         );
 
-        $this->assertSame('Deep\Company', Config::discover($this->root)->namespaceFor('action'));
+        $this->assertSame('Deep\Company', Config::discover(new ProjectSelector($this->root))->namespaceFor('action'));
     }
 
     public function testNamespaceForPrefersTheLongestMatchingPsr4Directory(): void
@@ -452,7 +459,7 @@ final class ConfigTest extends TestCase
             "<?php\n\nreturn ['paths' => ['action' => 'src/Action/Company']];\n"
         );
 
-        $this->assertSame('Deep\Company', Config::discover($this->root)->namespaceFor('action'));
+        $this->assertSame('Deep\Company', Config::discover(new ProjectSelector($this->root))->namespaceFor('action'));
     }
 
     public function testNamespaceForReturnsThePrefixAloneWhenThePathIsTheRoot(): void
@@ -465,7 +472,7 @@ final class ConfigTest extends TestCase
             "<?php\n\nreturn ['paths' => ['action' => 'src']];\n"
         );
 
-        $this->assertSame('App', Config::discover($this->root)->namespaceFor('action'));
+        $this->assertSame('App', Config::discover(new ProjectSelector($this->root))->namespaceFor('action'));
     }
 
     public function testNamespaceForThrowsWhenNoPsr4EntryCoversThePath(): void
@@ -482,7 +489,7 @@ final class ConfigTest extends TestCase
         $this->expectException(FolderNotInPsr4Map::class);
         $this->expectExceptionMessage("no psr-4 autoload entry covers 'app/Handlers'");
 
-        Config::discover($this->root)->namespaceFor('action');
+        Config::discover(new ProjectSelector($this->root))->namespaceFor('action');
     }
 
     public function testNamespaceForWithAnEmptyPsr4Prefix(): void
@@ -491,7 +498,10 @@ final class ConfigTest extends TestCase
         $this->writeComposerJson(['' => 'src/']);
         $this->writeCrestPhp();
 
-        $this->assertSame('\\Controllers', Config::discover($this->root)->namespaceFor('controller'));
+        $this->assertSame(
+            '\\Controllers',
+            Config::discover(new ProjectSelector($this->root))->namespaceFor('controller')
+        );
     }
 
     public function testNonMatchingPsr4EntriesNeverBecomeTheBestMatch(): void
@@ -504,7 +514,7 @@ final class ConfigTest extends TestCase
         );
         $this->writeCrestPhp("['flavor' => 'adr']");
 
-        $this->assertSame('App\Action', Config::discover($this->root)->namespaceFor('action'));
+        $this->assertSame('App\Action', Config::discover(new ProjectSelector($this->root))->namespaceFor('action'));
     }
 
     public function testNoTemplateEngineIsPhtml(): void
@@ -512,7 +522,7 @@ final class ConfigTest extends TestCase
         $this->writeComposerJson(['App\\' => 'src/']);
         file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['templateEngine' => null];\n");
 
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertSame('phtml', $config->templateEngine());
         $this->assertFalse($config->isDeclared('templateEngine'));
@@ -532,14 +542,14 @@ final class ConfigTest extends TestCase
         $this->expectException(FolderNotInPsr4Map::class);
         $this->expectExceptionMessage("no psr-4 autoload entry covers 'srcextra'");
 
-        Config::discover($this->root)->namespaceFor('action');
+        Config::discover(new ProjectSelector($this->root))->namespaceFor('action');
     }
 
     public function testRootIsTheFolderOfTheNearestCrestPhp(): void
     {
         $this->writeCrestPhp();
 
-        $this->assertSame($this->root, Config::rootFor($this->root . '/src/Action'));
+        $this->assertSame($this->root, Config::rootFor(new ProjectSelector($this->root . '/src/Action')));
     }
 
     public function testRootWithoutCrestPhpStopsWithTheInitHint(): void
@@ -547,7 +557,7 @@ final class ConfigTest extends TestCase
         $this->expectException(ConfigNotFound::class);
         $this->expectExceptionMessage("no crest.php found; run 'crest init'");
 
-        Config::rootFor($this->root);
+        Config::rootFor(new ProjectSelector($this->root));
     }
 
     public function testScanKeepsLookingAfterRejectingAShorterMatch(): void
@@ -565,7 +575,7 @@ final class ConfigTest extends TestCase
             "<?php\n\nreturn ['paths' => ['action' => 'src/Action/Company']];\n"
         );
 
-        $this->assertSame('Deepest', Config::discover($this->root)->namespaceFor('action'));
+        $this->assertSame('Deepest', Config::discover(new ProjectSelector($this->root))->namespaceFor('action'));
     }
 
     public function testTheBootstrapAndTheRuntimeAreDeclared(): void
@@ -575,7 +585,7 @@ final class ConfigTest extends TestCase
             "['bootstrap' => 'App\\\\Front', 'runtime' => ['type' => 'docker', 'service' => 'web']]"
         );
 
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertTrue($config->isDeclared('bootstrap'));
         $this->assertTrue($config->isDeclared('runtime'));
@@ -589,7 +599,7 @@ final class ConfigTest extends TestCase
 
         $this->assertSame(
             $this->root . '/elsewhere',
-            Config::rootFor($this->root, $this->root . '/elsewhere/crest.php')
+            Config::rootFor(new ProjectSelector($this->root, $this->root . '/elsewhere/crest.php'))
         );
     }
 
@@ -626,7 +636,7 @@ final class ConfigTest extends TestCase
     {
         $this->writeCrestPhp("['runtime' => ['type' => 'docker', 'service' => 'web']]");
 
-        $runtime = Config::discover($this->root)->runtime();
+        $runtime = Config::discover(new ProjectSelector($this->root))->runtime();
 
         $this->assertTrue($runtime->isDocker());
         $this->assertSame('web', $runtime->service);
@@ -636,7 +646,7 @@ final class ConfigTest extends TestCase
     {
         $this->writeCrestPhp();
 
-        $this->assertSame($this->root . '/crest.php', Config::discover($this->root)->source());
+        $this->assertSame($this->root . '/crest.php', Config::discover(new ProjectSelector($this->root))->source());
     }
 
     public function testTrailingSlashOnTheDirectoryIsIgnored(): void
@@ -644,7 +654,7 @@ final class ConfigTest extends TestCase
         $this->writeComposerJson(['App\\' => 'src/']);
         $this->writeCrestPhp("['flavor' => 'adr']");
 
-        $config = Config::discover($this->root . '/');
+        $config = Config::discover(new ProjectSelector($this->root . '/'));
 
         $this->assertSame($this->root, $config->root());
         $this->assertSame($this->root . '/src/Action', $config->path('action'));
@@ -662,7 +672,7 @@ final class ConfigTest extends TestCase
         $this->expectException(UnknownFlavor::class);
         $this->expectExceptionMessage("unknown flavor 'nope'");
 
-        Config::discover($this->root);
+        Config::discover(new ProjectSelector($this->root));
     }
 
     public function testUnknownPathKeyThrows(): void
@@ -673,14 +683,14 @@ final class ConfigTest extends TestCase
         $this->expectException(UnknownPath::class);
         $this->expectExceptionMessage("unknown path 'views'");
 
-        Config::discover($this->root)->path('views');
+        Config::discover(new ProjectSelector($this->root))->path('views');
     }
 
     public function testWithoutARuntimeKeyTheProjectRunsOnTheHost(): void
     {
         $this->writeCrestPhp();
 
-        $this->assertFalse(Config::discover($this->root)->runtime()->isDocker());
+        $this->assertFalse(Config::discover(new ProjectSelector($this->root))->runtime()->isDocker());
     }
 
     public function testWithoutCrestPhpItStopsWithTheInitHint(): void
@@ -691,7 +701,7 @@ final class ConfigTest extends TestCase
         $this->expectException(ConfigNotFound::class);
         $this->expectExceptionMessage("no crest.php found; run 'crest init'");
 
-        Config::discover($this->root);
+        Config::discover(new ProjectSelector($this->root));
     }
 
     public function testWithoutTheKeysNothingIsDeclared(): void
@@ -699,7 +709,7 @@ final class ConfigTest extends TestCase
         $this->writeComposerJson(['App\\' => 'src/']);
         $this->writeCrestPhp("['runtime' => ['type' => 'docker']]");
 
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertFalse($config->isDeclared('bootstrap'));
         $this->assertTrue($config->isDeclared('runtime'));

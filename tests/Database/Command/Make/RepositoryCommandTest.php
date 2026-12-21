@@ -15,6 +15,7 @@ namespace Crest\Tests\Database\Command\Make;
 
 use Crest\Command\Make\RepositoryCommand;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use Crest\Tests\Support\Migrations\UsersMigration;
@@ -71,7 +72,7 @@ final class RepositoryCommandTest extends AbstractDatabaseTestCase
         // The class from crest.php, as make:repository finds it. A literal
         // class name here would make PHPStan look for a class that exists only
         // at run time.
-        $class = Config::discover($this->root)->namespaceFor('repository') . '\\UsersRepository';
+        $class = Config::discover(new ProjectSelector($this->root))->namespaceFor('repository') . '\\UsersRepository';
 
         if (false === class_exists($class)) {
             $this->fail(sprintf('make:repository wrote no class %s', $class));

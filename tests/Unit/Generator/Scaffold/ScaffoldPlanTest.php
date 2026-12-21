@@ -18,6 +18,7 @@ use Crest\Generator\Model\ModuleLocation;
 use Crest\Generator\Scaffold\FormElements;
 use Crest\Generator\Scaffold\ScaffoldPlan;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
 use Phalcon\Db\Column;
@@ -94,7 +95,7 @@ final class ScaffoldPlanTest extends TestCase
 
     public function testTheFilesOfAModule(): void
     {
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
         $plan   = ScaffoldPlan::of(
             new ArtifactFolder($config, ModuleLocation::of($config, 'admin')),
             'users',
@@ -196,7 +197,7 @@ final class ScaffoldPlanTest extends TestCase
 
     private function plan(string $engine): ScaffoldPlan
     {
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         return ScaffoldPlan::of(new ArtifactFolder($config, null), 'users', 'Users', $engine);
     }

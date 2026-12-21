@@ -16,6 +16,7 @@ namespace Crest\Tests\Database\Command\Make;
 use Crest\Command\Make\ModuleCommand;
 use Crest\Command\Make\ScaffoldCommand;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Database\Command\AbstractNewCommandTestCase;
 use Crest\Tests\Support\Migrations\BillingMigration;
 use Crest\Tests\Support\Migrations\BillingVendorsMigration;
@@ -784,7 +785,7 @@ final class ScaffoldPagesTest extends AbstractNewCommandTestCase
         $_SERVER['REQUEST_URI']    = $uri;
         $_SERVER['PHP_SELF']       = (string) parse_url($uri, PHP_URL_PATH);
 
-        $config = Config::discover($project);
+        $config = Config::discover(new ProjectSelector($project));
         $class  = $config->bootstrap();
 
         if (null === $class) {

@@ -13,8 +13,9 @@ declare(strict_types=1);
 
 namespace Crest\Command\Container;
 
+use Crest\Command\Exceptions\NotAPhalconContainer;
+use Crest\Command\Exceptions\ServicesNotListable;
 use Crest\Command\ProjectCommand;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
@@ -90,13 +91,15 @@ final class ListCommand extends ProjectCommand
     }
 
     /**
-     * @throws Exception when the bootstrap returned something that is not a
-     *                   container, or one that cannot report what it holds
+     * @throws NotAPhalconContainer when the bootstrap returned something that
+     *                              is not a container
+     * @throws ServicesNotListable  when the container cannot report what it
+     *                              holds
      */
     private function container(object $container): Collection & Enumerable
     {
         if (false === $container instanceof Collection) {
-            throw new Exception(get_class($container) . ' is not a Phalcon container');
+            throw new NotAPhalconContainer(get_class($container));
         }
 
         // Two contracts because the command needs both halves: Collection for
@@ -104,7 +107,7 @@ final class ListCommand extends ProjectCommand
         // is an optional capability, so a container can satisfy Collection and
         // still be unable to say what it holds.
         if (false === $container instanceof Enumerable) {
-            throw new Exception(get_class($container) . ' cannot list its services');
+            throw new ServicesNotListable(get_class($container));
         }
 
         return $container;

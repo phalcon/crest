@@ -19,29 +19,21 @@ use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Rules;
-use Crest\Contracts\Flavor\HasModels;
 use Crest\Creation\DatabaseChoice;
 use Crest\Creation\DatabaseSetup;
 use Crest\Creation\Exceptions\ConfigExists;
 use Crest\Creation\Exceptions\NoComposerProject;
-use Crest\Creation\Questions;
-use Crest\Creation\Settings;
+use Crest\Creation\InitQuestions;
 use Crest\Creation\Skeletons;
-use Crest\Creation\Survey;
-use Crest\Creation\TemplateEngines;
-use Crest\Flavor\Flavor;
-use Crest\Flavor\Flavors;
 use Crest\Identity\Tool;
 use Crest\Paths;
 use Crest\Project\Config;
 use Crest\Project\Manifest;
 use Crest\Project\ProjectLocator;
-use Crest\Project\Psr4Map;
+use Crest\Project\ProjectSelector;
 use Crest\Stub\ArtifactWriter;
 use Crest\Stub\Stub;
 
-use function array_map;
-use function glob;
 use function is_file;
 use function sprintf;
 
@@ -56,23 +48,6 @@ use function sprintf;
  */
 final class InitCommand extends Command
 {
-    /**
-     * Volt when the views folder, or a folder in it, has a .volt file (#85).
-     * Else null: no templateEngine key, which is phtml. A project with no
-     * views folder gets null.
-     */
-    private static function engine(string $root, false | string $views): ?string
-    {
-        if (false === $views) {
-            return null;
-        }
-
-        $folder = $root . '/' . $views;
-        $files  = [...(glob($folder . '/*.volt') ?: []), ...(glob($folder . '/*/*.volt') ?: [])];
-
-        return [] === $files ? null : TemplateEngines::VOLT;
-    }
-
     public function define(): Definition
     {
         return Definition::for('init', 'Write crest.php for an existing project')
@@ -107,53 +82,19 @@ final class InitCommand extends Command
         $driver   = $input->optionStringOrNull('database');
         $selected = null === $driver ? null : DatabaseChoice::select($driver);
 
-        $flavors   = array_map(Flavor::from(...), Skeletons::flavors());
-        $proposal  = Survey::settings($root, $flavors);
-        $namespace = Questions::namespace($output, $proposal->namespace, $root);
-        $folder    = Psr4Map::of($root)->folderOf($namespace);
-
-        // The proposals follow the namespace answer: the flavor, the front
-        // controller and the paths come from its folder.
-        $flavor = $chosen ?? Flavor::from(
-            $output->choice('Flavor', Skeletons::flavors(), Survey::flavor($root, $folder, $flavors)->value)
-        );
-
-        $bootstrap = Questions::bootstrap($output, Survey::bootstrap($root, $namespace, $folder));
-        $paths     = [];
-
-        foreach (Survey::paths($root, $folder, $flavor) as $key => $path) {
-            $paths[$key] = Questions::path($output, $root, $key, $path);
-        }
-
-        $runtime = Questions::runtime($output, $proposal->runtime);
+        $settings = InitQuestions::settings($output, $root, $chosen);
         // The database comes last, as in `crest new` (#95).
-        $database = $selected ?? DatabaseChoice::select(
-            $output->choice('Database', DatabaseChoice::names(), DatabaseChoice::NONE->value)
-        );
+        $database = $selected ?? InitQuestions::database($output);
 
         // Before the first write: thus a run that stops changes nothing.
         if (DatabaseChoice::NONE !== $database) {
-            $database->checkService($runtime);
-            DatabaseSetup::guard($root . '/' . $paths['provider'], $force);
+            $database->checkService($settings->runtime);
+            DatabaseSetup::guard($root . '/' . $settings->paths['provider'], $force);
         }
-
-        $settings = new Settings(
-            $flavor,
-            $namespace,
-            $bootstrap,
-            $paths,
-            $runtime,
-            // An existing MVC project has models: false keeps their property
-            // names. ADR and CLI get no models key. With no getSet answer,
-            // Settings writes getSet false, which keeps the public properties
-            // (#70).
-            Flavors::of($flavor) instanceof HasModels ? false : null,
-            engine: self::engine($root, $paths['views'] ?? false)
-        );
 
         // The lookup uses the flavor: a copy in the mvc/ folder of the
         // project wins for an MVC project, as for `crest new`.
-        $stub = new Stub(Paths::stubs(), $flavor->value, $root);
+        $stub = new Stub(Paths::stubs(), $settings->flavor->value, $root);
 
         ArtifactWriter::write(
             $file,
@@ -163,14 +104,14 @@ final class InitCommand extends Command
         $output->success(sprintf('Created %s', $file));
 
         if (false === Manifest::requires($root, Tool::PACKAGE)) {
-            $output->line('Next: ' . $runtime->command('composer require --dev ' . Tool::PACKAGE));
+            $output->line('Next: ' . $settings->runtime->command('composer require --dev ' . Tool::PACKAGE));
         }
 
         // make:database does the same from crest.php (#95). The flavor of the
         // stubs is the flavor of crest.php: a project copy of the config stub
         // can fix another one.
         if (DatabaseChoice::NONE !== $database) {
-            $config = Config::discover($root);
+            $config = Config::discover(new ProjectSelector($root));
 
             (new DatabaseSetup($config, new Stub(Paths::stubs(), $config->flavor()->value, $root)))
                 ->add($database, $output, $force);

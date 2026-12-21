@@ -22,6 +22,7 @@ use Crest\Generator\Scaffold\Exceptions\TemplateEngineNotKnown;
 use Crest\Generator\Scaffold\FormElements;
 use Crest\Generator\Scaffold\ScaffoldChecks;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Support\ScratchDirectory;
 use Phalcon\Db\Column;
 use PHPUnit\Framework\TestCase;
@@ -154,6 +155,6 @@ final class ScaffoldChecksTest extends TestCase
 
     private function config(): Config
     {
-        return Config::discover($this->root);
+        return Config::discover(new ProjectSelector($this->root));
     }
 }

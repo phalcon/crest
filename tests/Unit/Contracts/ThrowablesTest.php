@@ -15,6 +15,7 @@ namespace Crest\Tests\Unit\Contracts;
 
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Parsing\Exceptions\Exception as ParsingException;
+use Crest\Contracts\Command\Exceptions\CommandThrowable;
 use Crest\Contracts\Console\Exceptions\ConsoleThrowable;
 use Crest\Contracts\Console\Parsing\Exceptions\ParsingThrowable;
 use Crest\Contracts\Creation\Exceptions\CreationThrowable;
@@ -24,6 +25,7 @@ use Crest\Contracts\Generator\Action\Exceptions\ActionThrowable;
 use Crest\Contracts\Generator\Controller\Exceptions\ControllerThrowable;
 use Crest\Contracts\Generator\Model\Exceptions\ModelThrowable;
 use Crest\Contracts\Generator\Scaffold\Exceptions\ScaffoldThrowable;
+use Crest\Contracts\HandOff\Exceptions\HandOffThrowable;
 use Crest\Contracts\Process\Exceptions\ProcessThrowable;
 use Crest\Contracts\Project\Exceptions\ProjectThrowable;
 use Crest\Contracts\Stub\Exceptions\StubThrowable;
@@ -43,6 +45,13 @@ final class ThrowablesTest extends TestCase
     public function testTheActionThrowableIsACrestThrowable(): void
     {
         $this->assertTrue((new ReflectionClass(ActionThrowable::class))->implementsInterface(CrestThrowable::class));
+    }
+
+    public function testTheCommandThrowableIsACrestThrowable(): void
+    {
+        $this->assertTrue(
+            (new ReflectionClass(CommandThrowable::class))->implementsInterface(CrestThrowable::class)
+        );
     }
 
     public function testTheConsoleErrorIsAConsoleThrowable(): void
@@ -79,6 +88,11 @@ final class ThrowablesTest extends TestCase
     public function testTheDatabaseThrowableIsACrestThrowable(): void
     {
         $this->assertTrue((new ReflectionClass(DatabaseThrowable::class))->implementsInterface(CrestThrowable::class));
+    }
+
+    public function testTheHandOffThrowableIsACrestThrowable(): void
+    {
+        $this->assertTrue((new ReflectionClass(HandOffThrowable::class))->implementsInterface(CrestThrowable::class));
     }
 
     public function testTheModelThrowableIsACrestThrowable(): void

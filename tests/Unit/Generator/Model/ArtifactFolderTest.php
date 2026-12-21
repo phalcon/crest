@@ -17,6 +17,7 @@ use Crest\Generator\Model\ArtifactFolder;
 use Crest\Generator\Model\ModuleLocation;
 use Crest\Project\Config;
 use Crest\Project\Exceptions\FolderNotInPsr4Map;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 
@@ -85,6 +86,6 @@ final class ArtifactFolderTest extends TestCase
 
     private function config(): Config
     {
-        return Config::discover($this->root);
+        return Config::discover(new ProjectSelector($this->root));
     }
 }

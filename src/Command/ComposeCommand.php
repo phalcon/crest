@@ -61,7 +61,7 @@ abstract class ComposeCommand extends Command
     {
         return $this->runner->run(
             ['docker', 'compose', ...$arguments],
-            Config::rootFor($input->optionStringOrNull('directory'), $input->optionStringOrNull('config'))
+            Config::rootFor(Project::selector($input))
         );
     }
 

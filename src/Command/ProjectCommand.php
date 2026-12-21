@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace Crest\Command;
 
 use Closure;
+use Crest\Command\Exceptions\FlavorNotSupported;
 use Crest\Console\Command\Command;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Creation\Skeletons;
@@ -37,7 +37,6 @@ use function array_map;
 use function array_values;
 use function implode;
 use function in_array;
-use function sprintf;
 
 /**
  * Base for the commands of crest that read the project they run against.
@@ -60,8 +59,6 @@ use function sprintf;
  */
 abstract class ProjectCommand extends Command
 {
-    private const KEPT = 'pass --force to replace it';
-
     /**
      * The rule of the commands that a project of the flavor shows: each
      * command that is not a ProjectCommand, and each ProjectCommand that
@@ -132,16 +129,10 @@ abstract class ProjectCommand extends Command
         $flavor = $config->flavor();
 
         if (false === $this->supports($flavor)) {
-            throw new Exception(
-                sprintf(
-                    "%s does not support the '%s' flavor of this project; it supports: %s",
-                    $input->command,
-                    $flavor->value,
-                    implode(
-                        ', ',
-                        array_map(static fn (Flavor $supported): string => $supported->value, $this->flavors())
-                    )
-                )
+            throw new FlavorNotSupported(
+                $input->command,
+                $flavor->value,
+                array_map(static fn (Flavor $supported): string => $supported->value, $this->flavors())
             );
         }
 
@@ -172,30 +163,6 @@ abstract class ProjectCommand extends Command
         $class = ClassName::suffixed($name, $suffix);
 
         return Placement::in($config->path($key), $config->namespaceFor($key), $class);
-    }
-
-    /**
-     * One line for a base that crest owns (renderOwned()): none when it did
-     * not change, and a note when crest kept it. make:controller and
-     * make:model use it, so the three lines have one copy.
-     */
-    protected function reportOwned(Output $output, Outcome $outcome, string $file): void
-    {
-        if (Outcome::Kept === $outcome) {
-            $output->line(
-                sprintf(
-                    'Kept %s: it has no "%s" line, so crest does not change it',
-                    $file,
-                    ArtifactWriter::MARKER
-                )
-            );
-
-            return;
-        }
-
-        if (Outcome::Unchanged !== $outcome) {
-            $output->success(sprintf('%s %s', Outcome::Created === $outcome ? 'Created' : 'Updated', $file));
-        }
     }
 
     /**
@@ -235,12 +202,13 @@ abstract class ProjectCommand extends Command
         ModelPlan $plan,
         bool $force,
         Output $output,
-        string $kept = self::KEPT
+        string $kept = OutcomeReport::REPLACE
     ): Outcome {
         $writer = new ModelWriter($this->writer($config), new ModelFragments($this->stub($config)));
+        $report = new OutcomeReport($output);
 
         // The base first: a model never exists without its base.
-        $this->reportOwned($output, $writer->base($plan), $plan->baseFile);
+        $report->owned($writer->base($plan), $plan->baseFile);
 
         foreach (ModelReport::baseLines($plan) as $line) {
             $output->line($line);
@@ -248,11 +216,7 @@ abstract class ProjectCommand extends Command
 
         $outcome = $writer->model($plan, $force);
 
-        if (Outcome::Kept === $outcome) {
-            $output->line(sprintf('Kept %s: it exists; %s', $plan->file, $kept));
-        } else {
-            $output->success(sprintf('Created %s', $plan->file));
-        }
+        $report->once($outcome, $plan->file, $kept);
 
         // The old files of the table stay: the developer moves the code and
         // deletes them (#71).
