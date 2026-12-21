@@ -13,9 +13,9 @@ declare(strict_types=1);
 
 namespace Crest\Contracts\Creation;
 
+use Crest\Creation\Answers;
+use Crest\Creation\TemplateEngines;
 use Crest\Flavor\Flavor;
-use Crest\Generator\Project\Answers;
-use Crest\Generator\Project\TemplateEngines;
 use Crest\Stub\Stub;
 
 /**

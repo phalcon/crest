@@ -11,16 +11,16 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator\Project;
+namespace Crest\Creation;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Creation\Exceptions\ServiceNameTaken;
+use Crest\Creation\Exceptions\UnknownDatabase;
 use Crest\Project\Runtime;
 use Crest\Stub\Stub;
 
 use function array_column;
 use function array_diff;
 use function dirname;
-use function sprintf;
 use function str_replace;
 use function substr;
 
@@ -93,9 +93,7 @@ enum DatabaseChoice: string
     public static function select(string $given): self
     {
         return self::tryFrom($given)
-            ?? throw new Exception(
-                sprintf("unknown database '%s'; expected none, mariadb, mysql, pgsql or sqlite", $given)
-            );
+            ?? throw new UnknownDatabase($given);
     }
 
     /**
@@ -120,12 +118,7 @@ enum DatabaseChoice: string
             return;
         }
 
-        throw new Exception(
-            sprintf(
-                "the service '%s' is the name of the database service; choose another service name",
-                self::SERVICE
-            )
-        );
+        throw new ServiceNameTaken();
     }
 
     /**

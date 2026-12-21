@@ -11,9 +11,13 @@
 
 declare(strict_types=1);
 
-namespace Crest\Project;
+namespace Crest\Creation;
 
 use Crest\Flavor\Flavor;
+use Crest\Project\Config;
+use Crest\Project\Layout;
+use Crest\Project\Psr4Map;
+use Crest\Project\Runtime;
 
 use function array_filter;
 use function basename;

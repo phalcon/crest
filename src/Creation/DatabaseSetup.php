@@ -11,18 +11,19 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator\Project;
+namespace Crest\Creation;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
 use Crest\Contracts\Flavor\HasModels;
 use Crest\Contracts\Flavor\RegistersProviders;
+use Crest\Creation\Exceptions\DbServiceExists;
+use Crest\Creation\Exceptions\NoDatabaseToAdd;
 use Crest\Flavor\Flavor;
 use Crest\Flavor\Flavors;
 use Crest\Project\Bootstrap;
 use Crest\Project\Config;
-use Crest\Project\Survey;
 use Crest\Stub\ArtifactWriter;
+use Crest\Stub\Exceptions\FileExists;
 use Crest\Stub\Stub;
 use Phalcon\Contracts\Container\Service\Collection;
 use Phalcon\Di\DiInterface;
@@ -72,7 +73,7 @@ final class DatabaseSetup
         $file = self::file($folder);
 
         if (true === is_file($file) && false === $force) {
-            throw new Exception(sprintf('%s already exists; pass --force to overwrite', $file));
+            throw new FileExists($file);
         }
     }
 
@@ -100,7 +101,7 @@ final class DatabaseSetup
     public function add(DatabaseChoice $database, Output $output, bool $force): void
     {
         $name   = $database->provider()
-            ?? throw new Exception('no database to add; choose mariadb, mysql, pgsql or sqlite');
+            ?? throw new NoDatabaseToAdd();
         $folder = $this->config->path('provider');
 
         $database->checkService($this->config->runtime());
@@ -172,13 +173,7 @@ final class DatabaseSetup
             ($container instanceof DiInterface || $container instanceof Collection)
             && true === $container->has(self::SERVICE)
         ) {
-            throw new Exception(
-                sprintf(
-                    "the project container has a '%s' service already; make:database adds no %s",
-                    self::SERVICE,
-                    self::PROVIDER
-                )
-            );
+            throw new DbServiceExists();
         }
     }
 

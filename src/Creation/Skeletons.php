@@ -11,14 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator\Project;
+namespace Crest\Creation;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Contracts\Creation\Skeleton;
+use Crest\Creation\Exceptions\FlavorWithoutSkeleton;
 
 use function array_keys;
-use function implode;
-use function sprintf;
 
 /**
  * The flavors that `new` can create, each with its skeleton. `new` and
@@ -50,9 +48,7 @@ final class Skeletons
     public static function for(string $flavor): Skeleton
     {
         if (false === isset(self::SKELETONS[$flavor])) {
-            throw new Exception(
-                sprintf("unknown flavor '%s'; expected %s", $flavor, implode(' or ', self::flavors()))
-            );
+            throw new FlavorWithoutSkeleton($flavor, self::flavors());
         }
 
         $class = self::SKELETONS[$flavor];

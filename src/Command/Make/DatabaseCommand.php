@@ -19,9 +19,9 @@ use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Rules;
+use Crest\Creation\DatabaseChoice;
+use Crest\Creation\DatabaseSetup;
 use Crest\Flavor\Flavor;
-use Crest\Generator\Project\DatabaseChoice;
-use Crest\Generator\Project\DatabaseSetup;
 
 use function array_diff;
 use function array_values;

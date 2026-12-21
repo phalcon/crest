@@ -11,17 +11,21 @@
 
 declare(strict_types=1);
 
-namespace Crest\Command;
+namespace Crest\Creation;
 
 use Closure;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
+use Crest\Contracts\Creation\Exceptions\CreationThrowable;
 use Crest\Contracts\Project\Exceptions\ProjectThrowable;
+use Crest\Creation\Exceptions\FolderNamespaceNotUsable;
+use Crest\Creation\Exceptions\FolderNotRelative;
+use Crest\Creation\Exceptions\FolderOutsidePsr4;
+use Crest\Creation\Exceptions\ServiceNotAName;
 use Crest\Generator\ClassName;
-use Crest\Generator\Project\TemplateEngines;
 use Crest\Project\Config;
+use Crest\Project\Exceptions\UnknownRuntime;
 use Crest\Project\Runtime;
-use Crest\Project\Survey;
 
 use function array_intersect;
 use function explode;
@@ -80,7 +84,7 @@ final class Questions
         return static function (string $answer) use ($validate): ?string {
             try {
                 $validate($answer);
-            } catch (Exception | ProjectThrowable $exception) {
+            } catch (CreationThrowable | Exception | ProjectThrowable $exception) {
                 // A validator of init can stop with a psr-4 error.
                 return $exception->getMessage();
             }
@@ -138,9 +142,7 @@ final class Questions
             // absolute folder or `//`.
             if (true === in_array($key, Config::NO_CLASS_PATHS, true)) {
                 if ([] !== array_intersect($parts, ['', '.', '..'])) {
-                    throw new Exception(
-                        sprintf("'%s' must be a relative folder in the project, e.g. '%s'", $answer, $default)
-                    );
+                    throw new FolderNotRelative($answer, $default);
                 }
 
                 return $folder;
@@ -149,27 +151,13 @@ final class Questions
             $namespace = true === $up ? null : Survey::namespaceOf($root, $folder);
 
             if (null === $namespace) {
-                throw new Exception(
-                    sprintf(
-                        "'%s' must be a relative folder in a psr-4 folder of composer.json, e.g. '%s'",
-                        $answer,
-                        $default
-                    )
-                );
+                throw new FolderOutsidePsr4($answer, $default);
             }
 
             try {
                 ClassName::namespace($namespace);
             } catch (Exception) {
-                throw new Exception(
-                    sprintf(
-                        "'%s' gives the namespace '%s', which is not usable; "
-                        . "use folder names that are PHP names, e.g. '%s'",
-                        $answer,
-                        $namespace,
-                        $default
-                    )
-                );
+                throw new FolderNamespaceNotUsable($answer, $namespace, $default);
             }
 
             return $folder;
@@ -220,7 +208,7 @@ final class Questions
     private static function service(string $service): void
     {
         if (false === Runtime::isService($service)) {
-            throw new Exception(sprintf("'%s' is not a usable service name", $service));
+            throw new ServiceNotAName($service);
         }
     }
 
@@ -231,7 +219,7 @@ final class Questions
     private static function type(string $type): string
     {
         if (false === in_array($type, self::RUNTIMES, true)) {
-            throw new Exception(sprintf("unknown runtime '%s'; expected host or docker", $type));
+            throw new UnknownRuntime($type);
         }
 
         return $type;

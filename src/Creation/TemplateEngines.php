@@ -11,16 +11,15 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator\Project;
+namespace Crest\Creation;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
+use Crest\Creation\Exceptions\FlavorHasNoViews;
+use Crest\Creation\Exceptions\UnknownTemplateEngine;
 use Crest\Flavor\Flavor;
 
 use function count;
-use function implode;
 use function in_array;
-use function sprintf;
 use function strtolower;
 
 /**
@@ -97,17 +96,13 @@ final class TemplateEngines
         }
 
         if (false === $this->hasEngines()) {
-            throw new Exception(
-                sprintf("the '%s' flavor has no views; remove --template-engine", $this->flavor->value)
-            );
+            throw new FlavorHasNoViews($this->flavor->value);
         }
 
         $engine = strtolower($given);
 
         if (false === in_array($engine, $this->names, true)) {
-            throw new Exception(
-                sprintf("unknown template engine '%s'; expected %s", $engine, implode(' or ', $this->names))
-            );
+            throw new UnknownTemplateEngine($engine, $this->names);
         }
 
         return $engine;

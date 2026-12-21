@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator\Project;
+namespace Crest\Creation;
 
 use Crest\Flavor\Flavor;
 use Crest\Project\Runtime;
