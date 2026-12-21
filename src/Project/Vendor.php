@@ -13,12 +13,11 @@ declare(strict_types=1);
 
 namespace Crest\Project;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Project\Exceptions\UnsupportedComposerPath;
 
 use function getenv;
 use function is_string;
 use function rtrim;
-use function sprintf;
 use function str_contains;
 use function str_replace;
 use function str_starts_with;
@@ -96,9 +95,7 @@ final class Vendor
             || true === str_starts_with($value, '$')
             || true === str_contains($value, '{$')
         ) {
-            throw new Exception(
-                sprintf("unsupported %s '%s' in %s; use a relative or an absolute path", $key, $value, $source)
-            );
+            throw new UnsupportedComposerPath($key, $value, $source);
         }
 
         return rtrim($value, '/');

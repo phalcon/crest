@@ -13,11 +13,11 @@ declare(strict_types=1);
 
 namespace Crest\Command;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Project\Config;
+use Crest\Project\Exceptions\ConfigNotFound;
 use Crest\Project\Runtime;
 
 /**
@@ -41,7 +41,7 @@ final class InstallCommand extends ComposeCommand
     public function handle(Input $input, Output $output): int
     {
         $file = Config::file($input->optionStringOrNull('directory'), $input->optionStringOrNull('config'))
-            ?? throw new Exception(Config::MISSING);
+            ?? throw new ConfigNotFound();
 
         return $this->exec($input, Runtime::fromFile($file)->service, ['composer', 'install']);
     }

@@ -13,8 +13,9 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Project;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Flavor\Flavor;
+use Crest\Project\Exceptions\NamespaceNotInPsr4Map;
+use Crest\Project\Exceptions\NoUsablePsr4Entry;
 use Crest\Project\Survey;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
@@ -142,7 +143,7 @@ final class SurveyTest extends TestCase
 
     public function testANamespaceOutsideThePsr4MapIsRefused(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(NamespaceNotInPsr4Map::class);
         $this->expectExceptionMessage("'Shop' is not in the psr-4 map of composer.json");
 
         Survey::folder($this->root, 'Shop');
@@ -151,7 +152,7 @@ final class SurveyTest extends TestCase
     public function testANamespaceThatOnlyStartsLikeAPrefixIsRefused(): void
     {
         // A prefix counts only as a whole segment: `Apple` is not under `App`.
-        $this->expectException(Exception::class);
+        $this->expectException(NamespaceNotInPsr4Map::class);
         $this->expectExceptionMessage("'Apple' is not in the psr-4 map of composer.json");
 
         Survey::folder($this->root, 'Apple');
@@ -283,7 +284,7 @@ final class SurveyTest extends TestCase
 
     public function testNoComposerJsonStops(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(NoUsablePsr4Entry::class);
         $this->expectExceptionMessage(
             'no usable psr-4 autoload entry found in composer.json; add one, e.g. "App\\\\": "app/", '
             . "run 'composer dump-autoload', then run 'crest init'"
@@ -311,7 +312,7 @@ final class SurveyTest extends TestCase
     {
         $this->writeComposerJson(['Ghost\\' => 'missing/', 'Other\\' => 'lib']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(NoUsablePsr4Entry::class);
         $this->expectExceptionMessage(
             'no usable psr-4 autoload entry found in composer.json; '
             . "these psr-4 directories do not exist: 'missing', 'lib'"

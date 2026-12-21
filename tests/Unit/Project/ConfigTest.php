@@ -13,9 +13,15 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Project;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Flavor\Flavor;
+use Crest\Process\Exceptions\NotADirectory;
 use Crest\Project\Config;
+use Crest\Project\Exceptions\ConfigFileNotFound;
+use Crest\Project\Exceptions\ConfigNotFound;
+use Crest\Project\Exceptions\FolderNotInPsr4Map;
+use Crest\Project\Exceptions\RuntimeNotAnArray;
+use Crest\Project\Exceptions\UnknownFlavor;
+use Crest\Project\Exceptions\UnknownPath;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 
@@ -53,7 +59,7 @@ final class ConfigTest extends TestCase
 
     public function testADirectoryThatDoesNotExistIsReported(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(NotADirectory::class);
         $this->expectExceptionMessage($this->root . '/missing is not a directory');
 
         Config::rootFor($this->root . '/missing');
@@ -79,7 +85,7 @@ final class ConfigTest extends TestCase
 
     public function testAMissingExplicitConfigFileIsReported(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ConfigFileNotFound::class);
         $this->expectExceptionMessage($this->root . '/missing.php was not found');
 
         Config::discover($this->root, $this->root . '/missing.php');
@@ -113,6 +119,18 @@ final class ConfigTest extends TestCase
         $this->assertSame('App\\Forms', $config->namespaceFor('form'));
     }
 
+    public function testAnUnknownFlavorStopsBeforeAWrongRuntime(): void
+    {
+        // The flavor is read first: its error comes before the runtime error.
+        $this->writeComposerJson(['App\\' => 'src/']);
+        $this->writeCrestPhp("['flavor' => 'nope', 'runtime' => 'docker']");
+
+        $this->expectException(UnknownFlavor::class);
+        $this->expectExceptionMessage("unknown flavor 'nope'");
+
+        Config::discover($this->root);
+    }
+
     public function testARelativeDirectoryIsWalkedFromWhereItPoints(): void
     {
         // From project a/, `../b` names b/, which has no crest.php. The walk
@@ -131,7 +149,7 @@ final class ConfigTest extends TestCase
         $this->writeComposerJson(['App\\' => 'src/']);
         $this->writeCrestPhp("['runtime' => 'docker']");
 
-        $this->expectException(Exception::class);
+        $this->expectException(RuntimeNotAnArray::class);
         $this->expectExceptionMessage("'runtime' must be an array, e.g. ['type' => 'docker', 'service' => 'app']");
 
         Config::discover($this->root);
@@ -196,7 +214,7 @@ final class ConfigTest extends TestCase
 
         $this->assertSame('Shop', $config->namespace());
 
-        $this->expectException(Exception::class);
+        $this->expectException(FolderNotInPsr4Map::class);
         $this->expectExceptionMessage("no psr-4 autoload entry covers 'src/Action'");
 
         $config->namespaceFor('action');
@@ -461,10 +479,19 @@ final class ConfigTest extends TestCase
             "<?php\n\nreturn ['namespace' => 'Shop', 'paths' => ['action' => 'app/Handlers']];\n"
         );
 
-        $this->expectException(Exception::class);
+        $this->expectException(FolderNotInPsr4Map::class);
         $this->expectExceptionMessage("no psr-4 autoload entry covers 'app/Handlers'");
 
         Config::discover($this->root)->namespaceFor('action');
+    }
+
+    public function testNamespaceForWithAnEmptyPsr4Prefix(): void
+    {
+        // The rest of the path follows a backslash, also after an empty prefix.
+        $this->writeComposerJson(['' => 'src/']);
+        $this->writeCrestPhp();
+
+        $this->assertSame('\\Controllers', Config::discover($this->root)->namespaceFor('controller'));
     }
 
     public function testNonMatchingPsr4EntriesNeverBecomeTheBestMatch(): void
@@ -502,7 +529,7 @@ final class ConfigTest extends TestCase
             "<?php\n\nreturn ['paths' => ['action' => 'srcextra']];\n"
         );
 
-        $this->expectException(Exception::class);
+        $this->expectException(FolderNotInPsr4Map::class);
         $this->expectExceptionMessage("no psr-4 autoload entry covers 'srcextra'");
 
         Config::discover($this->root)->namespaceFor('action');
@@ -517,7 +544,7 @@ final class ConfigTest extends TestCase
 
     public function testRootWithoutCrestPhpStopsWithTheInitHint(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ConfigNotFound::class);
         $this->expectExceptionMessage("no crest.php found; run 'crest init'");
 
         Config::rootFor($this->root);
@@ -632,7 +659,7 @@ final class ConfigTest extends TestCase
             "<?php\n\nreturn ['flavor' => 'nope'];\n"
         );
 
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownFlavor::class);
         $this->expectExceptionMessage("unknown flavor 'nope'");
 
         Config::discover($this->root);
@@ -643,7 +670,7 @@ final class ConfigTest extends TestCase
         $this->writeComposerJson(['App\\' => 'src/']);
         $this->writeCrestPhp("['flavor' => 'adr']");
 
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownPath::class);
         $this->expectExceptionMessage("unknown path 'views'");
 
         Config::discover($this->root)->path('views');
@@ -661,7 +688,7 @@ final class ConfigTest extends TestCase
         // composer.json alone does not make a crest project.
         $this->writeComposerJson(['App\\' => 'src/']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(ConfigNotFound::class);
         $this->expectExceptionMessage("no crest.php found; run 'crest init'");
 
         Config::discover($this->root);

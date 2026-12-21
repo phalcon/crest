@@ -13,12 +13,12 @@ declare(strict_types=1);
 
 namespace Crest\Project;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Project\Exceptions\StepNotAList;
+use Crest\Project\Exceptions\StepsNotAList;
 
 use function array_is_list;
 use function is_array;
 use function is_string;
-use function sprintf;
 
 /**
  * The commands that `crest new` runs after it writes the project. The `new`
@@ -44,16 +44,14 @@ final class Steps
         }
 
         if (false === is_array($declared) || false === array_is_list($declared)) {
-            throw new Exception("'new' in crest.php must be a list of commands, e.g. [['composer', 'install']]");
+            throw new StepsNotAList();
         }
 
         $steps = [];
 
         foreach ($declared as $index => $step) {
             if (false === self::isCommand($step)) {
-                throw new Exception(
-                    sprintf("'new' entry %d in crest.php must be a list of strings, e.g. ['crest', 'up']", $index + 1)
-                );
+                throw new StepNotAList($index + 1);
             }
 
             $steps[] = $step;
@@ -71,7 +69,7 @@ final class Steps
     public static function fromFile(string $file): array
     {
         /** @var array<string, mixed> $declared */
-        $declared = require $file;
+        $declared = ConfigFile::load($file);
 
         return self::fromConfig($declared['new'] ?? null);
     }

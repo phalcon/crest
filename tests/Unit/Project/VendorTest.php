@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Project;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Project\Exceptions\UnsupportedComposerPath;
 use Crest\Project\Vendor;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
@@ -127,7 +127,7 @@ final class VendorTest extends TestCase
     {
         putenv('COMPOSER_BIN_DIR=~/bin');
 
-        $this->expectException(Exception::class);
+        $this->expectException(UnsupportedComposerPath::class);
         $this->expectExceptionMessage(
             "unsupported bin-dir '~/bin' in COMPOSER_BIN_DIR; use a relative or an absolute path"
         );
@@ -142,7 +142,7 @@ final class VendorTest extends TestCase
     {
         $this->config([$key => $value]);
 
-        $this->expectException(Exception::class);
+        $this->expectException(UnsupportedComposerPath::class);
         $this->expectExceptionMessage($message . '; use a relative or an absolute path');
 
         Vendor::binDir($this->root, true);

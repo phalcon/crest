@@ -16,6 +16,7 @@ namespace Crest\Tests\Unit\Generator;
 use Crest\Console\Exceptions\Exception;
 use Crest\Generator\ModuleLocation;
 use Crest\Project\Config;
+use Crest\Project\Exceptions\FolderNotInPsr4Map;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 
@@ -76,7 +77,7 @@ final class ModuleLocationTest extends TestCase
     {
         $this->writeCrestPhp("['flavor' => 'mvc', 'paths' => ['module' => 'lib/Modules']]");
 
-        $this->expectException(Exception::class);
+        $this->expectException(FolderNotInPsr4Map::class);
         $this->expectExceptionMessage("no psr-4 autoload entry covers 'lib/Modules'");
 
         ModuleLocation::of($this->config(), 'admin');

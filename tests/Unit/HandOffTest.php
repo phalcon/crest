@@ -350,6 +350,14 @@ final class HandOffTest extends TestCase
         $this->assertStays($this->handOff(['route:list', '--directory=' . $this->root . '/missing']));
     }
 
+    public function testADirectoryThatIsAFileRunsTheCallHere(): void
+    {
+        // The walk up cannot start at a file. This crest reports it.
+        file_put_contents($this->root . '/file', '');
+
+        $this->assertStays($this->handOff(['route:list', '--directory=' . $this->root . '/file']));
+    }
+
     public function testADockerProjectThatDoesNotRequireCrestIsReported(): void
     {
         // The host can lack the extensions of the project (ext-phalcon for

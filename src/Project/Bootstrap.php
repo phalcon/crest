@@ -13,7 +13,11 @@ declare(strict_types=1);
 
 namespace Crest\Project;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Project\Exceptions\BootFailed;
+use Crest\Project\Exceptions\BootGaveNoContainer;
+use Crest\Project\Exceptions\FrontControllerNotFound;
+use Crest\Project\Exceptions\FrontControllerNotNamed;
+use Crest\Project\Exceptions\FrontControllerWithoutBoot;
 use Error;
 use ReflectionClass;
 use Throwable;
@@ -21,7 +25,6 @@ use Throwable;
 use function class_exists;
 use function is_object;
 use function method_exists;
-use function sprintf;
 
 /**
  * Runs the project's own wiring and hands back its container.
@@ -52,24 +55,15 @@ final class Bootstrap
         $class = $config->bootstrap();
 
         if (null === $class) {
-            throw new Exception(
-                'this command needs the project container; name the front controller '
-                . "in crest.php, e.g. 'bootstrap' => App\\Front\\ApiFront::class"
-            );
+            throw new FrontControllerNotNamed();
         }
 
         if (false === class_exists($class)) {
-            throw new Exception(sprintf('front controller %s was not found', $class));
+            throw new FrontControllerNotFound($class);
         }
 
         if (false === method_exists($class, 'boot')) {
-            throw new Exception(
-                sprintf(
-                    '%s has no boot(); without one it cannot be started without also '
-                    . 'serving a request',
-                    $class
-                )
-            );
+            throw new FrontControllerWithoutBoot($class);
         }
 
         $front = new $class($config->root());
@@ -83,15 +77,11 @@ final class Bootstrap
             // Reported in crest's terms rather than as a bare stack trace. This
             // is not suppression: the message and the previous exception both
             // survive, and --trace prints the whole thing.
-            throw new Exception(
-                'the project failed to boot: ' . $exception->getMessage(),
-                0,
-                $exception
-            );
+            throw new BootFailed($exception);
         }
 
         if (false === is_object($container)) {
-            throw new Exception(sprintf('%s::boot() did not return a container', $class));
+            throw new BootGaveNoContainer($class);
         }
 
         return $container;
@@ -109,12 +99,7 @@ final class Bootstrap
      */
     public static function overriding(string $front): ?string
     {
-        try {
-            if (false === class_exists($front)) {
-                return null;
-            }
-        } catch (Error) {
-            // The file of the front loads, but its parent class is not there.
+        if (false === self::loads($front)) {
             return null;
         }
 
@@ -127,5 +112,18 @@ final class Bootstrap
         return $class->getName() === $class->getMethod('registerProviders')->getDeclaringClass()->getName()
             ? $class->getName()
             : null;
+    }
+
+    /**
+     * @phpstan-assert-if-true class-string $front
+     */
+    private static function loads(string $front): bool
+    {
+        try {
+            return class_exists($front);
+        } catch (Error) {
+            // The file of the front loads, but its parent class is not there.
+            return false;
+        }
     }
 }
