@@ -160,6 +160,15 @@ final class ErrorsTest extends TestCase
         $this->assertSame($message, $error->getMessage());
     }
 
+    public function testSchemaNotReadKeepsThePreviousError(): void
+    {
+        $previous = new PDOException('no schema');
+        $error    = new SchemaNotRead($previous, 'billing');
+
+        $this->assertSame(0, $error->getCode());
+        $this->assertSame($previous, $error->getPrevious());
+    }
+
     public function testTableInAnotherSchemaKeepsThePreviousError(): void
     {
         $previous = new TableNotFound('invoices', 'public');

@@ -18,6 +18,7 @@ use Crest\Database\ForeignKeys;
 use Crest\Generator\Model\ModelNames;
 use Crest\Generator\Model\ModelRelations;
 use Crest\Generator\Model\RelationContext;
+use Crest\Stub\Exceptions\FileNotRead;
 use Phalcon\Db\Reference;
 use PHPUnit\Framework\TestCase;
 
@@ -89,6 +90,33 @@ final class ModelRelationsTest extends TestCase
         $this->assertSame(
             ["Dropped the alias Buyer of '" . self::KEY . "': crest skips the relation"],
             $relations->dropped
+        );
+    }
+
+    public function testARelatedBaseThatCannotBeReadFromTheDiskSkipsTheRelation(): void
+    {
+        // The read of the base of customers failed with a stub error.
+        $relations = ModelRelations::of(
+            new ForeignKeys(
+                ['invoices' => [$this->reference(['customer_id'], 'customers', ['id'])], 'customers' => []]
+            ),
+            'invoices',
+            new RelationContext(
+                ModelNames::of([])->withFailed('customers', new FileNotRead('/app/CustomersBase.php')),
+                'App\\Models',
+                ['id', 'customer_id'],
+                [],
+                self::FILE
+            )
+        );
+
+        $this->assertSame([], $relations->relations);
+        $this->assertSame(
+            [
+                'Skipped the relation belongsTo invoices(customer_id) -> customers(id): '
+                . 'could not read /app/CustomersBase.php',
+            ],
+            $relations->skipped
         );
     }
 

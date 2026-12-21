@@ -67,6 +67,10 @@ final class BaseChangesTest extends TestCase
         yield 'a value that is not a plain string' => [$method("        return ['id' => self::CODE];\n")];
         yield 'a key that is not a plain string' => [$method("        return [self::ID => 'code'];\n")];
         yield 'a list with no keys' => [$method("        return ['id', 'code'];\n")];
+        yield 'a body that does not return the array' => [$method("        echo ['id' => 'code'];\n")];
+        yield 'a key of one token that is not a plain string' => [$method("        return [ID => 'code'];\n")];
+        yield 'a value of one token that is not a plain string' => [$method("        return ['id' => CODE];\n")];
+        yield 'another operator between the strings' => [$method("        return ['id' ?? 'code'];\n")];
         yield 'no body' => ["    abstract public function columnMap(): array;\n"];
     }
 
