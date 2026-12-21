@@ -139,14 +139,14 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
             $plan->form
         );
 
+        $values = $plan->values($key, $model->names[$key->getName()], $model->class, $model->namespace);
+
         // The base first: a controller never exists without its base.
         $this->reportOwned(
             $output,
             $writer->renderOwned($plan->controllerBase, 'controller-base', $plan->controllerBaseValues),
             $plan->controllerBase
         );
-
-        $values = $plan->values($key, $model->names[$key->getName()], $model->class, $model->namespace);
 
         $this->report(
             $output,

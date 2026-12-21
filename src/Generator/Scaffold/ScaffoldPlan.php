@@ -39,10 +39,12 @@ final readonly class ScaffoldPlan
     private const BASE_FOLDER = 'Base';
 
     /**
+     * $views has the file of each view and its stub.
+     *
      * @param array<string, string> $controllerBaseValues
      * @param array<string, string> $formValues
      * @param array<string, string> $guidanceValues
-     * @param array<string, string> $views                The file of each view and its stub
+     * @param array<string, string> $views
      */
     private function __construct(
         public string $command,
@@ -77,8 +79,8 @@ final readonly class ScaffoldPlan
         [$formFolder, $formNamespace]             = $folder->of('form', ModuleLocation::FORMS);
         [$controllerFolder, $controllerNamespace] = $folder->of('controller', ModuleLocation::CONTROLLERS);
 
-        // The result is not necessary: this stops the command before the boot when
-        // no psr-4 entry covers the path of the models.
+        // The result is not necessary: this stops the command before the
+        // boot when no psr-4 entry covers the path of the models.
         $folder->of('model', ModuleLocation::MODELS);
 
         $module     = $folder->module?->key;

@@ -366,24 +366,24 @@ final class ModelReader
         }
 
         $class              = $names->tableClasses->classOf($table);
-        [$path, $namespace] = ModelReader::folder($config, $module);
+        [$path, $namespace] = self::folder($config, $module);
 
         // The columns and the names before the keys: a table that does not
         // exist, a base that crest cannot read, or a column with no usable
         // property name stops the command before crest reads the keys of
         // each table.
         $columns  = ColumnTypes::ofName($adapter, $names->schemaNames, $table);
-        $baseFile = ModelReader::baseFile($path, $class);
+        $baseFile = self::baseFile($path, $class);
         $base     = BaseFileParser::read($baseFile);
         $names    = $names->withStored($table, $base->properties, $baseFile);
-        $final    = $names->columnProperties->properties($table, ModelReader::strings($columns));
+        $final    = $names->columnProperties->properties($table, self::strings($columns));
         $keys     = ForeignKeys::read($adapter, $table, $names->schemaNames);
 
         // The relations need the property names of the related tables.
-        [$names] = ModelReader::bases($names, $keys->related($table), $path);
+        [$names] = self::bases($names, $keys->related($table), $path);
 
         return $this->read(
-            new ModelContext($names, $keys, $path, $namespace, ModelReader::command($module), [$table]),
+            new ModelContext($names, $keys, $path, $namespace, self::command($module), [$table]),
             $table,
             $class,
             $base,

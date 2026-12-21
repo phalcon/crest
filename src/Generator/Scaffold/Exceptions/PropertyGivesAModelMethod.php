@@ -16,8 +16,9 @@ namespace Crest\Generator\Scaffold\Exceptions;
 use function sprintf;
 
 /**
- * The property of a column gives the name of a method of the model. Form::bind()
- * calls set<Name>() on the model, and Form::getValue() calls get<Name>().
+ * The property of a column gives the name of a method of the model.
+ * Form::bind() calls set<Name>() on the model, and Form::getValue() calls
+ * get<Name>().
  */
 final class PropertyGivesAModelMethod extends Exception
 {
