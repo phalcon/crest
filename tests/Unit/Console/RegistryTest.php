@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Console;
 
 use Crest\Console\Command\Command;
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\UnknownCommand;
 use Crest\Console\Registry;
 use Crest\Tests\Support\Console\AbstractFakeCommand;
 use Crest\Tests\Support\Console\ArgumentCommand;
@@ -425,7 +425,7 @@ final class RegistryTest extends TestCase
         // Anchored: the message with a provider starts the same way.
         $registry = (new Registry())->withProviders(['demo:' => 'vendor/demo']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownCommand::class);
         $this->expectExceptionMessageMatches("/^unknown command 'other'$/");
 
         $registry->get('other');
@@ -439,7 +439,7 @@ final class RegistryTest extends TestCase
             ->add('demo:run', FakeCommand::class)
             ->withProviders(['demo:' => 'vendor/demo']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownCommand::class);
         $this->expectExceptionMessageMatches("/^unknown command 'demo:rnu'$/");
 
         $registry->get('demo:rnu');
@@ -455,7 +455,7 @@ final class RegistryTest extends TestCase
             ->withDiscovery(self::KEY)
             ->withProviders(['demo:' => 'vendor/demo']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownCommand::class);
         $this->expectExceptionMessageMatches("/^unknown command 'demo:rnu'$/");
 
         $registry->get('demo:rnu');
@@ -469,7 +469,7 @@ final class RegistryTest extends TestCase
             'demo:'  => 'vendor/demo',
         ]);
 
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownCommand::class);
         $this->expectExceptionMessage("unknown command 'demo:run'; provided by vendor/demo");
 
         $registry->get('demo:run');
@@ -483,7 +483,7 @@ final class RegistryTest extends TestCase
             ->add('fake', FakeCommand::class)
             ->withDiscovery('crest-registry-test-key');
 
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownCommand::class);
         $this->expectExceptionMessage("unknown command 'nope'");
 
         $registry->get('nope');
@@ -491,7 +491,7 @@ final class RegistryTest extends TestCase
 
     public function testGetThrowsForAnUnknownName(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownCommand::class);
         $this->expectExceptionMessage("unknown command 'nope'");
 
         (new Registry())->get('nope');

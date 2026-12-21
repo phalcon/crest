@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console\Rules;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\OptionNeedsOption;
 use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Bound;
 use Crest\Console\Parsing\Definition;
@@ -53,7 +53,7 @@ final class NeedsTest extends TestCase
 
     public function testTheOptionAloneBreaksTheRule(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(OptionNeedsOption::class);
         $this->expectExceptionMessage('--exclude is only for --all');
 
         self::rule()->check(self::bind(['--exclude=migrations']));

@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\ExclusiveOptions;
 use Crest\Console\Interview;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Binder;
@@ -327,7 +327,7 @@ final class InterviewTest extends TestCase
             ->option('responder=s', '', 'json')
             ->option('stub=s');
 
-        $this->expectException(Exception::class);
+        $this->expectException(ExclusiveOptions::class);
         $this->expectExceptionMessage('pass --stub or --responder, not both');
 
         $this->interview($definition, "1,2\nview\ncustom\n1,2\nview\ncustom\n", self::excluding());

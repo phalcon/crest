@@ -13,7 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\InvalidAnswer;
+use Crest\Console\Exceptions\NoAnswer;
 use Crest\Console\Output;
 use Crest\Tests\Support\CapturesOutput;
 use PHPUnit\Framework\TestCase;
@@ -199,7 +200,7 @@ final class OutputTest extends TestCase
         try {
             $this->interactive()->ask('Namespace', 'App');
             $this->fail('ask() did not stop');
-        } catch (Exception $exception) {
+        } catch (NoAnswer $exception) {
             $this->assertSame('no answer; input ended', $exception->getMessage());
         }
 
@@ -222,7 +223,7 @@ final class OutputTest extends TestCase
         // Without interaction, crest cannot ask again.
         $output = new Output($this->stdout, $this->stderr, false, $this->stdin, false);
 
-        $this->expectException(Exception::class);
+        $this->expectException(InvalidAnswer::class);
         $this->expectExceptionMessage('bad default');
 
         $output->ask('Name', 'x', static fn (string $answer): string => 'bad default');

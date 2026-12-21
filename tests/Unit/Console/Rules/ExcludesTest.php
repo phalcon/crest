@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console\Rules;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\ExclusiveOptions;
 use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Bound;
 use Crest\Console\Parsing\Definition;
@@ -48,7 +48,7 @@ final class ExcludesTest extends TestCase
 
     public function testBothOptionsBreakTheRule(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ExclusiveOptions::class);
         $this->expectExceptionMessage('pass --stub or --responder, not both');
 
         self::rule()->check(self::bind(['--stub=custom', '--responder=view']));

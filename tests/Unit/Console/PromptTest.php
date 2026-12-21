@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\InvalidAnswer;
+use Crest\Console\Exceptions\NoAnswer;
+use Crest\Console\Exceptions\NothingToSelect;
 use Crest\Console\Output;
 use Crest\Console\Prompt;
 use Crest\Tests\Support\CapturesOutput;
@@ -129,7 +131,7 @@ final class PromptTest extends TestCase
 
     public function testSelectStopsWhenThereIsNothingToSelect(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(NothingToSelect::class);
         $this->expectExceptionMessage('there is nothing to select');
 
         $this->interactive()->select('What do you want to do?', []);
@@ -142,7 +144,7 @@ final class PromptTest extends TestCase
         try {
             $prompt->select('What do you want to do?', self::MENU);
             $this->fail('select() gave an answer without a question');
-        } catch (Exception $exception) {
+        } catch (InvalidAnswer $exception) {
             $this->assertSame("'' is not a number from 1 to 2, or a name of the list", $exception->getMessage());
         }
 
@@ -173,7 +175,7 @@ final class PromptTest extends TestCase
         try {
             $this->interactive()->select('Pick', ['a' => 'A', 'b' => 'B']);
             $this->fail('select() gave an answer after the input ended');
-        } catch (Exception $exception) {
+        } catch (NoAnswer $exception) {
             $this->assertSame('no answer; input ended', $exception->getMessage());
         }
 
