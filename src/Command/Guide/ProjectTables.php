@@ -41,7 +41,7 @@ final class ProjectTables
     {
         $tables = Flavors::of($config->flavor()) instanceof HasDataMapper
             ? TableNames::of(Database::connection($config))
-            : TableList::tables(Database::adapter($config), ModelNames::of($config->models()));
+            : TableList::tables(Database::adapter($config), ModelNames::of($config->models())->schemaNames);
 
         sort($tables, SORT_STRING);
 

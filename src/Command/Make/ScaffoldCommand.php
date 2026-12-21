@@ -152,9 +152,9 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
 
         // A schema that models.schema does not have stops before the boot,
         // and <default>.<table> is the table (#86).
-        $table = $names->nameOf($table);
+        $table = $names->schemaNames->nameOf($table);
 
-        $class = $names->classOf($table);
+        $class = $names->tableClasses->classOf($table);
 
         $route  = ControllerRoute::of($table, $class . ControllerRoute::SUFFIX);
 
@@ -172,11 +172,14 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
 
         $adapter = Database::adapter($config);
 
-        $names->checkSchema($adapter);
+        $names->schemaNames->checkSchema($adapter);
 
-        ColumnTypes::ofName($adapter, $names, $table);
+        ColumnTypes::ofName($adapter, $names->schemaNames, $table);
 
-        $columns = $adapter->describeColumns($names->tableOf($table), $names->schemaOf($table));
+        $columns = $adapter->describeColumns(
+            $names->schemaNames->tableOf($table),
+            $names->schemaNames->schemaOf($table)
+        );
 
         $key    = $this->primaryKey($columns, $table);
         $models = new ModelCommand();

@@ -133,10 +133,10 @@ final class ModelRelations
                 '',
                 // With a list of schemas (#86), the key points to a schema
                 // that the list does not have.
-                true === $names->isList()
+                true === $names->schemaNames->isList()
                     ? sprintf(
                         'the schema %s is not in models.schema',
-                        $names->schemaOf($reference->getReferencedTable())
+                        $names->schemaNames->schemaOf($reference->getReferencedTable())
                     )
                     : sprintf('the table %s is in another schema', $reference->getReferencedTable())
             );
@@ -337,13 +337,16 @@ final class ModelRelations
         // that gives no class, a related base that crest cannot read, or a
         // column with no usable property name skips the relation.
         try {
-            $class      = $names->classOf($belongsTo ? $reference->getReferencedTable() : $keyTable);
+            $class      = $names->tableClasses->classOf($belongsTo ? $reference->getReferencedTable() : $keyTable);
             $keyNames   = array_map(
-                static fn (string $column): string => $names->fieldOf($keyTable, $column),
+                static fn (string $column): string => $names->columnProperties->fieldOf($keyTable, $column),
                 $keys
             );
             $otherNames = array_map(
-                static fn (string $column): string => $names->fieldOf($reference->getReferencedTable(), $column),
+                static fn (string $column): string => $names->columnProperties->fieldOf(
+                    $reference->getReferencedTable(),
+                    $column
+                ),
                 $referenced
             );
         } catch (ModelThrowable | ProjectThrowable | StubThrowable $exception) {
@@ -356,7 +359,7 @@ final class ModelRelations
         $relation['referenced'] = $belongsTo ? $otherNames : $keyNames;
         $relation['alias']      = $stored[$relation['key']]['alias'] ?? $rules;
 
-        $clash = self::clash($relation['alias'], $properties, $names->getSet());
+        $clash = self::clash($relation['alias'], $properties, $names->settings->getSet);
 
         if (null === $clash) {
             return ['relation' => $relation, 'reason' => null];
@@ -430,7 +433,7 @@ final class ModelRelations
             }
         }
 
-        return ClassName::studly($names->tableOf($reference->getReferencedTable()));
+        return ClassName::studly($names->schemaNames->tableOf($reference->getReferencedTable()));
     }
 
     /**

@@ -236,7 +236,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
 
         foreach ($tables as $table) {
             try {
-                $file = self::baseFile($path, $names->classOf($table));
+                $file = self::baseFile($path, $names->tableClasses->classOf($table));
             } catch (ModelThrowable | ProjectThrowable) {
                 continue;
             }
@@ -259,7 +259,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
     private static function classOrNull(ModelNames $names, string $table): ?string
     {
         try {
-            return $names->classOf($table);
+            return $names->tableClasses->classOf($table);
         } catch (ModelThrowable | ProjectThrowable) {
             return null;
         }
@@ -374,12 +374,12 @@ final class ModelCommand extends ProjectCommand implements TakesATable
     ): ?string {
         // A table of another schema is <schema>.<table> (#86).
         try {
-            $default = ClassName::fromTable($names->tableOf($table));
+            $default = ClassName::fromTable($names->schemaNames->tableOf($table));
         } catch (ProjectThrowable) {
             return null;
         }
 
-        foreach ([...$names->mapped(), ...$keys->tables()] as $other) {
+        foreach ([...$names->tableClasses->mapped(), ...$keys->tables()] as $other) {
             $found = self::classOrNull($names, $other);
 
             if (null !== $found && strtolower($found) === strtolower($default)) {
@@ -477,7 +477,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
 
         // A schema that models.schema does not have stops before the boot,
         // and <default>.<table> is the table (#86).
-        $table = $names->nameOf($table);
+        $table = $names->schemaNames->nameOf($table);
 
         if (true === $all) {
             return $this->all($config, $module, $names, $excluded, $force, $views, $output);
@@ -503,23 +503,23 @@ final class ModelCommand extends ProjectCommand implements TakesATable
     ): array {
         // With a list of schemas, the class of a table of another schema
         // needs the names of the other tables (#86).
-        if (true === $names->isList()) {
-            $names = $names->withTables(array_merge(...TableList::listed($adapter, $names)));
+        if (true === $names->schemaNames->isList()) {
+            $names = $names->withTables(array_merge(...TableList::listed($adapter, $names->schemaNames)));
         }
 
-        $class              = $names->classOf($table);
+        $class              = $names->tableClasses->classOf($table);
         [$path, $namespace] = self::folder($config, $module);
 
         // The columns and the names before the keys: a table that does not
         // exist, a base that crest cannot read, or a column with no usable
         // property name stops the command before crest reads the keys of
         // each table.
-        $columns  = ColumnTypes::ofName($adapter, $names, $table);
+        $columns  = ColumnTypes::ofName($adapter, $names->schemaNames, $table);
         $baseFile = self::baseFile($path, $class);
         $base     = BaseAttributes::read($baseFile);
         $names    = $names->withStored($table, $base->properties, $baseFile);
-        $final    = $names->properties($table, self::strings($columns));
-        $keys     = ForeignKeys::read($adapter, $table, $names);
+        $final    = $names->columnProperties->properties($table, self::strings($columns));
+        $keys     = ForeignKeys::read($adapter, $table, $names->schemaNames);
 
         // The relations need the property names of the related tables.
         [$names] = self::bases($names, $keys->related($table), $path);
@@ -707,7 +707,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
         [$path, $namespace] = self::folder($config, $module);
         $adapter            = Database::adapter($config);
 
-        $names->checkSchema($adapter);
+        $names->schemaNames->checkSchema($adapter);
 
         $tables = ModelTables::of($adapter, $exclude, $names, $views);
 
@@ -717,21 +717,27 @@ final class ModelCommand extends ProjectCommand implements TakesATable
 
         if ([] === $tables->names()) {
             $output->line(match (true) {
-                null === $names->schema() => 'No tables to write.',
-                $names->isList()          => sprintf(
+                null === $names->schemaNames->schema() => 'No tables to write.',
+                $names->schemaNames->isList()          => sprintf(
                     'No tables to write in the schemas %s.',
                     implode(
                         ', ',
-                        array_map(static fn (string $schema): string => "'" . $schema . "'", $names->schemas())
+                        array_map(
+                            static fn (string $schema): string => "'" . $schema . "'",
+                            $names->schemaNames->schemas()
+                        )
                     )
                 ),
-                default                   => sprintf("No tables to write in the schema '%s'.", $names->schema()),
+                default                   => sprintf(
+                    "No tables to write in the schema '%s'.",
+                    $names->schemaNames->schema()
+                ),
             });
 
             return 0;
         }
 
-        $keys            = ForeignKeys::read($adapter, '', $names);
+        $keys            = ForeignKeys::read($adapter, '', $names->schemaNames);
         [$names, $bases] = self::bases($names->withTables($keys->tables()), $keys->tables(), $path);
         $written         = self::strings($tables->classes);
         $created         = 0;
@@ -759,14 +765,14 @@ final class ModelCommand extends ProjectCommand implements TakesATable
                     throw $base;
                 }
 
-                $columns = ColumnTypes::ofName($adapter, $names, $table);
+                $columns = ColumnTypes::ofName($adapter, $names->schemaNames, $table);
                 $parts   = $this->read(
                     $config,
                     $names,
                     $keys,
                     $base,
                     $columns,
-                    $names->properties($table, self::strings($columns)),
+                    $names->columnProperties->properties($table, self::strings($columns)),
                     $table,
                     $tables->classes[$table],
                     $path,
@@ -906,12 +912,12 @@ final class ModelCommand extends ProjectCommand implements TakesATable
         // that gives no class, or a `model` path that no psr-4 entry covers,
         // stops the command before crest boots the project. With --module,
         // ModuleLocation::existing() did the psr-4 check of the module.
-        $names->classOf($table);
+        $names->tableClasses->classOf($table);
         self::folder($config, $module);
 
         $adapter = Database::adapter($config);
 
-        $names->checkSchema($adapter);
+        $names->schemaNames->checkSchema($adapter);
 
         $this->writeTable($config, $this->readTable($adapter, $config, $module, $names, $table), $force, $output);
     }
@@ -992,13 +998,13 @@ final class ModelCommand extends ProjectCommand implements TakesATable
             $this->checkStubs($config, self::PLACEHOLDERS);
         }
 
-        $schema = $names->schemaOf($table);
+        $schema = $names->schemaNames->schemaOf($table);
 
         if (null !== $schema) {
             $this->checkStubs($config, self::SCHEMA_PLACEHOLDERS);
         }
 
-        $getSet = $names->getSet();
+        $getSet = $names->settings->getSet;
 
         if (true === $getSet) {
             $this->checkStubs($config, self::GET_SET_PLACEHOLDERS);
@@ -1008,13 +1014,13 @@ final class ModelCommand extends ProjectCommand implements TakesATable
 
         return [
             'accessors'     => self::accessors($base, $final, $getSet, $baseFile),
-            'attributes'    => $names->attributes($table, $list),
+            'attributes'    => $names->columnProperties->attributes($table, $list),
             'base'          => $class . self::BASE_SUFFIX,
             'baseFile'      => $baseFile,
             'baseNamespace' => $namespace . '\\' . self::BASE_FOLDER,
             'class'         => $class,
             'command'       => $command,
-            'dropped'       => $names->dropped($table, $list),
+            'dropped'       => $names->columnProperties->dropped($table, $list),
             'file'          => $path . '/' . $class . '.php',
             'getSet'        => $getSet,
             'map'           => true === $mapped ? $final : [],
@@ -1032,7 +1038,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
                 static fn (string $other): bool => null !== self::classOrNull($names, $other)
             )),
             'schema'        => $schema,
-            'source'        => $names->tableOf($table),
+            'source'        => $names->schemaNames->tableOf($table),
             'table'         => $table,
         ];
     }

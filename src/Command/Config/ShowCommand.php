@@ -151,30 +151,30 @@ final class ShowCommand extends ProjectCommand
 
         // mapped() gives each table as a string: PHP makes a numeric table an
         // integer key.
-        $tables = $names->mapped();
+        $tables = $names->tableClasses->mapped();
         sort($tables, SORT_STRING);
 
         $rows = [];
 
         foreach ($tables as $table) {
-            $rows[] = [$table, $names->classOf($table)];
+            $rows[] = [$table, $names->tableClasses->classOf($table)];
         }
 
         // A null value counts as no value, as in ModelNames::of() (#53, #70).
         $declared = static fn (string $key): bool => true === is_array($models) && true === isset($models[$key]);
 
-        $schema = [] === $names->schemas() ? null : implode(', ', $names->schemas());
+        $schema = [] === $names->schemaNames->schemas() ? null : implode(', ', $names->schemaNames->schemas());
 
         return [
             [
                 [
                     'camelCase',
-                    var_export($names->camelCase(), true),
+                    var_export($names->settings->camelCase, true),
                     true === $declared('camelCase') ? self::DECLARED : self::DEFAULTED,
                 ],
                 [
                     'getSet',
-                    var_export($names->getSet(), true),
+                    var_export($names->settings->getSet, true),
                     true === $declared('getSet') ? self::DECLARED : self::DEFAULTED,
                 ],
                 ['schema', $schema ?? 'none', null === $schema ? self::DEFAULTED : self::DECLARED],

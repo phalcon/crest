@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Generator\Model\Exceptions;
 
-use Crest\Generator\Model\ModelNames;
+use Crest\Generator\Model\PropertyChecks;
 
 use function sprintf;
 
@@ -29,7 +29,7 @@ final class GivenNameNotUsable extends Exception
             "--property: '%s' gives '%s', which %s",
             $column,
             $name,
-            true === $model ? ModelNames::MODEL : 'is not a usable property name'
+            true === $model ? PropertyChecks::MODEL : 'is not a usable property name'
         ));
     }
 }

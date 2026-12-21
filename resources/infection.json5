@@ -73,7 +73,7 @@
                 // sprintf() and implode(), which give the same text. It stays
                 // because the return type is array<string, string> and
                 // PHPStan holds it to that.
-                "Crest\\Generator\\Model\\ModelNames::classes",
+                "Crest\\Generator\\Model\\ModelSettingsReader::classes",
                 // resolve() gives only a file that exists, so
                 // file_get_contents() cannot return false.
                 "Crest\\Stub\\PlaceholderCheck::has"

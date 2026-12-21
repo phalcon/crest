@@ -86,9 +86,9 @@ final class ModelTables
         // A name of --exclude with a schema that the list does not have
         // stops before a read: with a typo, crest would write the table. The
         // name <default>.<table> is the table (#86).
-        $exclude = array_map(static fn (string $name): string => $names->nameOf($name), $exclude);
+        $exclude = array_map(static fn (string $name): string => $names->schemaNames->nameOf($name), $exclude);
 
-        [$listed, $views] = TableList::listed($adapter, $names);
+        [$listed, $views] = TableList::listed($adapter, $names->schemaNames);
 
         $tables = TableList::filtered($adapter, $listed, $views);
 
@@ -124,7 +124,7 @@ final class ModelTables
         // A line of models.classes for a name that the database does not
         // have is a note, not a stop: the map stays in crest.php after a
         // table is dropped (#53, spec 3.2).
-        foreach ($names->mapped() as $table) {
+        foreach ($names->tableClasses->mapped() as $table) {
             if (false === in_array($table, $listed, true) && false === in_array($table, $views, true)) {
                 $notes[] = sprintf(self::MAPPED, $table) . self::hint([$table], [...$listed, ...$views]);
             }
@@ -158,7 +158,7 @@ final class ModelTables
 
         foreach ($tables as $table) {
             try {
-                $classes[$table] = $names->classOf($table);
+                $classes[$table] = $names->tableClasses->classOf($table);
             } catch (ModelThrowable | ProjectThrowable $exception) {
                 $failed[$table] = $exception->getMessage();
 
