@@ -11,11 +11,13 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Command;
+namespace Crest\Tests\Unit\Creation;
 
-use Crest\Command\Questions;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
+use Crest\Creation\Exceptions\ServiceNotAName;
+use Crest\Creation\Questions;
+use Crest\Project\Exceptions\UnknownRuntime;
 use Crest\Project\Runtime;
 use Crest\Tests\Support\CapturesOutput;
 use Crest\Tests\Support\ScratchDirectory;
@@ -238,7 +240,7 @@ final class QuestionsTest extends TestCase
 
     public function testRuntimeAGivenServiceIsChecked(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ServiceNotAName::class);
         $this->expectExceptionMessage("'bad!' is not a usable service name");
 
         Questions::runtime($this->interactive(), Runtime::docker(), 'docker', 'bad!');
@@ -255,7 +257,7 @@ final class QuestionsTest extends TestCase
     public function testRuntimeAGivenTypeInCapitalsIsRefused(): void
     {
         // The rules of the command give the value as the list spells it.
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownRuntime::class);
         $this->expectExceptionMessage("unknown runtime 'HOST'; expected host or docker");
 
         Questions::runtime($this->interactive(), Runtime::docker(), 'HOST');
@@ -263,7 +265,7 @@ final class QuestionsTest extends TestCase
 
     public function testRuntimeAnUnknownGivenTypeIsRefused(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownRuntime::class);
         $this->expectExceptionMessage("unknown runtime 'podman'; expected host or docker");
 
         Questions::runtime($this->interactive(), Runtime::docker(), 'podman');

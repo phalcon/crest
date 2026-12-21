@@ -11,12 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Project;
+namespace Crest\Tests\Unit\Creation;
 
+use Crest\Creation\Survey;
 use Crest\Flavor\Flavor;
 use Crest\Project\Exceptions\NamespaceNotInPsr4Map;
 use Crest\Project\Exceptions\NoUsablePsr4Entry;
-use Crest\Project\Survey;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 

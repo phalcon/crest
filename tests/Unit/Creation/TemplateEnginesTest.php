@@ -11,12 +11,13 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator\Project;
+namespace Crest\Tests\Unit\Creation;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
+use Crest\Creation\Exceptions\FlavorHasNoViews;
+use Crest\Creation\Exceptions\UnknownTemplateEngine;
+use Crest\Creation\TemplateEngines;
 use Crest\Flavor\Flavor;
-use Crest\Generator\Project\TemplateEngines;
 use Crest\Tests\Support\CapturesOutput;
 use PHPUnit\Framework\TestCase;
 
@@ -44,7 +45,7 @@ final class TemplateEnginesTest extends TestCase
 
     public function testAFlavorWithNoEnginesRefusesAnEngine(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(FlavorHasNoViews::class);
         $this->expectExceptionMessage("the 'adr' flavor has no views; remove --template-engine");
 
         (new TemplateEngines(Flavor::ADR, []))->select('phtml');
@@ -67,7 +68,7 @@ final class TemplateEnginesTest extends TestCase
 
     public function testAnUnknownEngineIsRefused(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownTemplateEngine::class);
         $this->expectExceptionMessage("unknown template engine 'volt'; expected phtml");
 
         (new TemplateEngines(Flavor::MVC, ['phtml']))->select('Volt');

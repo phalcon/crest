@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator\Project;
+namespace Crest\Tests\Unit\Creation;
 
-use Crest\Console\Exceptions\Exception;
-use Crest\Generator\Project\DatabaseChoice;
+use Crest\Creation\DatabaseChoice;
+use Crest\Creation\Exceptions\UnknownDatabase;
 use Crest\Paths;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
@@ -91,7 +91,7 @@ final class DatabaseChoiceTest extends TestCase
 
     public function testAnUnknownValueStops(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownDatabase::class);
         $this->expectExceptionMessage("unknown database 'Oracle'; expected none, mariadb, mysql, pgsql or sqlite");
 
         DatabaseChoice::select('Oracle');
@@ -114,7 +114,7 @@ final class DatabaseChoiceTest extends TestCase
     public function testAValueInCapitalsStops(): void
     {
         // The rules of the command give the value as the list spells it.
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownDatabase::class);
         $this->expectExceptionMessage("unknown database 'MariaDB'; expected none, mariadb, mysql, pgsql or sqlite");
 
         DatabaseChoice::select('MariaDB');

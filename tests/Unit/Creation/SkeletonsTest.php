@@ -11,12 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator\Project;
+namespace Crest\Tests\Unit\Creation;
 
-use Crest\Console\Exceptions\Exception;
-use Crest\Generator\Project\AdrSkeleton;
-use Crest\Generator\Project\MvcSkeleton;
-use Crest\Generator\Project\Skeletons;
+use Crest\Creation\AdrSkeleton;
+use Crest\Creation\Exceptions\FlavorWithoutSkeleton;
+use Crest\Creation\MvcSkeleton;
+use Crest\Creation\Skeletons;
 use PHPUnit\Framework\TestCase;
 
 final class SkeletonsTest extends TestCase
@@ -29,7 +29,7 @@ final class SkeletonsTest extends TestCase
     public function testAFlavorInCapitalsIsUnknown(): void
     {
         // The rules of the command give the value as the list spells it.
-        $this->expectException(Exception::class);
+        $this->expectException(FlavorWithoutSkeleton::class);
         $this->expectExceptionMessage("unknown flavor 'ADR'; expected mvc or adr");
 
         Skeletons::for('ADR');
@@ -37,7 +37,7 @@ final class SkeletonsTest extends TestCase
 
     public function testAnUnknownFlavorIsRefused(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(FlavorWithoutSkeleton::class);
         $this->expectExceptionMessage("unknown flavor 'cli'; expected mvc or adr");
 
         Skeletons::for('cli');

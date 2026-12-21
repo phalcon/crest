@@ -11,13 +11,13 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Project;
+namespace Crest\Tests\Unit\Creation;
 
+use Crest\Creation\Settings;
 use Crest\Flavor\Flavor;
 use Crest\Paths;
 use Crest\Project\Config;
 use Crest\Project\Runtime;
-use Crest\Project\Settings;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;

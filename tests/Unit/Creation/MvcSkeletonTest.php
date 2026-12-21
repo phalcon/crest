@@ -11,12 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator\Project;
+namespace Crest\Tests\Unit\Creation;
 
+use Crest\Creation\Answers;
+use Crest\Creation\DatabaseChoice;
+use Crest\Creation\MvcSkeleton;
 use Crest\Flavor\Flavor;
-use Crest\Generator\Project\Answers;
-use Crest\Generator\Project\DatabaseChoice;
-use Crest\Generator\Project\MvcSkeleton;
 use Crest\Paths;
 use Crest\Project\Runtime;
 use Crest\Stub\Stub;
