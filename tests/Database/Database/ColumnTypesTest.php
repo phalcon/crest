@@ -11,16 +11,16 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Database\Generator;
+namespace Crest\Tests\Database\Database;
 
-use Crest\Generator\ModelProperties;
+use Crest\Database\ColumnTypes;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\Migrations\KindsMigration;
 use Phalcon\Talon\Database\Dialect;
 
 /**
  * The PHP type that make:model gives each column, on each driver (spec 4.4).
- * make:model reads the types with ModelProperties::of(). The table kinds has
+ * make:model reads the types with ColumnTypes::of(). The table kinds has
  * the common types of each dialect. The expected type is the type that a
  * developer expects for the SQL type: an integer type gives int, a floating
  * type float, a boolean type bool, and each other type string (DECIMAL keeps
@@ -31,13 +31,13 @@ use Phalcon\Talon\Database\Dialect;
  * @group pgsql
  * @group sqlite
  */
-final class ModelPropertiesTest extends AbstractDatabaseTestCase
+final class ColumnTypesTest extends AbstractDatabaseTestCase
 {
     public function testEachColumnGetsThePhpTypeOfItsSqlType(): void
     {
         $this->createTables(KindsMigration::class);
 
-        $this->assertSame($this->expected(), ModelProperties::of($this->adapter(), 'kinds'));
+        $this->assertSame($this->expected(), ColumnTypes::of($this->adapter(), 'kinds'));
     }
 
     /**

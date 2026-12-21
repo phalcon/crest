@@ -24,13 +24,15 @@ use Crest\Console\Rules\OneOf;
 use Crest\Console\Rules\Rules;
 use Crest\Contracts\Command\Make\MakeTypes;
 use Crest\Contracts\Command\TakesATable;
+use Crest\Contracts\Database\Exceptions\DatabaseThrowable;
 use Crest\Contracts\Stub\Exceptions\StubThrowable;
+use Crest\Database\ColumnTypes;
+use Crest\Database\Database;
+use Crest\Database\ForeignKeys;
 use Crest\Flavor\Flavor;
 use Crest\Generator\BaseAttributes;
 use Crest\Generator\ClassName;
-use Crest\Generator\ForeignKeys;
 use Crest\Generator\ModelNames;
-use Crest\Generator\ModelProperties;
 use Crest\Generator\ModelRelations;
 use Crest\Generator\ModelTables;
 use Crest\Generator\ModuleLocation;
@@ -38,7 +40,6 @@ use Crest\Generator\PropertyNames;
 use Crest\Generator\RelationAliases;
 use Crest\Generator\Sentence;
 use Crest\Project\Config;
-use Crest\Project\Database;
 use Crest\Stub\ArtifactWriter;
 use Crest\Stub\Outcome;
 use Crest\Stub\PlaceholderCheck;
@@ -507,7 +508,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
         // exist, a base that crest cannot read, or a column with no usable
         // property name stops the command before crest reads the keys of
         // each table.
-        $columns  = ModelProperties::ofName($adapter, $names, $table);
+        $columns  = ColumnTypes::ofName($adapter, $names, $table);
         $baseFile = self::baseFile($path, $class);
         $base     = BaseAttributes::read($baseFile);
         $names    = $names->withStored($table, $base->properties, $baseFile);
@@ -752,7 +753,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
                     throw $base;
                 }
 
-                $columns = ModelProperties::ofName($adapter, $names, $table);
+                $columns = ColumnTypes::ofName($adapter, $names, $table);
                 $parts   = $this->read(
                     $config,
                     $names,
@@ -767,7 +768,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
                     self::command($module),
                     $written
                 );
-            } catch (Exception | StubThrowable $exception) {
+            } catch (DatabaseThrowable | Exception | StubThrowable $exception) {
                 // read() renders the fragments: a stub error fails its table too.
                 $failed[$table] = $exception->getMessage();
                 $output->line('Failed: ' . $failed[$table]);

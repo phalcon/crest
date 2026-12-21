@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Database\Generator;
+namespace Crest\Tests\Database\Database;
 
-use Crest\Generator\TableNames;
+use Crest\Database\TableNames;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\Migrations\CustomerNamesViewMigration;
 use Crest\Tests\Support\Migrations\CustomersMigration;

@@ -11,12 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Database;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Database\Exceptions\TableNotFound;
 use Phalcon\DataMapper\Pdo\Connection;
-
-use function sprintf;
 
 /**
  * The columns and the primary key of a table, for make:repository (#84). A
@@ -79,7 +77,7 @@ final class TableColumns
         }
 
         if ([] === $columns) {
-            throw new Exception(sprintf("table '%s' was not found in the database of the 'db' service", $table));
+            throw new TableNotFound($table);
         }
 
         return new self($columns, $key);

@@ -31,7 +31,7 @@ use function substr;
  * a file in the project, with no service. none adds nothing: each value is
  * empty, and the files are the same as without the option.
  *
- * The name is not Database: Crest\Project\Database is the connection of
+ * The name is not Database: Crest\Database\Database is the connection of
  * make:model.
  */
 enum DatabaseChoice: string

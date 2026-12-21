@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Database;
 
-use Crest\Generator\TableNames;
+use Crest\Database\TableNames;
 use Phalcon\DataMapper\Pdo\Connection;
 use PHPUnit\Framework\TestCase;
 

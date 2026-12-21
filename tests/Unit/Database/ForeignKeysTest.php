@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Database;
 
-use Crest\Generator\ForeignKeys;
+use Crest\Database\ForeignKeys;
 use Crest\Generator\ModelNames;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Reference;

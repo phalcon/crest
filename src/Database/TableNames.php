@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Database;
 
 use Phalcon\DataMapper\Pdo\Connection;
 
@@ -44,9 +44,7 @@ final class TableNames
             default  => self::MYSQL,
         };
 
-        /** @var list<string> $names */
-        $names = $connection->fetchColumn($query);
-
-        return $names;
+        /** @var list<string> */
+        return $connection->fetchColumn($query);
     }
 }

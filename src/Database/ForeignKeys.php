@@ -11,8 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Database;
 
+use Crest\Contracts\Database\Schemas;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Reference;
 use Phalcon\Db\ReferenceInterface;
@@ -77,18 +78,16 @@ final class ForeignKeys
      * 5.24.1, Phalcon gives the name of the database there (spec 2.2). A
      * list of schemas uses it (readList()).
      *
-     * @param string          $table The name that the user typed, or '' for --all
-     * @param ModelNames|null $names models.schema; null for no key
+     * @param string       $table The name that the user typed, or '' for --all
+     * @param Schemas|null $names models.schema; null for no key
      */
-    public static function read(AdapterInterface $adapter, string $table = '', ?ModelNames $names = null): self
+    public static function read(AdapterInterface $adapter, string $table = '', ?Schemas $names = null): self
     {
-        $names ??= ModelNames::of([]);
-
-        if (true === $names->isList()) {
+        if (true === $names?->isList()) {
             return self::readList($adapter, $table, $names);
         }
 
-        $schema = $names->schema();
+        $schema = $names?->schema();
         $keys   = [];
         $listed = [...$adapter->listTables($schema), ...$adapter->listViews($schema)];
 
@@ -153,7 +152,7 @@ final class ForeignKeys
      * (ModelNames::name()) and goes to of(). A key to another schema gets
      * <schema>.<table> and goes to elsewhere().
      */
-    private static function readList(AdapterInterface $adapter, string $table, ModelNames $names): self
+    private static function readList(AdapterInterface $adapter, string $table, Schemas $names): self
     {
         $keys    = [];
         $schemas = [];
