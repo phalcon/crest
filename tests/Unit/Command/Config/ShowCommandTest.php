@@ -48,6 +48,17 @@ final class ShowCommandTest extends TestCase
     }
 
     /**
+     * The flavors with no views.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function flavorsWithNoViews(): iterable
+    {
+        yield 'adr' => ['adr'];
+        yield 'cli' => ['cli'];
+    }
+
+    /**
      * An ADR or CLI project shows no models, also with a wrong key.
      *
      * @return iterable<string, array{string, string}>
@@ -169,6 +180,22 @@ final class ShowCommandTest extends TestCase
         $this->assertSame(0, $status);
         $this->assertDoesNotMatchRegularExpression('/^(camelCase|getSet|models|schema|TABLE) /m', $output);
         $this->assertSame('', $this->readStderr());
+    }
+
+    /**
+     * @dataProvider flavorsWithNoViews
+     */
+    public function testAnAdrOrCliProjectShowsNoViewsAndNoTemplateEngine(string $flavor): void
+    {
+        // Views are an MVC fact: 'views' => false gives no views row, and
+        // these flavors have no template engine row.
+        file_put_contents(
+            $this->root . '/crest.php',
+            "<?php\n\nreturn ['flavor' => '" . $flavor . "', 'paths' => ['views' => false]];\n"
+        );
+
+        $this->assertSame(0, $this->runCommand());
+        $this->assertDoesNotMatchRegularExpression('/^(templateEngine|views) /m', $this->readStdout());
     }
 
     public function testAnEmptyClassesKeyGivesNoClassTable(): void
