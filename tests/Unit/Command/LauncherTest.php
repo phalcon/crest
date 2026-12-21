@@ -18,7 +18,6 @@ use Crest\Command\DownCommand;
 use Crest\Command\InstallCommand;
 use Crest\Command\NewCommand;
 use Crest\Command\UpCommand;
-use Crest\Commands;
 use Crest\Identity\HostCommands;
 use Crest\Paths;
 use Crest\Stub\Stub;

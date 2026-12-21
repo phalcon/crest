@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit;
 
-use Crest\Commands;
 use Crest\Console\GlobalOptions;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Option;
