@@ -17,9 +17,9 @@ use Crest\Command\ProjectCommand;
 use Crest\Commands;
 use Crest\Console\Command\Command;
 use Crest\Console\Kernel;
-use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Parsing\Option;
+use Crest\Console\UsageRenderer;
 use Crest\Generator\Project\Skeletons;
 use Crest\Project\Flavor;
 use RuntimeException;
@@ -197,7 +197,7 @@ final class CommandReference
         }
 
         $rows = array_map(
-            fn (Option $option): array => [$this->flag($option), Output::describe($option)],
+            fn (Option $option): array => [$this->flag($option), UsageRenderer::describe($option)],
             Kernel::globals()->getOptions()
         );
 
@@ -314,7 +314,8 @@ final class CommandReference
      */
     private function flag(Option $option): string
     {
-        return '`' . Output::flag($option) . '`' . (null === $option->short ? '' : ', `-' . $option->short . '`');
+        return '`' . UsageRenderer::flag($option) . '`'
+            . (null === $option->short ? '' : ', `-' . $option->short . '`');
     }
 
     /**
@@ -361,7 +362,7 @@ final class CommandReference
             $blocks[] = self::prose($definition->getDescription());
         }
 
-        $blocks[] = "```text\n" . Output::synopsis(Commands::NAME, $merged) . "\n```";
+        $blocks[] = "```text\n" . UsageRenderer::synopsis(Commands::NAME, $merged) . "\n```";
 
         if ('' !== $definition->getHelp()) {
             $blocks[] = self::prose($definition->getHelp());
@@ -379,7 +380,7 @@ final class CommandReference
         if ([] !== $definition->getOptions()) {
             $rows = [];
             foreach ($definition->getOptions() as $option) {
-                $rows[] = [$this->flag($option), Output::describe($option)];
+                $rows[] = [$this->flag($option), UsageRenderer::describe($option)];
             }
 
             $blocks[] = $this->table('Option', $rows);
