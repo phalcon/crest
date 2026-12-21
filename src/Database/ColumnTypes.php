@@ -34,7 +34,7 @@ final class ColumnTypes
 {
     /**
      * The column name and its PHP type, in the order of the table. The
-     * property names come from ModelNames, which checks them (#53). A null
+     * property names come from make:model, which checks them (#53). A null
      * schema is the default schema of the connection (#69).
      *
      * A view is a table here (#88). On SQLite, tableExists() does not find a
@@ -58,7 +58,7 @@ final class ColumnTypes
     }
 
     /**
-     * of() for a name of ModelNames (#86): <schema>.<table>, or a table of
+     * of() for a name of Schemas::name() (#86): <schema>.<table>, or a table of
      * the default schema. With a list of schemas, a name with no schema that
      * the default schema does not have gets a hint: the names of the other
      * schemas of the list that have the table.

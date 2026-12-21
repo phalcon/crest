@@ -15,7 +15,7 @@ namespace Crest\Tests\Database\Command\Make;
 
 use Crest\Command\Make\ModelCommand;
 use Crest\Console\Output;
-use Crest\Generator\ModelNames;
+use Crest\Generator\Model\ModelNames;
 use Crest\Project\Config;
 use Crest\Stub\Outcome;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
@@ -327,6 +327,34 @@ final class ModelCommandTest extends AbstractDatabaseTestCase
         );
     }
 
+    public function testARelatedBaseThatCannotBeReadSkipsItsRelation(): void
+    {
+        // The base of invoices has an attribute with only the key. The
+        // hasMany() of customers needs the names of invoices, so make:model
+        // customers skips it with the reason, and drops its alias attribute.
+        // The attribute is on line 16 of the base.
+        $this->createTables(CustomersMigration::class, InvoicesMigration::class);
+        $this->runCommand(['--all']);
+        $baseFile = $this->root . '/src/Models/Base/InvoicesBase.php';
+        $reason   = $baseFile . ', line 16: a RelationAlias attribute needs two plain strings '
+            . '(single quotes, or double quotes with no backslash), the key and the alias';
+        file_put_contents($baseFile, str_replace(", alias: 'Customer'", '', (string) file_get_contents($baseFile)));
+        $this->freshStreams();
+
+        $status = $this->runCommand(['customers']);
+
+        $this->assertSame(0, $status);
+        $this->assertSame(
+            'Updated ' . $this->root . '/src/Models/Base/CustomersBase.php' . PHP_EOL
+            . 'Skipped the relation hasMany invoices(customer_id) -> customers(id): ' . $reason . PHP_EOL
+            . "Dropped the alias Invoices of 'hasMany invoices(customer_id) -> customers(id)': "
+            . 'crest skips the relation' . PHP_EOL
+            . 'Kept ' . $this->root . '/src/Models/Customers.php' . ': it exists; pass --force to replace it' . PHP_EOL,
+            $this->readStdout()
+        );
+        $this->assertSame('', $this->readStderr());
+    }
+
     public function testASkippedRelationIsReported(): void
     {
         // The column customer has the name of the alias Customer.
@@ -392,6 +420,28 @@ final class ModelCommandTest extends AbstractDatabaseTestCase
         );
     }
 
+    public function testTheBaseLinesComeBeforeAModelThatCannotBeWritten(): void
+    {
+        // A folder in the place of the model: the write of the model fails
+        // after crest wrote the base and printed its lines.
+        $this->createTables(CustomersMigration::class);
+        mkdir($this->root . '/src/Models/Customers.php', 0o775, true);
+
+        $status = $this->runCommand(['customers']);
+
+        $this->assertSame(1, $status);
+        $this->assertSame(
+            'Created ' . $this->root . '/src/Models/Base/CustomersBase.php' . PHP_EOL
+            . 'No relations for customers: the table has no foreign keys, and no foreign keys point to it. '
+            . 'Relations come only from foreign keys.' . PHP_EOL,
+            $this->readStdout()
+        );
+        $this->assertSame(
+            'crest: could not write ' . $this->root . '/src/Models/Customers.php' . PHP_EOL,
+            $this->readStderr()
+        );
+    }
+
     public function testTheModelReadsARow(): void
     {
         // The "done when" of #50. The classes stay loaded in the PHP process,
@@ -438,22 +488,22 @@ final class ModelCommandTest extends AbstractDatabaseTestCase
         // writes (#56).
         $command = new ModelCommand();
         $config  = Config::discover($this->root);
-        $parts   = $command->readTable($this->adapter(), $config, null, ModelNames::of([]), 'users');
+        $plan    = $command->readTable($this->adapter(), $config, null, ModelNames::of([]), 'users');
 
         $this->assertSame(
             ['id' => 'id', 'name' => 'name', 'score' => 'score', 'price' => 'price', 'created' => 'created'],
-            $parts['names']
+            $plan->names
         );
         // The read phase changes no file.
         $this->assertDirectoryDoesNotExist($this->root . '/src/Models');
 
         $output = new Output($this->stdout, $this->stderr, false);
 
-        $this->assertSame(Outcome::Created, $command->writeTable($config, $parts, false, $output));
+        $this->assertSame(Outcome::Created, $command->writeTable($config, $plan, false, $output));
         $this->assertFileExists($this->root . self::USERS);
         $this->assertSame(
             Outcome::Kept,
-            $command->writeTable($config, $parts, false, $output, 'make:model --force replaces it')
+            $command->writeTable($config, $plan, false, $output, 'make:model --force replaces it')
         );
         $this->assertStringContainsString(
             'Kept ' . $this->root . self::USERS . ': it exists; make:model --force replaces it' . PHP_EOL,

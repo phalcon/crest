@@ -18,7 +18,7 @@ namespace Crest\Contracts\Database;
  * reads of the database. A name is <schema>.<table>, or the table for the
  * default schema.
  *
- * @internal For the readers of the database and ModelNames.
+ * @internal For the readers of the database and SchemaNames.
  */
 interface Schemas
 {

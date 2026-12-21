@@ -21,5 +21,5 @@ parameters:
         # Phalcon declares a list of strings.
         -
             identifier: argument.type
-            path: %currentWorkingDirectory%/tests/Database/Generator/ModelRelationsSqliteTest.php
+            path: %currentWorkingDirectory%/tests/Database/Generator/Model/ModelRelationsSqliteTest.php
             count: 1

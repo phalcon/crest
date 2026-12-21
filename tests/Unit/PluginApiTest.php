@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit;
 
+use Crest\Command\Guide\ProjectTables;
 use Crest\Command\Make\NamedArtifactCommand;
 use Crest\Command\Project;
 use Crest\Command\ProjectCommand;
@@ -24,7 +25,6 @@ use Crest\Console\Parsing\Definition;
 use Crest\Console\Parsing\Example;
 use Crest\Contracts\Command\TakesATable;
 use Crest\Contracts\Project\ProjectContext;
-use Crest\Generator\ProjectTables;
 use Crest\Project\Config;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;

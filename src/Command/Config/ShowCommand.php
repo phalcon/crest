@@ -14,16 +14,16 @@ declare(strict_types=1);
 namespace Crest\Command\Config;
 
 use Crest\Command\ProjectCommand;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Contracts\Flavor\HasModels;
 use Crest\Contracts\Flavor\HasViews;
+use Crest\Contracts\Generator\Model\Exceptions\ModelThrowable;
 use Crest\Creation\TemplateEngines;
 use Crest\Flavor\Flavor;
 use Crest\Flavor\Flavors;
-use Crest\Generator\ModelNames;
+use Crest\Generator\Model\ModelNames;
 use Crest\Project\Config;
 use Crest\Project\ProjectLocator;
 
@@ -145,36 +145,36 @@ final class ShowCommand extends ProjectCommand
 
         try {
             $names = ModelNames::of($models);
-        } catch (Exception $exception) {
+        } catch (ModelThrowable $exception) {
             return [[['models', $exception->getMessage(), self::DECLARED]], []];
         }
 
         // mapped() gives each table as a string: PHP makes a numeric table an
         // integer key.
-        $tables = $names->mapped();
+        $tables = $names->tableClasses->mapped();
         sort($tables, SORT_STRING);
 
         $rows = [];
 
         foreach ($tables as $table) {
-            $rows[] = [$table, $names->classOf($table)];
+            $rows[] = [$table, $names->tableClasses->classOf($table)];
         }
 
         // A null value counts as no value, as in ModelNames::of() (#53, #70).
         $declared = static fn (string $key): bool => true === is_array($models) && true === isset($models[$key]);
 
-        $schema = [] === $names->schemas() ? null : implode(', ', $names->schemas());
+        $schema = [] === $names->schemaNames->schemas() ? null : implode(', ', $names->schemaNames->schemas());
 
         return [
             [
                 [
                     'camelCase',
-                    var_export($names->camelCase(), true),
+                    var_export($names->settings->camelCase, true),
                     true === $declared('camelCase') ? self::DECLARED : self::DEFAULTED,
                 ],
                 [
                     'getSet',
-                    var_export($names->getSet(), true),
+                    var_export($names->settings->getSet, true),
                     true === $declared('getSet') ? self::DECLARED : self::DEFAULTED,
                 ],
                 ['schema', $schema ?? 'none', null === $schema ? self::DEFAULTED : self::DECLARED],

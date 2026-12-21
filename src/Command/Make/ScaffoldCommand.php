@@ -23,12 +23,12 @@ use Crest\Creation\TemplateEngines;
 use Crest\Database\ColumnTypes;
 use Crest\Database\Database;
 use Crest\Flavor\Flavor;
-use Crest\Generator\ClassName;
 use Crest\Generator\ControllerBase;
 use Crest\Generator\ControllerRoute;
 use Crest\Generator\FormElements;
-use Crest\Generator\ModelNames;
-use Crest\Generator\ModuleLocation;
+use Crest\Generator\Model\ModelNames;
+use Crest\Generator\Model\ModuleLocation;
+use Crest\Project\ClassName;
 use Crest\Project\Config;
 use Crest\Stub\Outcome;
 use Crest\Stub\Placement;
@@ -152,9 +152,9 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
 
         // A schema that models.schema does not have stops before the boot,
         // and <default>.<table> is the table (#86).
-        $table = $names->nameOf($table);
+        $table = $names->schemaNames->nameOf($table);
 
-        $class = $names->classOf($table);
+        $class = $names->tableClasses->classOf($table);
 
         $route  = ControllerRoute::of($table, $class . ControllerRoute::SUFFIX);
 
@@ -172,25 +172,28 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
 
         $adapter = Database::adapter($config);
 
-        $names->checkSchema($adapter);
+        $names->schemaNames->checkSchema($adapter);
 
-        ColumnTypes::ofName($adapter, $names, $table);
+        ColumnTypes::ofName($adapter, $names->schemaNames, $table);
 
-        $columns = $adapter->describeColumns($names->tableOf($table), $names->schemaOf($table));
+        $columns = $adapter->describeColumns(
+            $names->schemaNames->tableOf($table),
+            $names->schemaNames->schemaOf($table)
+        );
 
         $key    = $this->primaryKey($columns, $table);
         $models = new ModelCommand();
-        $parts  = $models->readTable($adapter, $config, $module, $names, $table);
+        $plan   = $models->readTable($adapter, $config, $module, $names, $table);
 
-        $this->checkAccessors($parts['names'], $table);
+        $this->checkAccessors($plan->names, $table);
 
-        $elements = FormElements::of($columns, $parts['names']);
+        $elements = FormElements::of($columns, $plan->names);
 
         if (0 === $elements->editCount) {
             throw new Exception(sprintf("table '%s' has no columns for a form", $table));
         }
 
-        $models->writeTable($config, $parts, false, $output, 'make:model --force replaces it');
+        $models->writeTable($config, $plan, false, $output, 'make:model --force replaces it');
 
         $writer = $this->writer($config);
         $base   = $class . 'FormBase';
@@ -240,11 +243,11 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
             'class'          => $placement->class,
             'form'           => $class . 'Form',
             'formNamespace'  => $formNamespace,
-            'key'            => $parts['names'][$key->getName()],
+            'key'            => $plan->names[$key->getName()],
             'keyLabel'       => htmlspecialchars(ucfirst(str_replace('_', ' ', $key->getName()))),
             'keyValue'       => self::keyValue(ColumnTypes::type($key->getType()), $engine),
-            'model'          => $parts['class'],
-            'modelNamespace' => $parts['namespace'],
+            'model'          => $plan->class,
+            'modelNamespace' => $plan->namespace,
             'namespace'      => $placement->namespace,
             'route'          => $route,
             'table'          => $table,

@@ -46,7 +46,7 @@ use const SORT_STRING;
  * the default schema. A key whose referenced table is not a table of the run
  * points to a table of another schema: it is in elsewhere(), not in of()
  * (spec 3.6). With a list of schemas (#86), they are those of each schema of
- * the list, by the names of ModelNames::name().
+ * the list, by the names of Schemas::name().
  */
 final class ForeignKeys
 {
@@ -149,7 +149,7 @@ final class ForeignKeys
      * to case: MySQL with lower_case_table_names 1 or 2 can give it in
      * another case. A key with no referenced schema points to the schema of
      * its table. A key to a schema of the list gets the name of the table
-     * (ModelNames::name()) and goes to of(). A key to another schema gets
+     * (Schemas::name()) and goes to of(). A key to another schema gets
      * <schema>.<table> and goes to elsewhere().
      */
     private static function readList(AdapterInterface $adapter, string $table, Schemas $names): self

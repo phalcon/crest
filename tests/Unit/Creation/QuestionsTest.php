@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Creation;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
+use Crest\Creation\Exceptions\Exception;
 use Crest\Creation\Exceptions\ServiceNotAName;
 use Crest\Creation\Questions;
 use Crest\Project\Exceptions\UnknownRuntime;

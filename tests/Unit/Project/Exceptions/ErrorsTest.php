@@ -18,6 +18,7 @@ use Crest\Contracts\Console\Exceptions\ConsoleThrowable;
 use Crest\Contracts\Project\Exceptions\ProjectThrowable;
 use Crest\Project\Exceptions\BootFailed;
 use Crest\Project\Exceptions\BootGaveNoContainer;
+use Crest\Project\Exceptions\ClassNameNotUsable;
 use Crest\Project\Exceptions\ConfigFileNotFound;
 use Crest\Project\Exceptions\ConfigNotFound;
 use Crest\Project\Exceptions\Exception;
@@ -26,12 +27,15 @@ use Crest\Project\Exceptions\FrontControllerNotFound;
 use Crest\Project\Exceptions\FrontControllerNotNamed;
 use Crest\Project\Exceptions\FrontControllerWithoutBoot;
 use Crest\Project\Exceptions\NamespaceNotInPsr4Map;
+use Crest\Project\Exceptions\NamespaceNotUsable;
 use Crest\Project\Exceptions\NoUsablePsr4Entry;
+use Crest\Project\Exceptions\ReservedClassName;
 use Crest\Project\Exceptions\RuntimeNotAnArray;
 use Crest\Project\Exceptions\RuntimeServiceNotAName;
 use Crest\Project\Exceptions\RuntimeWithoutType;
 use Crest\Project\Exceptions\StepNotAList;
 use Crest\Project\Exceptions\StepsNotAList;
+use Crest\Project\Exceptions\TableGivesNoClass;
 use Crest\Project\Exceptions\UnknownFlavor;
 use Crest\Project\Exceptions\UnknownPath;
 use Crest\Project\Exceptions\UnknownRuntime;
@@ -157,6 +161,26 @@ final class ErrorsTest extends TestCase
             static fn (): Throwable => new UnsupportedComposerPath('vendor-dir', '~/vendor', 'COMPOSER_VENDOR_DIR'),
             Exception::class,
             "unsupported vendor-dir '~/vendor' in COMPOSER_VENDOR_DIR; use a relative or an absolute path",
+        ];
+        yield 'table gives no class' => [
+            static fn (): Throwable => new TableGivesNoClass('123'),
+            Exception::class,
+            "'123' gives no usable class name; expected a table name like 'users' or 'user_profiles'",
+        ];
+        yield 'reserved class name' => [
+            static fn (): Throwable => new ReservedClassName('lists', 'List'),
+            Exception::class,
+            "'lists' gives the class List, but PHP reserves that name",
+        ];
+        yield 'namespace not usable' => [
+            static fn (): Throwable => new NamespaceNotUsable('1x'),
+            Exception::class,
+            "'1x' is not a usable namespace; expected something like 'App' or 'Acme\\Shop'",
+        ];
+        yield 'class name not usable' => [
+            static fn (): Throwable => new ClassNameNotUsable('my-album'),
+            Exception::class,
+            "'my-album' is not a usable class name; expected a single name like 'Album'",
         ];
     }
 
