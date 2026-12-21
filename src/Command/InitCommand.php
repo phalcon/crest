@@ -30,8 +30,8 @@ use Crest\Generator\Project\TemplateEngines;
 use Crest\Identity\Tool;
 use Crest\Paths;
 use Crest\Project\Config;
-use Crest\Project\Locator;
 use Crest\Project\Manifest;
+use Crest\Project\ProjectLocator;
 use Crest\Project\Settings;
 use Crest\Project\Survey;
 use Crest\Stub\ArtifactWriter;
@@ -91,7 +91,7 @@ final class InitCommand extends Command
     public function handle(Input $input, Output $output): int
     {
         $root  = $this->root($input);
-        $file  = $root . '/' . Locator::FILENAME;
+        $file  = $root . '/' . ProjectLocator::FILENAME;
         $force = true === $input->option('force');
 
         if (true === is_file($file) && false === $force) {
@@ -186,12 +186,12 @@ final class InitCommand extends Command
 
     /**
      * The nearest folder with a composer.json, from --directory or the
-     * working directory. Locator::start() resolves the directory, so a
+     * working directory. ProjectLocator::start() resolves the directory, so a
      * relative or missing directory cannot lead to another project.
      */
     private function root(Input $input): string
     {
-        return Locator::project(Locator::start($input->optionStringOrNull('directory')))
+        return ProjectLocator::project(ProjectLocator::start($input->optionStringOrNull('directory')))
             ?? throw new Exception('no composer.json found; crest init needs a composer project');
     }
 }

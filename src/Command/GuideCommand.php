@@ -29,7 +29,7 @@ use Crest\Contracts\Command\TakesATable;
 use Crest\Generator\ProjectTables;
 use Crest\HandOff;
 use Crest\Project\Config;
-use Crest\Project\Locator;
+use Crest\Project\ProjectLocator;
 use Throwable;
 
 use function getenv;
@@ -153,7 +153,7 @@ final class GuideCommand extends Command
      */
     private function outside(Input $input, Output $output, string $program): void
     {
-        $folder = Locator::start($input->optionStringOrNull('directory'));
+        $folder = ProjectLocator::start($input->optionStringOrNull('directory'));
         $answer = $output->choice(
             'A new project or a project that exists?',
             ['new', 'existing'],

@@ -23,14 +23,36 @@ use function realpath;
 use function sprintf;
 
 /**
- * Finds a file by walking up from a starting directory, so crest works from
- * anywhere inside a project.
+ * The root rule: the given crest.php, else the nearest one on a walk up from a
+ * starting directory, so crest works from anywhere inside a project.
  */
-final class Locator
+final class ProjectLocator
 {
     public const FILENAME = 'crest.php';
 
     private const MANIFEST = 'composer.json';
+
+    /**
+     * The crest.php of the selector: the given config file, else the nearest
+     * crest.php on the walk up from the directory, or from the working
+     * directory. Null when there is none. An empty value reads as absent.
+     * The walk starts at start(), so a relative or missing directory cannot
+     * lead to another project.
+     */
+    public static function file(ProjectSelector $selector): ?string
+    {
+        $configFile = $selector->configFile;
+
+        if (null !== $configFile && '' !== $configFile) {
+            if (false === is_file($configFile)) {
+                throw new Exception(sprintf('%s was not found', $configFile));
+            }
+
+            return $configFile;
+        }
+
+        return self::locate(self::start($selector->directory));
+    }
 
     /**
      * The nearest crest.php.
@@ -49,6 +71,15 @@ final class Locator
         $manifest = self::nearest($from, self::MANIFEST);
 
         return null === $manifest ? null : dirname($manifest);
+    }
+
+    /**
+     * The crest.php of the selector. No crest.php stops the command with the
+     * crest init hint.
+     */
+    public static function required(ProjectSelector $selector): string
+    {
+        return self::file($selector) ?? throw new Exception(Config::MISSING);
     }
 
     /**

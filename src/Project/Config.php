@@ -25,7 +25,6 @@ use function explode;
 use function implode;
 use function in_array;
 use function is_array;
-use function is_file;
 use function is_string;
 use function ksort;
 use function sprintf;
@@ -138,23 +137,12 @@ final class Config implements ProjectContext
     }
 
     /**
-     * The root rule: the explicit config file, else the nearest crest.php on
-     * the walk up from the directory, or from the working directory. Null
-     * when there is none. An empty value reads as absent. The walk starts
-     * at Locator::start(), so a relative or missing directory cannot lead
-     * to another project.
+     * The root rule of ProjectLocator::file(), for a caller that gives the
+     * directory and the config file as two strings.
      */
     public static function file(?string $directory = null, ?string $configFile = null): ?string
     {
-        if (null !== $configFile && '' !== $configFile) {
-            if (false === is_file($configFile)) {
-                throw new Exception(sprintf('%s was not found', $configFile));
-            }
-
-            return $configFile;
-        }
-
-        return Locator::locate(Locator::start($directory));
+        return ProjectLocator::file(new ProjectSelector($directory, $configFile));
     }
 
     /**
@@ -176,7 +164,7 @@ final class Config implements ProjectContext
         }
 
         /** @var array<string, mixed> $declared */
-        $declared = require $file;
+        $declared = ConfigFile::load($file);
 
         return self::fromArray($declared, dirname($file), $file);
     }
@@ -186,7 +174,7 @@ final class Config implements ProjectContext
      */
     public static function rootFor(?string $directory = null, ?string $configFile = null): string
     {
-        return dirname(self::required($directory, $configFile));
+        return dirname(ProjectLocator::required(new ProjectSelector($directory, $configFile)));
     }
 
     /**
@@ -277,11 +265,6 @@ final class Config implements ProjectContext
      * The crest.php that file() finds. No crest.php stops the command with the
      * crest init hint.
      */
-    private static function required(?string $directory, ?string $configFile): string
-    {
-        return self::file($directory, $configFile) ?? throw new Exception(self::MISSING);
-    }
-
     /**
      * How the project boots, as declared - either a front controller class or
      * a path to a file returning a container. Null when nothing was declared.

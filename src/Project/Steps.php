@@ -71,7 +71,7 @@ final class Steps
     public static function fromFile(string $file): array
     {
         /** @var array<string, mixed> $declared */
-        $declared = require $file;
+        $declared = ConfigFile::load($file);
 
         return self::fromConfig($declared['new'] ?? null);
     }

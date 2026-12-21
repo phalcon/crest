@@ -25,7 +25,7 @@ use Crest\Flavor\Flavors;
 use Crest\Generator\ModelNames;
 use Crest\Generator\Project\TemplateEngines;
 use Crest\Project\Config;
-use Crest\Project\Locator;
+use Crest\Project\ProjectLocator;
 
 use function implode;
 use function is_array;
@@ -73,7 +73,7 @@ final class ShowCommand extends ProjectCommand
         $runtime = $config->runtime();
 
         $items = [
-            ['root', $config->root(), Locator::FILENAME],
+            ['root', $config->root(), ProjectLocator::FILENAME],
             ['flavor', $config->flavor()->value, $this->origin($config, 'flavor')],
             ['namespace', $config->namespace(), $this->origin($config, 'namespace')],
             ['bootstrap', $config->bootstrap() ?? 'none', $this->origin($config, 'bootstrap')],
