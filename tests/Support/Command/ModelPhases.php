@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Support\Command;
 
+use Crest\Command\OutcomeReport;
 use Crest\Command\ProjectCommand;
 use Crest\Console\Input;
 use Crest\Console\Output;
@@ -57,7 +58,7 @@ final class ModelPhases extends ProjectCommand
         ModelPlan $plan,
         bool $force,
         Output $output,
-        string $kept = 'pass --force to replace it'
+        string $kept = OutcomeReport::REPLACE
     ): Outcome {
         return parent::writeTable($config, $plan, $force, $output, $kept);
     }
