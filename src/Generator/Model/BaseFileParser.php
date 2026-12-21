@@ -376,7 +376,7 @@ final class BaseFileParser
                 // PHP ignores the case of a method name.
                 && 'columnmap' === strtolower($next[1])
             ) {
-                return self::pairs($tokens, $at + 2);
+                return self::pairs($tokens, $at);
             }
         }
 
@@ -384,7 +384,7 @@ final class BaseFileParser
     }
 
     /**
-     * The pairs of the body of columnMap(), from the token after its name.
+     * The pairs of the body of columnMap(), from its `function` token.
      *
      * @param list<Token> $tokens
      *
@@ -392,20 +392,17 @@ final class BaseFileParser
      */
     private static function pairs(array $tokens, int $at): array
     {
-        $count = count($tokens);
-
-        // The body starts at the first `{`. A `;` first: no body.
-        while ($at < $count && '{' !== $tokens[$at] && ';' !== $tokens[$at]) {
+        // The body starts at the first `{`. A `;` first: no body. TOKEN_PARSE
+        // has checked the syntax, so one of the two comes.
+        while ('{' !== $tokens[$at] && ';' !== $tokens[$at]) {
             $at++;
         }
 
+        // After a `;`, the next member or the `}` of the class comes, and
+        // never a `return`.
         $return = $tokens[$at + 1] ?? null;
 
-        if (
-            '{' !== ($tokens[$at] ?? null)
-            || false === is_array($return) || T_RETURN !== $return[0]
-            || '[' !== ($tokens[$at + 2] ?? null)
-        ) {
+        if (false === is_array($return) || T_RETURN !== $return[0] || '[' !== ($tokens[$at + 2] ?? null)) {
             return [null, false];
         }
 
@@ -430,11 +427,7 @@ final class BaseFileParser
         }
 
         // The `]`, the `;`, and the `}` of the body: nothing more.
-        if (
-            ']' !== ($tokens[$at] ?? null)
-            || ';' !== ($tokens[$at + 1] ?? null)
-            || '}' !== ($tokens[$at + 2] ?? null)
-        ) {
+        if ([']', ';', '}'] !== array_slice($tokens, $at, 3)) {
             return [null, false];
         }
 
