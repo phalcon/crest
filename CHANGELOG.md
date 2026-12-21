@@ -2,7 +2,7 @@
 
 All notable changes are documented here. The format is based on [Keep a Changelog][keep_a_changelog] and this project adheres to [Semantic Versioning][semantic_versioning].
 
-## [Unreleased]
+## [2.0.0](https://github.com/phalcon/crest/releases/tag/v2.0.0) (2026-12-21)
 
 ### Added
 
@@ -32,6 +32,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Changed the errors of the scaffold, controller and action components: each one has its own class, which extends the `Exceptions\Exception` of its component and implements `ScaffoldThrowable`, `ControllerThrowable` or `ActionThrowable` (in `Crest\Contracts\Generator`), a `CrestThrowable`; a table with no primary key or with a composite primary key (make:repository and make:scaffold) is `Crest\Database\Exceptions\NoPrimaryKey` or `CompositePrimaryKey`. They no longer extend `Crest\Console\Exceptions\Exception`. The messages do not change. [#168](https://github.com/phalcon/crest/issues/168)
 - Changed the commands and the hand-off: `Crest\Command\Project::selector()` gives the `ProjectSelector` of a call, and `Config::discover()`, `file()`, `find()` and `rootFor()` take one in place of two strings; `Crest\Command\OutcomeReport` prints the lines of a written file (from `ProjectCommand::reportOwned()`); `Crest\Project\Port` holds the port rule of `serve`, and `Crest\Creation\InitQuestions` the questions of `init`; `Crest\HandOff` calls `Crest\HandOff\Decision` and `Crest\HandOff\Call`. [#169](https://github.com/phalcon/crest/issues/169)
 - Changed the errors of the commands and of the hand-off: each one has its own class, which extends `Crest\Command\Exceptions\Exception` or `Crest\HandOff\Exceptions\Exception` and implements `CommandThrowable` or `HandOffThrowable` (in `Crest\Contracts`), a `CrestThrowable`; a value that is not a port is `Crest\Project\Exceptions\NotAPort`, and a responder that the rules did not check is `Crest\Command\Exceptions\ResponderNotChecked`, a `LogicException`. No error of crest outside the console extends `Crest\Console\Exceptions\Exception` now. The messages do not change. [#169](https://github.com/phalcon/crest/issues/169)
+- Changed the crest that a new project requires: `crest new` writes `"phalcon/crest": "^2.0"` in `require-dev`. A project that Crest 1.x made keeps `^1.0` (see the page Upgrading to 2.0). [#158](https://github.com/phalcon/crest/issues/158)
 
 ## [1.1.0](https://github.com/phalcon/crest/releases/tag/v1.1.0) (2026-12-19)
 
@@ -288,6 +289,5 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Removed `phalcon/phql` and `phalcon/volt` from the dev dependencies of crest: `phalcon/phalcon` brings them. [#100](https://github.com/phalcon/crest/issues/100)
 - Removed the five test helpers that skipped a database test with cphalcon before 5.24.0. [#100](https://github.com/phalcon/crest/issues/100)
 
-[Unreleased]: https://github.com/phalcon/crest/commits/master
 [keep_a_changelog]: https://keepachangelog.com/en/1.0.0/
 [semantic_versioning]: https://semver.org/spec/v2.0.0.html

@@ -5,6 +5,10 @@ description: "The changes of the plugin API from Crest 1.x to 2.0, and what a pa
 
 Crest 2.0 has the same commands, options and output as Crest 1.1. The changes are in the plugin API: the types that a package that adds commands uses (see [Adding Commands from a Package](/2.0/package-commands)).
 
+## A project
+
+`crest new` of Crest 2.0 writes `"phalcon/crest": "^2.0"` in the `require-dev` of `composer.json`. A project that Crest 1.x made requires `^1.0`. The project commands run with the crest of the project, so that project keeps Crest 1.x. To move the project to Crest 2.0, change the constraint to `^2.0` and run `composer update phalcon/crest`. In a project that runs in docker, run composer in its service, for example `docker compose exec app composer update phalcon/crest`. The host can lack the PHP extensions of the project (`ext-phalcon` for v5).
+
 ## The plugin API
 
 | 1.x | 2.0 | What to change |
