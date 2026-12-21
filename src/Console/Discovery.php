@@ -42,11 +42,14 @@ final class Discovery
      * Anything malformed is skipped rather than rejected - a broken
      * contributor must not stop the scan. A class that is not a Command,
      * cannot be instantiated, or has a constructor that needs an argument is
-     * skipped.
+     * skipped. A name in $seeded is skipped before its class is loaded: the
+     * registry keeps its own command for it.
+     *
+     * @param array<string, string> $seeded The names that the registry has.
      *
      * @return array<string, class-string<Command>>
      */
-    public static function commands(string $key): array
+    public static function commands(string $key, array $seeded): array
     {
         // Composer 1 and early 2.0 releases do not have the method.
         // InstalledVersions does the same check.
@@ -58,7 +61,7 @@ final class Discovery
 
         foreach (array_keys(ClassLoader::getRegisteredLoaders()) as $vendor) {
             foreach (self::extras($vendor) as $extra) {
-                $commands = [...$commands, ...self::contributed($extra[$key] ?? null)];
+                $commands = [...$commands, ...self::contributed($extra[$key] ?? null, $seeded)];
             }
         }
 
@@ -68,12 +71,13 @@ final class Discovery
     /**
      * What one package contributes under the discovery key.
      *
-     * @param mixed $extra The package's `extra.<key>` value, whatever it
-     *                     holds.
+     * @param mixed                 $extra  The package's `extra.<key>` value,
+     *                                      whatever it holds.
+     * @param array<string, string> $seeded The names to skip.
      *
      * @return array<string, class-string<Command>>
      */
-    private static function contributed(mixed $extra): array
+    private static function contributed(mixed $extra, array $seeded): array
     {
         if (false === is_array($extra)) {
             return [];
@@ -87,7 +91,11 @@ final class Discovery
 
         $contributed = [];
         foreach ($commands as $name => $class) {
-            if (false === is_string($name) || false === is_string($class) || false === self::creatable($class)) {
+            if (false === is_string($name) || false === is_string($class)) {
+                continue;
+            }
+
+            if (true === isset($seeded[$name]) || false === self::creatable($class)) {
                 continue;
             }
 

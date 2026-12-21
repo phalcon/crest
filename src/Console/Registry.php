@@ -227,10 +227,8 @@ final class Registry
 
         $seeded = $this->commands + $this->aliases;
 
-        foreach (Discovery::commands($this->discoveryKey) as $name => $class) {
-            if (false === isset($seeded[$name])) {
-                $this->add($name, $class);
-            }
+        foreach (Discovery::commands($this->discoveryKey, $seeded) as $name => $class) {
+            $this->add($name, $class);
         }
     }
 
