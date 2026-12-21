@@ -120,39 +120,29 @@ final class Config implements ProjectContext
     /**
      * The configuration that find() loads. No crest.php stops the command
      * with the crest init hint.
-     *
-     * @param string|null $directory  Where the walk up starts. Null or empty
-     *                                for the working directory.
-     * @param string|null $configFile An explicit crest.php, instead of the
-     *                                walk up. Null or empty for none.
      */
-    public static function discover(?string $directory = null, ?string $configFile = null): self
+    public static function discover(ProjectSelector $selector = new ProjectSelector()): self
     {
-        return self::find($directory, $configFile) ?? throw new ConfigNotFound();
+        return self::find($selector) ?? throw new ConfigNotFound();
     }
 
     /**
-     * The root rule of ProjectLocator::file(), for a caller that gives the
-     * directory and the config file as two strings.
+     * The crest.php of the root rule (ProjectLocator::file()), or null when
+     * there is none.
      */
-    public static function file(?string $directory = null, ?string $configFile = null): ?string
+    public static function file(ProjectSelector $selector = new ProjectSelector()): ?string
     {
-        return ProjectLocator::file(new ProjectSelector($directory, $configFile));
+        return ProjectLocator::file($selector);
     }
 
     /**
      * The configuration of the crest.php that file() finds, or null when
      * there is none. A caller that must know if a project exists, and then
      * read it, walks up one time only.
-     *
-     * @param string|null $directory  Where the walk up starts. Null or empty
-     *                                for the working directory.
-     * @param string|null $configFile An explicit crest.php, instead of the
-     *                                walk up. Null or empty for none.
      */
-    public static function find(?string $directory = null, ?string $configFile = null): ?self
+    public static function find(ProjectSelector $selector = new ProjectSelector()): ?self
     {
-        $file = self::file($directory, $configFile);
+        $file = self::file($selector);
 
         if (null === $file) {
             return null;
@@ -167,9 +157,9 @@ final class Config implements ProjectContext
     /**
      * The project root: the folder of the crest.php that file() finds.
      */
-    public static function rootFor(?string $directory = null, ?string $configFile = null): string
+    public static function rootFor(ProjectSelector $selector = new ProjectSelector()): string
     {
-        return dirname(ProjectLocator::required(new ProjectSelector($directory, $configFile)));
+        return dirname(ProjectLocator::required($selector));
     }
 
     /**

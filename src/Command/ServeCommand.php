@@ -113,9 +113,6 @@ final class ServeCommand extends Command
      */
     private function root(Input $input): string
     {
-        return Config::rootFor(
-            $input->optionStringOrNull('directory'),
-            $input->optionStringOrNull('config')
-        );
+        return Config::rootFor(Project::selector($input));
     }
 }

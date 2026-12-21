@@ -64,7 +64,7 @@ final class ListCommand extends Command
      */
     private function keep(Input $input): ?callable
     {
-        $config = Config::find($input->optionStringOrNull('directory'), $input->optionStringOrNull('config'));
+        $config = Config::find(Project::selector($input));
 
         if (null === $config) {
             return null;

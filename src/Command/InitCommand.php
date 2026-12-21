@@ -30,6 +30,7 @@ use Crest\Paths;
 use Crest\Project\Config;
 use Crest\Project\Manifest;
 use Crest\Project\ProjectLocator;
+use Crest\Project\ProjectSelector;
 use Crest\Stub\ArtifactWriter;
 use Crest\Stub\Stub;
 
@@ -110,7 +111,7 @@ final class InitCommand extends Command
         // stubs is the flavor of crest.php: a project copy of the config stub
         // can fix another one.
         if (DatabaseChoice::NONE !== $database) {
-            $config = Config::discover($root);
+            $config = Config::discover(new ProjectSelector($root));
 
             (new DatabaseSetup($config, new Stub(Paths::stubs(), $config->flavor()->value, $root)))
                 ->add($database, $output, $force);

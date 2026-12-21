@@ -22,6 +22,7 @@ use Crest\HandOff;
 use Crest\Identity\HostCommands;
 use Crest\Identity\Tool;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Project\Vendor;
 
 use function getenv;
@@ -60,7 +61,7 @@ final readonly class Decision
         }
 
         try {
-            return Config::file($start, $this->path($paths, 'config'));
+            return Config::file(new ProjectSelector($start, $this->path($paths, 'config')));
         } catch (ProcessThrowable | ProjectThrowable) {
             return null;
         }

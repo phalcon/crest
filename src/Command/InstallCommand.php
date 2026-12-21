@@ -40,7 +40,7 @@ final class InstallCommand extends ComposeCommand
 
     public function handle(Input $input, Output $output): int
     {
-        $file = Config::file($input->optionStringOrNull('directory'), $input->optionStringOrNull('config'))
+        $file = Config::file(Project::selector($input))
             ?? throw new ConfigNotFound();
 
         return $this->exec($input, Runtime::fromFile($file)->service, ['composer', 'install']);

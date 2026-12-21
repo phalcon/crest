@@ -94,7 +94,7 @@ final class GuideCommand extends Command
         /** @var list<string> $argv */
         $argv    = $_SERVER['argv'] ?? [];
         $program = Program::name(getenv(HandOff::VARIABLE), getenv(HandOff::ROOT_VARIABLE), $argv[0] ?? '');
-        $config  = Config::find($input->optionStringOrNull('directory'), $input->optionStringOrNull('config'));
+        $config  = Config::find(Project::selector($input));
 
         if (null === $config) {
             $this->outside($input, $output, $program);
