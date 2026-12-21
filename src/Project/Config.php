@@ -18,19 +18,14 @@ use Crest\Contracts\Project\ProjectContext;
 use Crest\Flavor\Flavor;
 use Crest\Flavor\Flavors;
 
-use function array_filter;
 use function array_keys;
 use function dirname;
 use function explode;
 use function implode;
 use function in_array;
-use function is_array;
-use function is_string;
 use function ksort;
 use function sprintf;
-use function str_starts_with;
 use function strlen;
-use function strtolower;
 use function substr;
 use function trim;
 
@@ -73,7 +68,6 @@ final class Config implements ProjectContext
     /**
      * @param array<string, string> $paths
      * @param array<string, string> $namespaces
-     * @param array<string, string> $psr4
      * @param list<string>          $declared   Top-level keys the config file
      *                                          actually stated, so a reader can
      *                                          tell those from the defaults.
@@ -84,7 +78,7 @@ final class Config implements ProjectContext
         private readonly string $root,
         private readonly array $paths,
         private readonly array $namespaces,
-        private readonly array $psr4,
+        private readonly Psr4Map $psr4,
         private readonly string $source,
         private readonly Runtime $runtime,
         private readonly array $declared = [],
@@ -182,82 +176,26 @@ final class Config implements ProjectContext
      */
     private static function fromArray(array $declared, string $root, string $source): self
     {
-        $stated = [];
-
-        // `namespaces` is deliberately absent: nothing reads its origin yet, and
-        // tracking a key no caller asks about is a claim with no way to be wrong.
-        foreach (['bootstrap', 'flavor', 'namespace', 'paths', 'runtime', 'templateEngine'] as $key) {
-            if (true === isset($declared[$key])) {
-                $stated[] = $key;
-            }
-        }
-
-        if (true === is_array($declared['runtime'] ?? null) && true === isset($declared['runtime']['service'])) {
-            $stated[] = 'runtime.service';
-        }
-
-        $flavor = Flavors::DEFAULT;
-        if (true === isset($declared['flavor']) && true === is_string($declared['flavor'])) {
-            $flavor = Flavor::tryFrom($declared['flavor'])
-                ?? throw new Exception(sprintf("unknown flavor '%s'", $declared['flavor']));
-        }
-
-        $namespace = 'App';
-        if (true === isset($declared['namespace']) && true === is_string($declared['namespace'])) {
-            $namespace = trim($declared['namespace'], '\\');
-        }
-
-        $paths = self::defaultPaths($flavor);
-        if (true === isset($declared['paths']) && true === is_array($declared['paths'])) {
-            /** @var array<string, false|string> $supplied */
-            $supplied = $declared['paths'];
-            $paths    = [...$paths, ...$supplied];
-
-            // Per key, not just the block: declaring `views` leaves `action` on
-            // its default, and calling that one declared would be a lie.
-            foreach (array_keys($supplied) as $name) {
-                $stated[] = 'paths.' . $name;
-            }
-        }
-
-        // `'views' => false`: an MVC project with no views (#83). The path is
-        // not there, as in an ADR project.
-        $paths = array_filter($paths, static fn (false | string $path): bool => false !== $path);
-
-        $namespaces = [];
-        if (true === isset($declared['namespaces']) && true === is_array($declared['namespaces'])) {
-            /** @var array<string, string> $namespaces */
-            $namespaces = $declared['namespaces'];
-        }
-
-        $bootstrap = null;
-        if (true === isset($declared['bootstrap']) && true === is_string($declared['bootstrap'])) {
-            $bootstrap = $declared['bootstrap'];
-        }
-
-        // The view engine of an MVC project (#85). No key is phtml.
-        $engine = self::PHTML;
-        if (true === isset($declared['templateEngine']) && true === is_string($declared['templateEngine'])) {
-            $engine = strtolower($declared['templateEngine']);
-        }
+        // The flavor first: its error comes before the error of the runtime.
+        $flavor = ConfigReader::flavor($declared);
 
         return new self(
             $flavor,
-            $namespace,
+            ConfigReader::namespace($declared),
             $root,
-            $paths,
-            $namespaces,
+            ConfigReader::paths($declared, $flavor),
+            ConfigReader::namespaces($declared),
             // crest.php never restates the autoload map; namespaceFor()
             // still needs it whenever `namespaces` does not answer the
             // question outright.
-            Manifest::psr4($root),
+            Psr4Map::of($root),
             $source,
             Runtime::fromConfig($declared['runtime'] ?? null),
-            $stated,
-            $bootstrap,
+            ConfigReader::stated($declared),
+            ConfigReader::bootstrap($declared),
             // make:model checks the models key (#53), so a bad value stops only make:model.
             $declared['models'] ?? [],
-            $engine
+            ConfigReader::templateEngine($declared)
         );
     }
 
@@ -344,34 +282,11 @@ final class Config implements ProjectContext
         // substr, not str_replace: a global replace would also strip a repeat
         // of the root further down the path.
         $relative = trim(substr($this->path($key), strlen($this->root)), '/');
-        $best     = null;
-        $prefix   = '';
+        $entry    = $this->psr4->entryOf($relative)
+            ?? throw new Exception(sprintf("no psr-4 autoload entry covers '%s'", $relative));
 
-        foreach ($this->psr4 as $candidate => $directory) {
-            $directory = trim($directory, '/');
-
-            if (
-                $relative !== $directory
-                && false === str_starts_with($relative, $directory . '/')
-            ) {
-                continue;
-            }
-
-            if (null !== $best && strlen($directory) <= strlen($best)) {
-                continue;
-            }
-
-            $best   = $directory;
-            $prefix = trim($candidate, '\\');
-        }
-
-        if (null === $best) {
-            throw new Exception(
-                sprintf("no psr-4 autoload entry covers '%s'", $relative)
-            );
-        }
-
-        $remainder = trim(substr($relative, strlen($best)), '/');
+        [$prefix, $folder] = $entry;
+        $remainder         = trim(substr($relative, strlen($folder)), '/');
 
         if ('' === $remainder) {
             return $prefix;

@@ -109,12 +109,7 @@ final class Bootstrap
      */
     public static function overriding(string $front): ?string
     {
-        try {
-            if (false === class_exists($front)) {
-                return null;
-            }
-        } catch (Error) {
-            // The file of the front loads, but its parent class is not there.
+        if (false === self::loads($front)) {
             return null;
         }
 
@@ -127,5 +122,18 @@ final class Bootstrap
         return $class->getName() === $class->getMethod('registerProviders')->getDeclaringClass()->getName()
             ? $class->getName()
             : null;
+    }
+
+    /**
+     * @phpstan-assert-if-true class-string $front
+     */
+    private static function loads(string $front): bool
+    {
+        try {
+            return class_exists($front);
+        } catch (Error) {
+            // The file of the front loads, but its parent class is not there.
+            return false;
+        }
     }
 }

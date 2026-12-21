@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace Crest\Project;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Flavor\Flavor;
 
 use function array_filter;
@@ -22,19 +21,12 @@ use function count;
 use function dirname;
 use function explode;
 use function file_get_contents;
-use function implode;
 use function in_array;
 use function is_dir;
 use function is_file;
 use function preg_match;
 use function scandir;
-use function sprintf;
-use function str_replace;
 use function str_starts_with;
-use function strlen;
-use function substr;
-use function trim;
-use function uksort;
 
 /**
  * What `crest init` proposes for an existing project. It reads the project,
@@ -117,24 +109,7 @@ final class Survey
      */
     public static function folder(string $root, string $namespace): string
     {
-        $map = Manifest::psr4($root);
-
-        uksort($map, static fn (string $first, string $second): int => strlen($second) <=> strlen($first));
-
-        foreach ($map as $prefix => $target) {
-            $prefix = trim($prefix, '\\');
-            $target = trim($target, '/');
-
-            if ($namespace === $prefix) {
-                return $target;
-            }
-
-            if (true === str_starts_with($namespace, $prefix . '\\')) {
-                return $target . '/' . str_replace('\\', '/', substr($namespace, strlen($prefix) + 1));
-            }
-        }
-
-        throw new Exception(sprintf("'%s' is not in the psr-4 map of composer.json", $namespace));
+        return Psr4Map::of($root)->folderOf($namespace);
     }
 
     /**
@@ -145,26 +120,7 @@ final class Survey
      */
     public static function namespaceOf(string $root, string $folder): ?string
     {
-        $best      = null;
-        $namespace = null;
-
-        foreach (Manifest::psr4($root) as $prefix => $target) {
-            $target = trim($target, '/');
-
-            if ($folder !== $target && false === str_starts_with($folder, $target . '/')) {
-                continue;
-            }
-
-            if (null !== $best && strlen($target) <= strlen($best)) {
-                continue;
-            }
-
-            $rest      = str_replace('/', '\\', substr($folder, strlen($target) + 1));
-            $best      = $target;
-            $namespace = trim(trim($prefix, '\\') . '\\' . $rest, '\\');
-        }
-
-        return $namespace;
+        return Psr4Map::of($root)->namespaceOf($folder);
     }
 
     /**
@@ -232,7 +188,7 @@ final class Survey
      */
     public static function settings(string $root, array $flavors): Settings
     {
-        [$namespace, $directory] = self::namespace($root);
+        [$namespace, $directory] = Psr4Map::of($root)->first();
 
         $flavor = self::flavor($root, $directory, $flavors);
 
@@ -242,41 +198,6 @@ final class Survey
             self::bootstrap($root, $namespace, $directory),
             self::paths($root, $directory, $flavor),
             self::runtime($root)
-        );
-    }
-
-    /**
-     * The first psr-4 entry whose folder exists: its namespace and its
-     * folder.
-     *
-     * @return array{string, string}
-     */
-    private static function namespace(string $root): array
-    {
-        $missing = [];
-
-        foreach (Manifest::psr4($root) as $prefix => $target) {
-            $target = trim($target, '/');
-
-            if (true === is_dir($root . '/' . $target)) {
-                return [trim($prefix, '\\'), $target];
-            }
-
-            $missing[] = "'" . $target . "'";
-        }
-
-        if ([] === $missing) {
-            throw new Exception(
-                'no usable psr-4 autoload entry found in composer.json; add one, e.g. "App\\\\": "app/", '
-                . "run 'composer dump-autoload', then run 'crest init'"
-            );
-        }
-
-        throw new Exception(
-            sprintf(
-                'no usable psr-4 autoload entry found in composer.json; these psr-4 directories do not exist: %s',
-                implode(', ', $missing)
-            )
         );
     }
 
