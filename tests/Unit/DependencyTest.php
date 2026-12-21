@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit;
 
-use Crest\Console\Exceptions\Exception as ConsoleException;
 use Crest\Tests\Support\CrestNames;
 use FilesystemIterator;
 use PHPUnit\Framework\TestCase;
@@ -23,7 +22,6 @@ use SplFileInfo;
 
 use function dirname;
 use function implode;
-use function in_array;
 use function sort;
 use function sprintf;
 use function str_replace;
@@ -149,13 +147,14 @@ final class DependencyTest extends TestCase
 
         /** @var SplFileInfo $file */
         foreach ($iterator as $file) {
-            $path = str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($src)));
+            $path  = str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($src)));
+            $names = CrestNames::of($file->getPathname());
 
             if (
                 'php' === $file->getExtension()
                 && false === str_starts_with($path, 'Console/')
                 && false === str_starts_with($path, 'Contracts/Console/')
-                && true === in_array(ConsoleException::class, CrestNames::of($file->getPathname()), true)
+                && $names !== CrestNames::outside($names, ['Crest\\Console\\Exceptions'])
             ) {
                 $users[] = $path;
             }
