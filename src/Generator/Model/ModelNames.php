@@ -11,11 +11,40 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Generator\Model;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Contracts\Database\Schemas;
-use Crest\Contracts\Generator\GeneratorTypes;
+use Crest\Contracts\Generator\Model\Exceptions\ModelThrowable;
+use Crest\Contracts\Generator\Model\ModelTypes;
+use Crest\Contracts\Project\Exceptions\ProjectThrowable;
+use Crest\Contracts\Stub\Exceptions\StubThrowable;
+use Crest\Generator\Model\Exceptions\ColumnNameHasAMethod;
+use Crest\Generator\Model\Exceptions\ColumnNameNotUsable;
+use Crest\Generator\Model\Exceptions\ColumnsShareAProperty;
+use Crest\Generator\Model\Exceptions\ColumnsShareMethods;
+use Crest\Generator\Model\Exceptions\GivenNameHasAMethod;
+use Crest\Generator\Model\Exceptions\GivenNameNotUsable;
+use Crest\Generator\Model\Exceptions\ModelsCamelCaseNotABool;
+use Crest\Generator\Model\Exceptions\ModelsClassesNotAnArray;
+use Crest\Generator\Model\Exceptions\ModelsClassesShareAClass;
+use Crest\Generator\Model\Exceptions\ModelsClassNotAString;
+use Crest\Generator\Model\Exceptions\ModelsClassNotUsable;
+use Crest\Generator\Model\Exceptions\ModelsClassReserved;
+use Crest\Generator\Model\Exceptions\ModelsGetSetNotABool;
+use Crest\Generator\Model\Exceptions\ModelsNamesOneTable;
+use Crest\Generator\Model\Exceptions\ModelsNotAnArray;
+use Crest\Generator\Model\Exceptions\ModelsSchemaEmpty;
+use Crest\Generator\Model\Exceptions\ModelsSchemaEntryNotAName;
+use Crest\Generator\Model\Exceptions\ModelsSchemaNotANameOrList;
+use Crest\Generator\Model\Exceptions\ModelsSchemaOnSqlite;
+use Crest\Generator\Model\Exceptions\ModelsSchemaTwice;
+use Crest\Generator\Model\Exceptions\NoUsableProperty;
+use Crest\Generator\Model\Exceptions\PropertyColumnNotFound;
+use Crest\Generator\Model\Exceptions\SchemaNotInModels;
+use Crest\Generator\Model\Exceptions\StoredNameNotUsable;
+use Crest\Generator\Model\Exceptions\TablesGiveOneClass;
+use Crest\Generator\Model\Exceptions\UnknownModelsKey;
+use Crest\Project\ClassName;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Mvc\Model;
 
@@ -27,7 +56,6 @@ use function array_map;
 use function array_unique;
 use function array_values;
 use function count;
-use function implode;
 use function in_array;
 use function is_array;
 use function is_bool;
@@ -70,30 +98,30 @@ use const SORT_STRING;
  * and a table of another schema is <schema>.<table> (name()). The reads get
  * the schema of a name through schemaOf(), and its table through tableOf().
  *
- * @phpstan-import-type Names from GeneratorTypes
+ * @phpstan-import-type Names from ModelTypes
  */
 final class ModelNames implements Schemas
 {
+    public const MODEL = 'has the name of a property of ' . Model::class;
+
     /**
      * The keys of models in crest.php.
      */
     private const KEYS = ['classes', 'camelCase', 'getSet', 'schema'];
 
-    private const MODEL = 'has the name of a property of ' . Model::class;
-
     /**
-     * @param array<string, string>                   $classes models.classes: the table and its class
-     * @param list<string>                            $schemas models.schema: the schemas, the first is the
-     *                                                         default; empty for no key
-     * @param bool                                    $getSet  models.getSet: a getter and a setter for each
-     *                                                         property (#70)
-     * @param array<string, Names>                    $stored  The PropertyName attributes of each base, by table
-     * @param array<string, string>                   $files   The base of each table of $stored, for the errors
-     * @param array<string, array<array-key, string>> $given   --property: the column and its name, by table
-     * @param array<string, string>                   $failed  The reason, by table, for a base that crest cannot
-     *                                                         read
-     * @param array<string, list<string>>             $byClass The names of withTables(), by the class of each
-     *                                                         name in lowercase (#86)
+     * @param array<string, string>                       $classes models.classes: the table and its class
+     * @param list<string>                                $schemas models.schema: the schemas, the first is the
+     *                                                             default; empty for no key
+     * @param bool                                        $getSet  models.getSet: a getter and a setter for each
+     *                                                             property (#70)
+     * @param array<string, Names>                        $stored  The PropertyName attributes of each base, by table
+     * @param array<string, string>                       $files   The base of each table of $stored, for the errors
+     * @param array<string, array<array-key, string>>     $given   --property: the column and its name, by table
+     * @param array<string, ModelThrowable|StubThrowable> $failed  The error, by table, of a base that crest
+     *                                                             cannot read
+     * @param array<string, list<string>>                 $byClass The names of withTables(), by the class of each
+     *                                                             name in lowercase (#86)
      */
     private function __construct(
         private readonly array $classes,
@@ -116,18 +144,12 @@ final class ModelNames implements Schemas
     public static function of(mixed $models): self
     {
         if (false === is_array($models)) {
-            throw new Exception('crest.php: models must be an array');
+            throw new ModelsNotAnArray();
         }
 
         foreach (array_keys($models) as $key) {
             if (false === in_array($key, self::KEYS, true)) {
-                throw new Exception(
-                    sprintf(
-                        "crest.php: models has an unknown key '%s'; "
-                        . 'the keys are classes, camelCase, getSet and schema',
-                        $key
-                    )
-                );
+                throw new UnknownModelsKey($key);
             }
         }
 
@@ -135,18 +157,18 @@ final class ModelNames implements Schemas
         $camelCase = $models['camelCase'] ?? false;
 
         if (false === is_array($classes)) {
-            throw new Exception('crest.php: models.classes must be an array of table => class');
+            throw new ModelsClassesNotAnArray();
         }
 
         if (false === is_bool($camelCase)) {
-            throw new Exception('crest.php: models.camelCase must be true or false');
+            throw new ModelsCamelCaseNotABool();
         }
 
         // A null value counts as no value, as for camelCase (#70).
         $getSet = $models['getSet'] ?? false;
 
         if (false === is_bool($getSet)) {
-            throw new Exception('crest.php: models.getSet must be true or false');
+            throw new ModelsGetSetNotABool();
         }
 
         $schemas = self::schemaList($models['schema'] ?? null);
@@ -173,23 +195,15 @@ final class ModelNames implements Schemas
             $table = (string) $table;
 
             if (false === is_string($class)) {
-                throw new Exception(sprintf("crest.php: models.classes: the class of '%s' must be a string", $table));
+                throw new ModelsClassNotAString($table);
             }
 
             if (0 === preg_match(ClassName::PATTERN, $class)) {
-                throw new Exception(sprintf(
-                    "crest.php: models.classes: '%s' gives '%s', which is not a usable class name",
-                    $table,
-                    $class
-                ));
+                throw new ModelsClassNotUsable($table, $class);
             }
 
             if (true === in_array(strtolower($class), ClassName::RESERVED, true)) {
-                throw new Exception(sprintf(
-                    "crest.php: models.classes: '%s' gives the class %s, but PHP reserves that name",
-                    $table,
-                    $class
-                ));
+                throw new ModelsClassReserved($table, $class);
             }
 
             $classes[$table]            = $class;
@@ -213,20 +227,7 @@ final class ModelNames implements Schemas
 
             $named = array_values($distinct);
 
-            throw new Exception(
-                1 === count($named)
-                    ? sprintf(
-                        'crest.php: models.classes: the tables %s give the same class %s',
-                        Sentence::join($tables),
-                        $named[0]
-                    )
-                    : sprintf(
-                        'crest.php: models.classes: the tables %s give the classes %s, '
-                        . 'which PHP sees as the same class',
-                        Sentence::join($tables),
-                        Sentence::join($named)
-                    )
-            );
+            throw new ModelsClassesShareAClass($tables, $named);
         }
 
         return $classes;
@@ -253,9 +254,7 @@ final class ModelNames implements Schemas
                 : $table;
 
             if (true === isset($named[$key])) {
-                throw new Exception(
-                    sprintf("crest.php: models.classes: '%s' and '%s' name one table", $named[$key], $table)
-                );
+                throw new ModelsNamesOneTable($named[$key], $table);
             }
 
             $keys[$key]  = $class;
@@ -301,26 +300,24 @@ final class ModelNames implements Schemas
         }
 
         if (false === is_array($schema) || false === array_is_list($schema)) {
-            throw new Exception('crest.php: models.schema must be the name of a schema, or a list of names');
+            throw new ModelsSchemaNotANameOrList();
         }
 
         if ([] === $schema) {
-            throw new Exception('crest.php: models.schema is an empty list; give one schema or more');
+            throw new ModelsSchemaEmpty();
         }
 
         $seen = [];
 
         foreach ($schema as $index => $entry) {
             if (false === is_string($entry) || '' === trim($entry)) {
-                throw new Exception(
-                    sprintf('crest.php: models.schema: entry %d must be the name of a schema', $index + 1)
-                );
+                throw new ModelsSchemaEntryNotAName($index + 1);
             }
 
             $lower = strtolower($entry);
 
             if (true === in_array($lower, $seen, true)) {
-                throw new Exception(sprintf("crest.php: models.schema has the schema '%s' two times", $entry));
+                throw new ModelsSchemaTwice($entry);
             }
 
             $seen[] = $lower;
@@ -380,10 +377,7 @@ final class ModelNames implements Schemas
     public function checkSchema(AdapterInterface $adapter): void
     {
         if ([] !== $this->schemas && 'sqlite' === $adapter->getType()) {
-            throw new Exception(sprintf(
-                "crest.php: models.schema is '%s', but SQLite has no schemas; remove the key",
-                implode(', ', $this->schemas)
-            ));
+            throw new ModelsSchemaOnSqlite($this->schemas);
         }
     }
 
@@ -438,12 +432,7 @@ final class ModelNames implements Schemas
         );
         $named = [] === $keeps ? $group : [$table];
 
-        throw new Exception(sprintf(
-            'the tables %s give the class %s; add %s to models.classes',
-            Sentence::join($group),
-            $class,
-            implode(' or ', array_map(static fn (string $name): string => "'" . $name . "'", $named))
-        ));
+        throw new TablesGiveOneClass($group, $class, $named);
     }
 
     /**
@@ -483,7 +472,7 @@ final class ModelNames implements Schemas
         $name = $this->propertyOf($table, $column);
 
         if (false === self::usable($name)) {
-            throw new Exception(sprintf("column '%s' of table '%s' has no usable property name", $column, $table));
+            throw new NoUsableProperty($column, $table);
         }
 
         return $name;
@@ -544,7 +533,7 @@ final class ModelNames implements Schemas
         $schema = $this->schemaOf($name);
 
         if (false === in_array($schema, $this->schemas, true)) {
-            throw new Exception(sprintf("the schema '%s' of '%s' is not in models.schema", $schema, $name));
+            throw new SchemaNotInModels($schema, $name);
         }
 
         return $this->name($schema, $this->tableOf($name));
@@ -568,12 +557,7 @@ final class ModelNames implements Schemas
             $column = (string) $column;
 
             if (false === in_array($column, $columns, true)) {
-                throw new Exception(sprintf(
-                    "--property: table '%s' has no column '%s'%s",
-                    $table,
-                    $column,
-                    self::hint($column, $columns)
-                ));
+                throw new PropertyColumnNotFound($table, $column, self::hint($column, $columns));
             }
         }
 
@@ -586,14 +570,7 @@ final class ModelNames implements Schemas
             $this->check($table, $column, $name);
 
             if (true === isset($owners[$name])) {
-                throw new Exception(sprintf(
-                    "columns '%s' and '%s' of table '%s' give the same property %s; "
-                    . 'give one of them another name with --property',
-                    $owners[$name],
-                    $column,
-                    $table,
-                    $name
-                ));
+                throw new ColumnsShareAProperty($owners[$name], $column, $table, $name);
             }
 
             $owners[$name]       = $column;
@@ -614,7 +591,7 @@ final class ModelNames implements Schemas
     public function propertyOf(string $table, string $column): string
     {
         if (true === isset($this->failed[$table])) {
-            throw new Exception($this->failed[$table]);
+            throw $this->failed[$table];
         }
 
         return $this->given[$table][$column] ?? $this->stored[$table][$column]['name'] ?? $this->rule($column);
@@ -666,10 +643,10 @@ final class ModelNames implements Schemas
      * The table has a base that crest cannot read. Each name of the table
      * stops with the reason, so a relation that needs a name is skipped.
      */
-    public function withFailed(string $table, string $reason): self
+    public function withFailed(string $table, ModelThrowable | StubThrowable $error): self
     {
         $failed         = $this->failed;
-        $failed[$table] = $reason;
+        $failed[$table] = $error;
 
         return new self(
             $this->classes,
@@ -748,7 +725,7 @@ final class ModelNames implements Schemas
         foreach ($names as $name) {
             try {
                 $class = $this->classes[$name] ?? ClassName::fromTable($this->tableOf($name));
-            } catch (Exception) {
+            } catch (ProjectThrowable) {
                 continue;
             }
 
@@ -781,33 +758,19 @@ final class ModelNames implements Schemas
         $model = 1 === preg_match(ClassName::PATTERN, $name);
 
         if (true === isset($this->given[$table][$column])) {
-            throw new Exception(sprintf(
-                "--property: '%s' gives '%s', which %s",
-                $column,
-                $name,
-                true === $model ? self::MODEL : 'is not a usable property name'
-            ));
+            throw new GivenNameNotUsable($column, $name, $model);
         }
 
         if (true === isset($this->stored[$table][$column])) {
-            throw new Exception(sprintf(
-                "%s, line %d: the property name '%s' %s; change it",
+            throw new StoredNameNotUsable(
                 $this->files[$table] ?? '',
                 $this->stored[$table][$column]['line'],
                 $name,
                 true === $model ? self::MODEL : 'is not usable'
-            ));
+            );
         }
 
-        throw new Exception(sprintf(
-            "column '%s' of table '%s'%s %s; give it %s with --property=\"%s=<name>\"",
-            $column,
-            $table,
-            $name === $column ? '' : sprintf(" gives '%s' with camelCase, which", $name),
-            true === $model ? self::MODEL : 'is not a usable property name',
-            true === $model ? 'another name' : 'one',
-            $column
-        ));
+        throw new ColumnNameNotUsable($column, $table, $name, $model);
     }
 
     /**
@@ -832,26 +795,19 @@ final class ModelNames implements Schemas
                 $has = sprintf('gives the method %s(), which %s has', $taken, Model::class);
 
                 if (true === isset($this->given[$table][$column])) {
-                    throw new Exception(sprintf("--property: '%s' %s", $name, $has));
+                    throw new GivenNameHasAMethod($name, $taken);
                 }
 
                 if (true === isset($this->stored[$table][$column])) {
-                    throw new Exception(sprintf(
-                        "%s, line %d: the property name '%s' %s; change it",
+                    throw new StoredNameNotUsable(
                         $this->files[$table] ?? '',
                         $this->stored[$table][$column]['line'],
                         $name,
                         $has
-                    ));
+                    );
                 }
 
-                throw new Exception(sprintf(
-                    "column '%s' of table '%s' %s; give it another name with --property=\"%s=<name>\"",
-                    $column,
-                    $table,
-                    $has,
-                    $column
-                ));
+                throw new ColumnNameHasAMethod($column, $table, $taken);
             }
 
             $key = strtolower($method);
@@ -859,15 +815,7 @@ final class ModelNames implements Schemas
             if (true === isset($owners[$key])) {
                 [$first, $firstMethod] = $owners[$key];
 
-                throw new Exception(sprintf(
-                    "columns '%s' and '%s' of table '%s' give the same methods get%s() and set%s(); "
-                    . 'give one of them another name with --property',
-                    $first,
-                    $column,
-                    $table,
-                    $firstMethod,
-                    $firstMethod
-                ));
+                throw new ColumnsShareMethods($first, $column, $table, $firstMethod);
             }
 
             $owners[$key] = [$column, $method];

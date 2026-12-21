@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace Crest\Command\Make;
 
 use Crest\Command\ProjectCommand;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
@@ -25,20 +24,26 @@ use Crest\Console\Rules\Rules;
 use Crest\Contracts\Command\Make\MakeTypes;
 use Crest\Contracts\Command\TakesATable;
 use Crest\Contracts\Database\Exceptions\DatabaseThrowable;
+use Crest\Contracts\Generator\Model\Exceptions\ModelThrowable;
+use Crest\Contracts\Project\Exceptions\ProjectThrowable;
 use Crest\Contracts\Stub\Exceptions\StubThrowable;
 use Crest\Database\ColumnTypes;
 use Crest\Database\Database;
 use Crest\Database\ForeignKeys;
 use Crest\Flavor\Flavor;
-use Crest\Generator\BaseAttributes;
-use Crest\Generator\ClassName;
-use Crest\Generator\ModelNames;
-use Crest\Generator\ModelRelations;
-use Crest\Generator\ModelTables;
-use Crest\Generator\ModuleLocation;
-use Crest\Generator\PropertyNames;
-use Crest\Generator\RelationAliases;
-use Crest\Generator\Sentence;
+use Crest\Generator\Model\BaseAttributes;
+use Crest\Generator\Model\Exceptions\ExcludeWithoutTable;
+use Crest\Generator\Model\Exceptions\PropertyColumnTwice;
+use Crest\Generator\Model\Exceptions\PropertyWithoutColumn;
+use Crest\Generator\Model\Exceptions\PropertyWithoutName;
+use Crest\Generator\Model\ModelNames;
+use Crest\Generator\Model\ModelRelations;
+use Crest\Generator\Model\ModelTables;
+use Crest\Generator\Model\ModuleLocation;
+use Crest\Generator\Model\PropertyNames;
+use Crest\Generator\Model\RelationAliases;
+use Crest\Generator\Model\Sentence;
+use Crest\Project\ClassName;
 use Crest\Project\Config;
 use Crest\Stub\ArtifactWriter;
 use Crest\Stub\Outcome;
@@ -222,7 +227,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
      *
      * @param list<string> $tables
      *
-     * @return array{ModelNames, array<string, BaseAttributes|Exception>}
+     * @return array{ModelNames, array<string, BaseAttributes|ModelThrowable|StubThrowable>}
      */
     private static function bases(ModelNames $names, array $tables, string $path): array
     {
@@ -231,16 +236,16 @@ final class ModelCommand extends ProjectCommand implements TakesATable
         foreach ($tables as $table) {
             try {
                 $file = self::baseFile($path, $names->classOf($table));
-            } catch (Exception) {
+            } catch (ModelThrowable | ProjectThrowable) {
                 continue;
             }
 
             try {
                 $bases[$table] = BaseAttributes::read($file);
                 $names         = $names->withStored($table, $bases[$table]->properties, $file);
-            } catch (Exception $exception) {
+            } catch (ModelThrowable | StubThrowable $exception) {
                 $bases[$table] = $exception;
-                $names         = $names->withFailed($table, $exception->getMessage());
+                $names         = $names->withFailed($table, $exception);
             }
         }
 
@@ -254,7 +259,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
     {
         try {
             return $names->classOf($table);
-        } catch (Exception) {
+        } catch (ModelThrowable | ProjectThrowable) {
             return null;
         }
     }
@@ -302,15 +307,15 @@ final class ModelCommand extends ProjectCommand implements TakesATable
             $name   = false === $at ? '' : trim(substr($item, $at + 1));
 
             if ('' === $column) {
-                throw new Exception('--property has an empty column name');
+                throw new PropertyWithoutColumn();
             }
 
             if ('' === $name) {
-                throw new Exception(sprintf("--property: '%s' has no name; use column=name", $column));
+                throw new PropertyWithoutName($column);
             }
 
             if (true === isset($given[$column])) {
-                throw new Exception(sprintf("--property: the column '%s' is in the list two times", $column));
+                throw new PropertyColumnTwice($column);
             }
 
             $given[$column] = $name;
@@ -369,7 +374,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
         // A table of another schema is <schema>.<table> (#86).
         try {
             $default = ClassName::fromTable($names->tableOf($table));
-        } catch (Exception) {
+        } catch (ProjectThrowable) {
             return null;
         }
 
@@ -456,7 +461,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
             : array_map(static fn (string $name): string => trim($name), explode(',', $exclude));
 
         if (true === in_array('', $excluded, true)) {
-            throw new Exception('--exclude has an empty table name');
+            throw new ExcludeWithoutTable();
         }
 
         $given  = null === $property ? [] : self::given($property);
@@ -749,7 +754,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
                 $base = $bases[$table];
 
                 // A base that crest cannot read fails its table.
-                if ($base instanceof Exception) {
+                if (false === $base instanceof BaseAttributes) {
                     throw $base;
                 }
 
@@ -768,7 +773,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
                     self::command($module),
                     $written
                 );
-            } catch (DatabaseThrowable | Exception | StubThrowable $exception) {
+            } catch (DatabaseThrowable | ModelThrowable | StubThrowable $exception) {
                 // read() renders the fragments: a stub error fails its table too.
                 $failed[$table] = $exception->getMessage();
                 $output->line('Failed: ' . $failed[$table]);

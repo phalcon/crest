@@ -20,7 +20,7 @@ use Crest\Creation\Exceptions\NotAPhpVersion;
 use Crest\Creation\Exceptions\PhalconNotChecked;
 use Crest\Creation\Exceptions\PhpTooOld;
 use Crest\Flavor\Flavors;
-use Crest\Generator\ClassName;
+use Crest\Project\ClassName;
 use Crest\Project\Runtime;
 
 use function array_key_exists;

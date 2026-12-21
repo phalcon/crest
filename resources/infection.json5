@@ -73,7 +73,7 @@
                 // sprintf() and implode(), which give the same text. It stays
                 // because the return type is array<string, string> and
                 // PHPStan holds it to that.
-                "Crest\\Generator\\ModelNames::classes",
+                "Crest\\Generator\\Model\\ModelNames::classes",
                 // resolve() gives only a file that exists, so
                 // file_get_contents() cannot return false.
                 "Crest\\Stub\\PlaceholderCheck::has"
@@ -250,8 +250,8 @@
                 // list, so array_values() changes nothing. It stays because
                 // Phalcon declares array<array-key, string>, and the Relation
                 // type of ModelRelations declares list<string>.
-                "Crest\\Generator\\ModelRelations::draft",
-                "Crest\\Generator\\ModelRelations::keyAlias",
+                "Crest\\Generator\\Model\\ModelRelations::draft",
+                "Crest\\Generator\\Model\\ModelRelations::keyAlias",
                 // ModelRelations::of() reads only the values of the property
                 // names (in_array()), and Sentence::join() and count() read
                 // only the values of the run list. They stay because the

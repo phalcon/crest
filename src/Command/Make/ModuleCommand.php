@@ -16,7 +16,7 @@ namespace Crest\Command\Make;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Flavor\Flavor;
-use Crest\Generator\ModuleLocation;
+use Crest\Generator\Model\ModuleLocation;
 use Crest\Stub\ArtifactWriter;
 
 /**

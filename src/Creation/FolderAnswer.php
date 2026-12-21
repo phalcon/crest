@@ -13,11 +13,11 @@ declare(strict_types=1);
 
 namespace Crest\Creation;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Contracts\Project\Exceptions\ProjectThrowable;
 use Crest\Creation\Exceptions\FolderNamespaceNotUsable;
 use Crest\Creation\Exceptions\FolderNotRelative;
 use Crest\Creation\Exceptions\FolderOutsidePsr4;
-use Crest\Generator\ClassName;
+use Crest\Project\ClassName;
 use Crest\Project\Config;
 use Crest\Project\Psr4Map;
 
@@ -75,7 +75,7 @@ final class FolderAnswer
 
         try {
             ClassName::namespace($namespace);
-        } catch (Exception) {
+        } catch (ProjectThrowable) {
             throw new FolderNamespaceNotUsable($answer, $namespace, $default);
         }
 

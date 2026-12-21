@@ -11,16 +11,18 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Project;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Project\Exceptions\ClassNameNotUsable;
+use Crest\Project\Exceptions\NamespaceNotUsable;
+use Crest\Project\Exceptions\ReservedClassName;
+use Crest\Project\Exceptions\TableGivesNoClass;
 
 use function array_map;
 use function explode;
 use function implode;
 use function in_array;
 use function preg_match;
-use function sprintf;
 use function str_ends_with;
 use function strtolower;
 use function trim;
@@ -85,16 +87,11 @@ final class ClassName
         $class = self::studly($table);
 
         if (0 === preg_match(self::PATTERN, $class)) {
-            throw new Exception(
-                sprintf(
-                    "'%s' gives no usable class name; expected a table name like 'users' or 'user_profiles'",
-                    $table
-                )
-            );
+            throw new TableGivesNoClass($table);
         }
 
         if (true === in_array(strtolower($class), self::RESERVED, true)) {
-            throw new Exception(sprintf("'%s' gives the class %s, but PHP reserves that name", $table, $class));
+            throw new ReservedClassName($table, $class);
         }
 
         return $class;
@@ -111,12 +108,7 @@ final class ClassName
 
         foreach (explode('\\', $trimmed) as $segment) {
             if (0 === preg_match(self::PATTERN, $segment)) {
-                throw new Exception(
-                    sprintf(
-                        "'%s' is not a usable namespace; expected something like 'App' or 'Acme\\Shop'",
-                        $namespace
-                    )
-                );
+                throw new NamespaceNotUsable($namespace);
             }
         }
 
@@ -137,9 +129,7 @@ final class ClassName
     public static function suffixed(string $name, string $suffix): string
     {
         if (0 === preg_match(self::PATTERN, $name)) {
-            throw new Exception(
-                sprintf("'%s' is not a usable class name; expected a single name like 'Album'", $name)
-            );
+            throw new ClassNameNotUsable($name);
         }
 
         if (true === str_ends_with($name, $suffix)) {

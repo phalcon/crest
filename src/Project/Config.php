@@ -240,7 +240,7 @@ final class Config implements ProjectContext
 
     /**
      * The `models` key of crest.php, as the file has it, or [] (#53).
-     * make:model and config:show check it (Crest\Generator\ModelNames):
+     * make:model and config:show check it (Crest\Generator\Model\ModelNames):
      * Crest\Project does not import Crest\Generator (#48), and a bad value
      * stops only make:model.
      */

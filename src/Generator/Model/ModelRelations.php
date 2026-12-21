@@ -11,11 +11,16 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Generator\Model;
 
-use Crest\Console\Exceptions\Exception;
-use Crest\Contracts\Generator\GeneratorTypes;
+use Crest\Contracts\Generator\Model\Exceptions\ModelThrowable;
+use Crest\Contracts\Generator\Model\ModelTypes;
+use Crest\Contracts\Project\Exceptions\ProjectThrowable;
+use Crest\Contracts\Stub\Exceptions\StubThrowable;
 use Crest\Database\ForeignKeys;
+use Crest\Generator\Model\Exceptions\AliasTaken;
+use Crest\Generator\Model\Exceptions\AliasTwice;
+use Crest\Project\ClassName;
 use Phalcon\Db\ReferenceInterface;
 
 use function array_map;
@@ -55,9 +60,9 @@ use function strtolower;
  * the model. `dropped` has one line for each attribute that the next base
  * does not have.
  *
- * @phpstan-import-type Draft from GeneratorTypes
- * @phpstan-import-type Relation from GeneratorTypes
- * @phpstan-import-type Stored from GeneratorTypes
+ * @phpstan-import-type Draft from ModelTypes
+ * @phpstan-import-type Relation from ModelTypes
+ * @phpstan-import-type Stored from ModelTypes
  */
 final class ModelRelations
 {
@@ -201,13 +206,12 @@ final class ModelRelations
             }
 
             if (true === isset($listed[$alias])) {
-                throw new Exception(sprintf(
-                    '%s, lines %d and %d: two attributes have the alias %s; change one of them',
+                throw new AliasTwice(
                     $file,
                     min($listed[$alias], $stored[$key]['line']),
                     max($listed[$alias], $stored[$key]['line']),
                     $draft['relation']['alias']
-                ));
+                );
             }
 
             $listed[$alias] = $stored[$key]['line'];
@@ -342,7 +346,7 @@ final class ModelRelations
                 static fn (string $column): string => $names->fieldOf($reference->getReferencedTable(), $column),
                 $referenced
             );
-        } catch (Exception $exception) {
+        } catch (ModelThrowable | ProjectThrowable | StubThrowable $exception) {
             return self::skip($relation, $exception->getMessage());
         }
 
@@ -362,14 +366,13 @@ final class ModelRelations
         // the alias stops working. So an alias of an attribute stops crest,
         // and the base does not change.
         if (true === isset($stored[$relation['key']])) {
-            throw new Exception(sprintf(
-                "%s, line %d: the alias %s of '%s' has the name of %s; change it",
+            throw new AliasTaken(
                 $file,
                 $stored[$relation['key']]['line'],
                 $relation['alias'],
                 $relation['key'],
                 $clash
-            ));
+            );
         }
 
         return self::skip($relation, sprintf('the alias %s has the name of %s', $relation['alias'], $clash));

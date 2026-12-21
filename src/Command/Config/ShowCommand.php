@@ -14,16 +14,16 @@ declare(strict_types=1);
 namespace Crest\Command\Config;
 
 use Crest\Command\ProjectCommand;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Contracts\Flavor\HasModels;
 use Crest\Contracts\Flavor\HasViews;
+use Crest\Contracts\Generator\Model\Exceptions\ModelThrowable;
 use Crest\Creation\TemplateEngines;
 use Crest\Flavor\Flavor;
 use Crest\Flavor\Flavors;
-use Crest\Generator\ModelNames;
+use Crest\Generator\Model\ModelNames;
 use Crest\Project\Config;
 use Crest\Project\ProjectLocator;
 
@@ -145,7 +145,7 @@ final class ShowCommand extends ProjectCommand
 
         try {
             $names = ModelNames::of($models);
-        } catch (Exception $exception) {
+        } catch (ModelThrowable $exception) {
             return [[['models', $exception->getMessage(), self::DECLARED]], []];
         }
 

@@ -11,12 +11,17 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Generator\Model;
 
 use CompileError;
-use Crest\Console\Exceptions\Exception;
-use Crest\Contracts\Generator\GeneratorTypes;
+use Crest\Contracts\Generator\Model\ModelTypes;
+use Crest\Generator\Model\Exceptions\AliasNotAName;
+use Crest\Generator\Model\Exceptions\AttributeNeedsTwoStrings;
+use Crest\Generator\Model\Exceptions\BaseNotValidPhp;
+use Crest\Generator\Model\Exceptions\TwoAttributesForOne;
+use Crest\Project\ClassName;
 use Crest\Stub\ArtifactWriter;
+use Crest\Stub\Exceptions\FileNotRead;
 
 use function array_slice;
 use function count;
@@ -25,7 +30,6 @@ use function in_array;
 use function is_array;
 use function is_file;
 use function preg_match;
-use function sprintf;
 use function str_contains;
 use function str_starts_with;
 use function strtolower;
@@ -63,9 +67,9 @@ use const TOKEN_PARSE;
  * ArtifactWriter::MARKER, gives nothing: a file without the marker belongs to
  * the developer (#46).
  *
- * @phpstan-import-type Names from GeneratorTypes
- * @phpstan-import-type Stored from GeneratorTypes
- * @phpstan-import-type Token from GeneratorTypes
+ * @phpstan-import-type Names from ModelTypes
+ * @phpstan-import-type Stored from ModelTypes
+ * @phpstan-import-type Token from ModelTypes
  */
 final class BaseAttributes
 {
@@ -79,13 +83,6 @@ final class BaseAttributes
      * PropertyName after the last `\`, in any case, as PHP finds a class.
      */
     private const NAME = '/(?:^|\\\\)(RelationAlias|PropertyName)\z/i';
-
-    /**
-     * The error for an attribute without two plain strings. It says what a
-     * plain string is.
-     */
-    private const NEEDS = '%s, line %d: a %s attribute needs two plain strings '
-        . '(single quotes, or double quotes with no backslash), the %s and the %s';
 
     /**
      * The arguments of each attribute, in the order of its constructor.
@@ -124,7 +121,7 @@ final class BaseAttributes
         $contents = @file_get_contents($file);
 
         if (false === $contents) {
-            throw new Exception(sprintf('could not read %s', $file));
+            throw new FileNotRead($file);
         }
 
         if (false === str_contains($contents, ArtifactWriter::MARKER)) {
@@ -144,9 +141,7 @@ final class BaseAttributes
                 $found = 'RelationAlias' === $kind ? isset($aliases[$first]) : isset($properties[$first]);
 
                 if (true === $found) {
-                    throw new Exception(
-                        sprintf("%s, line %d: two %s attributes for '%s'", $file, $line, $kind, $first)
-                    );
+                    throw new TwoAttributesForOne($file, $line, $kind, $first);
                 }
 
                 if ('RelationAlias' === $kind) {
@@ -196,7 +191,7 @@ final class BaseAttributes
             $text = self::text($tokens[$at] ?? '');
 
             if (null === $text || false === in_array($slot, $slots, true) || true === isset($values[$slot])) {
-                throw new Exception(sprintf(self::NEEDS, $file, $line, $kind, $slots[0], $slots[1]));
+                throw new AttributeNeedsTwoStrings($file, $line, $kind, $slots[0], $slots[1]);
             }
 
             $values[$slot] = $text;
@@ -208,16 +203,11 @@ final class BaseAttributes
         }
 
         if (false === isset($values[$slots[0]], $values[$slots[1]])) {
-            throw new Exception(sprintf(self::NEEDS, $file, $line, $kind, $slots[0], $slots[1]));
+            throw new AttributeNeedsTwoStrings($file, $line, $kind, $slots[0], $slots[1]);
         }
 
         if ('RelationAlias' === $kind && 1 !== preg_match(ClassName::PATTERN, $values[$slots[1]])) {
-            throw new Exception(sprintf(
-                "%s, line %d: the alias '%s' is not a valid name",
-                $file,
-                $line,
-                $values[$slots[1]]
-            ));
+            throw new AliasNotAName($file, $line, $values[$slots[1]]);
         }
 
         return [$kind, $values[$slots[0]], $values[$slots[1]], $line];
@@ -465,12 +455,7 @@ final class BaseAttributes
         try {
             $tokens = token_get_all($contents, TOKEN_PARSE);
         } catch (CompileError $error) {
-            throw new Exception(sprintf(
-                '%s is not valid PHP: %s on line %d',
-                $file,
-                $error->getMessage(),
-                $error->getLine()
-            ));
+            throw new BaseNotValidPhp($file, $error->getMessage(), $error->getLine());
         }
 
         $kept = [];

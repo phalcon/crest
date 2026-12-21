@@ -14,12 +14,11 @@ declare(strict_types=1);
 namespace Crest\Creation;
 
 use Closure;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
 use Crest\Contracts\Creation\Exceptions\CreationThrowable;
 use Crest\Contracts\Project\Exceptions\ProjectThrowable;
 use Crest\Creation\Exceptions\ServiceNotAName;
-use Crest\Generator\ClassName;
+use Crest\Project\ClassName;
 use Crest\Project\Exceptions\UnknownRuntime;
 use Crest\Project\Psr4Map;
 use Crest\Project\Runtime;
@@ -76,7 +75,7 @@ final class Questions
         return static function (string $answer) use ($validate): ?string {
             try {
                 $validate($answer);
-            } catch (CreationThrowable | Exception | ProjectThrowable $exception) {
+            } catch (CreationThrowable | ProjectThrowable $exception) {
                 // A validator of init can stop with a psr-4 error.
                 return $exception->getMessage();
             }

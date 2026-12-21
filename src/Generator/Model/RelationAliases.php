@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Generator\Model;
 
 use Crest\Attribute\RelationAlias;
-use Crest\Contracts\Generator\GeneratorTypes;
+use Crest\Contracts\Generator\Model\ModelTypes;
 
 use function sprintf;
 use function var_export;
@@ -28,7 +28,7 @@ use function var_export;
  * The developer can change the alias. make:model reads the attributes before
  * it writes the base again (BaseAttributes, #53), and keeps the aliases.
  *
- * @phpstan-import-type Relation from GeneratorTypes
+ * @phpstan-import-type Relation from ModelTypes
  */
 final class RelationAliases
 {

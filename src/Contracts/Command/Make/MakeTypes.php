@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Contracts\Command\Make;
 
-use Crest\Generator\ModelRelations;
+use Crest\Generator\Model\ModelRelations;
 
 /**
  * The array shapes of the make commands, in one place. A class imports each

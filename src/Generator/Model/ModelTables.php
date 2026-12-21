@@ -11,9 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Generator\Model;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Contracts\Generator\Model\Exceptions\ModelThrowable;
+use Crest\Contracts\Project\Exceptions\ProjectThrowable;
+use Crest\Database\Exceptions\SchemaNotRead;
+use Crest\Generator\Model\Exceptions\ExcludedTableNotFound;
 use PDOException;
 use Phalcon\Db\Adapter\AdapterInterface;
 
@@ -91,10 +94,7 @@ final class ModelTables
                     throw $exception;
                 }
 
-                throw new Exception(
-                    sprintf("the schema '%s' cannot be read: %s", $schema, $exception->getMessage()),
-                    previous: $exception
-                );
+                throw new SchemaNotRead($exception, $schema);
             }
 
             foreach ($found as $table) {
@@ -159,10 +159,7 @@ final class ModelTables
         }
 
         if ([] !== $unknown) {
-            throw new Exception(
-                '--exclude: the database has no table ' . implode(', ', $unknown)
-                . self::hint($unknown, [...$listed, ...$views])
-            );
+            throw new ExcludedTableNotFound($unknown, self::hint($unknown, [...$listed, ...$views]));
         }
 
         // A line of models.classes for a name that the database does not
@@ -216,7 +213,7 @@ final class ModelTables
         foreach ($tables as $table) {
             try {
                 $classes[$table] = $names->classOf($table);
-            } catch (Exception $exception) {
+            } catch (ModelThrowable | ProjectThrowable $exception) {
                 $failed[$table] = $exception->getMessage();
 
                 continue;

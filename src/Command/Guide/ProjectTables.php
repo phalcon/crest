@@ -11,12 +11,14 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Command\Guide;
 
 use Crest\Contracts\Flavor\HasDataMapper;
 use Crest\Database\Database;
 use Crest\Database\TableNames;
 use Crest\Flavor\Flavors;
+use Crest\Generator\Model\ModelNames;
+use Crest\Generator\Model\ModelTables;
 use Crest\Project\Config;
 
 use function sort;

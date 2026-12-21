@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Contracts\Generator;
+namespace Crest\Contracts\Generator\Model;
 
 /**
  * The array shapes of the Generator namespace, in one place. A class imports
@@ -30,6 +30,6 @@ namespace Crest\Contracts\Generator;
  * @phpstan-type Stored array<string, array{alias: string, line: int}>
  * @phpstan-type Token array{int, string, int}|string
  */
-interface GeneratorTypes
+interface ModelTypes
 {
 }

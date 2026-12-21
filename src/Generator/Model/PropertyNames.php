@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Generator\Model;
 
 use Crest\Attribute\PropertyName;
 

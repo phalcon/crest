@@ -21,7 +21,7 @@ use Attribute;
  * change the name, and crest keeps it when it writes the base again.
  *
  * crest does not create this class: it reads the attribute with the PHP
- * tokenizer (Crest\Generator\BaseAttributes). The class is for the IDE, for
+ * tokenizer (Crest\Generator\Model\BaseAttributes). The class is for the IDE, for
  * PHPStan in the project, and for the docs. PHP loads an attribute class only
  * when code calls ReflectionAttribute::newInstance(), so a production install
  * without crest works. The name and the parameters are a contract with the

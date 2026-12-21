@@ -22,7 +22,7 @@ use Crest\Contracts\Command\TakesATable;
 use Crest\Database\Database;
 use Crest\Database\TableColumns;
 use Crest\Flavor\Flavor;
-use Crest\Generator\ClassName;
+use Crest\Project\ClassName;
 use Crest\Stub\Outcome;
 use Crest\Stub\Placement;
 use Crest\Stub\Stub;

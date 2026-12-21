@@ -11,9 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Generator\Model;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Generator\Model\Exceptions\ModuleFolderTwice;
+use Crest\Generator\Model\Exceptions\ModuleNameNotUsable;
+use Crest\Generator\Model\Exceptions\ModuleNotFound;
+use Crest\Project\ClassName;
 use Crest\Project\Config;
 
 use function count;
@@ -22,7 +25,6 @@ use function is_file;
 use function preg_match;
 use function scandir;
 use function sort;
-use function sprintf;
 use function strtolower;
 
 use const SORT_STRING;
@@ -96,15 +98,7 @@ final class ModuleLocation
         $location = self::of($config, $name);
 
         if (false === is_file($location->file())) {
-            throw new Exception(
-                sprintf(
-                    "module '%s' was not found: no %s.php in %s; run crest make:module %s first",
-                    $location->key,
-                    self::NAME,
-                    $location->path,
-                    $name
-                )
-            );
+            throw new ModuleNotFound($location->key, $location->path, $name);
         }
 
         return $location;
@@ -123,9 +117,7 @@ final class ModuleLocation
         $folder = ClassName::studly($name);
 
         if (0 === preg_match(ClassName::PATTERN, $folder)) {
-            throw new Exception(
-                sprintf("'%s' is not a usable module name; expected a single name like 'admin'", $name)
-            );
+            throw new ModuleNameNotUsable($name);
         }
 
         $key     = strtolower($folder);
@@ -133,16 +125,7 @@ final class ModuleLocation
         $found   = self::folders($modules, $key);
 
         if (1 < count($found)) {
-            throw new Exception(
-                sprintf(
-                    "two folders give the module '%s': %s/%s and %s/%s",
-                    $key,
-                    $modules,
-                    $found[0],
-                    $modules,
-                    $found[1]
-                )
-            );
+            throw new ModuleFolderTwice($key, $modules, $found[0], $found[1]);
         }
 
         $folder = $found[0] ?? $folder;
