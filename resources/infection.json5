@@ -250,8 +250,8 @@
                 // list, so array_values() changes nothing. It stays because
                 // Phalcon declares array<array-key, string>, and the Relation
                 // type of ModelRelations declares list<string>.
-                "Crest\\Generator\\Model\\ModelRelations::draft",
-                "Crest\\Generator\\Model\\ModelRelations::keyAlias",
+                "Crest\\Generator\\Model\\RelationBuilder::draft",
+                "Crest\\Generator\\Model\\RelationBuilder::keyAlias",
                 // ModelRelations::of() reads only the values of the property
                 // names (in_array()), and Sentence::join() and count() read
                 // only the values of the run list. They stay because the

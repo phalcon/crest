@@ -45,6 +45,7 @@ use Crest\Generator\Model\ModelTables;
 use Crest\Generator\Model\ModuleLocation;
 use Crest\Generator\Model\PropertyNames;
 use Crest\Generator\Model\RelationAliases;
+use Crest\Generator\Model\RelationContext;
 use Crest\Generator\Model\Sentence;
 use Crest\Project\ClassName;
 use Crest\Project\Config;
@@ -988,12 +989,8 @@ final class ModelCommand extends ProjectCommand implements TakesATable
         // phase, and no file changes.
         $relations = ModelRelations::of(
             $keys,
-            $names,
             $table,
-            $namespace,
-            array_values($final),
-            $base->aliases,
-            $baseFile
+            new RelationContext($names, $namespace, array_values($final), $base->aliases, $baseFile)
         );
 
         if (true === $mapped) {
