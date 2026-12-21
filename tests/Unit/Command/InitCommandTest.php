@@ -133,6 +133,27 @@ final class InitCommandTest extends TestCase
         $this->assertSame(Flavor::MVC, Config::discover($this->root)->flavor());
     }
 
+    public function testADatabaseUsesTheFlavorOfTheWrittenCrestPhp(): void
+    {
+        // The work of make:database reads crest.php (#95). A project copy of
+        // the config stub with a fixed flavor gives that flavor, and the
+        // stubs of the database are the stubs of that flavor.
+        $stub = (string) file_get_contents(Paths::stubs() . '/shared/project-config.stub');
+
+        mkdir($this->root . '/resources/stubs/shared', 0o775, true);
+        file_put_contents(
+            $this->root . '/resources/stubs/shared/project-config.stub',
+            str_replace("'{{ flavor }}'", "'mvc'", $stub)
+        );
+
+        $this->assertSame(0, $this->init(['--flavor', 'adr', '--database', 'sqlite']));
+        $this->assertSame(Flavor::MVC, Config::discover($this->root)->flavor());
+        $this->assertStringContainsString(
+            'final class DbProvider implements ServiceProviderInterface',
+            (string) file_get_contents($this->root . '/src/Provider/DbProvider.php')
+        );
+    }
+
     public function testADirectoryThatDoesNotExistIsReported(): void
     {
         // A walk up from it would find the composer.json of the scratch root.
