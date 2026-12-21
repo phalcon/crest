@@ -16,8 +16,8 @@ namespace Crest\Process\Exceptions;
 use function sprintf;
 
 /**
- * A folder that does not exist: where a program must run, or where the walk
- * up to crest.php starts.
+ * A path that is not a folder (it does not exist, or it is a file): where a
+ * program must run, or where the walk up to crest.php starts.
  */
 final class NotADirectory extends Exception
 {

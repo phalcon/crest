@@ -16,8 +16,8 @@ namespace Crest\Stub\Exceptions;
 use function sprintf;
 
 /**
- * A placeholder of the stub has no value. A published copy can keep a placeholder
- * that crest no longer sends.
+ * A placeholder of the stub has no value. A published copy can keep a
+ * placeholder that crest no longer sends.
  */
 final class PlaceholderWithoutValue extends Exception
 {
