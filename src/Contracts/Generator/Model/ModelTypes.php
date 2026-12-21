@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Contracts\Generator\Model;
 
 /**
- * The array shapes of the Generator namespace, in one place. A class imports
+ * The array shapes of the model component, in one place. A class imports
  * each shape that it uses with @phpstan-import-type.
  *
  * @phpstan-type Draft array{relation: Relation, reason: string|null}

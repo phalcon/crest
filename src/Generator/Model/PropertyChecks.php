@@ -93,6 +93,8 @@ final class PropertyChecks
         $owners = [];
 
         foreach ($properties as $column => $name) {
+            // PHP makes a numeric column an integer key.
+            $column = (string) $column;
             $method = ClassName::studly($name);
             $taken  = self::taken($method);
 

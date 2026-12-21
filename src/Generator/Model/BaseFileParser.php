@@ -392,17 +392,20 @@ final class BaseFileParser
      */
     private static function pairs(array $tokens, int $at): array
     {
-        // The body starts at the first `{`. A `;` first: no body. TOKEN_PARSE
-        // has checked the syntax, so one of the two comes.
-        while ('{' !== $tokens[$at] && ';' !== $tokens[$at]) {
+        // The body starts at the first `{`. A `;` first: no body. Neither
+        // comes after `use function columnMap` and a close tag at the end of
+        // a file.
+        while (true === isset($tokens[$at]) && '{' !== $tokens[$at] && ';' !== $tokens[$at]) {
             $at++;
         }
 
-        // After a `;`, the next member or the `}` of the class comes, and
-        // never a `return`.
         $return = $tokens[$at + 1] ?? null;
 
-        if (false === is_array($return) || T_RETURN !== $return[0] || '[' !== ($tokens[$at + 2] ?? null)) {
+        if (
+            '{' !== ($tokens[$at] ?? null)
+            || false === is_array($return) || T_RETURN !== $return[0]
+            || '[' !== ($tokens[$at + 2] ?? null)
+        ) {
             return [null, false];
         }
 
