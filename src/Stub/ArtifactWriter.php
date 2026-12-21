@@ -82,10 +82,10 @@ final class ArtifactWriter
      * PHP warnings and then "Created <file>" with exit 0 - the tool reporting a
      * file it had not written.
      *
-     * The warnings are suppressed rather than left to surface alongside the
-     * exception: the kernel renders a console exception as one clean stderr
-     * line, and a raw warning ahead of it would bury the sentence that explains
-     * what went wrong.
+     * The @ operator stops the PHP warnings, so the exception is the only
+     * output: the kernel renders each error as one clean stderr line, and a
+     * raw warning before it would hide the sentence that tells what went
+     * wrong.
      *
      * Static because it needs nothing from the instance, which lets stub:publish
      * reuse it - that command copies rather than renders, so it has no stub of

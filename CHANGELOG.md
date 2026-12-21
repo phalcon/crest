@@ -2,6 +2,8 @@
 
 All notable changes are documented here. The format is based on [Keep a Changelog][keep_a_changelog] and this project adheres to [Semantic Versioning][semantic_versioning].
 
+## [Unreleased]
+
 ## [2.0.0](https://github.com/phalcon/crest/releases/tag/v2.0.0) (2026-12-21)
 
 ### Added
@@ -23,7 +25,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Changed the project component: `ProjectLocator` (from `Locator`) and `ProjectSelector` hold the root rule, `ConfigFile` loads crest.php, `ConfigReader` has one reader for each key, and `Psr4Map` holds the psr-4 rule in both directions. [#164](https://github.com/phalcon/crest/issues/164)
 - Changed the errors of the project component: each one has its own class, which extends `Crest\Project\Exceptions\Exception` and implements `Crest\Contracts\Project\Exceptions\ProjectThrowable`, a `CrestThrowable`; a directory that is not a folder is `Crest\Process\Exceptions\NotADirectory`. They no longer extend `Crest\Console\Exceptions\Exception`. The messages do not change. [#164](https://github.com/phalcon/crest/issues/164)
 - Changed the database component: `Crest\Database` holds the `db` service of a project (`Database`, from `Crest\Project`) and the readers of the database (`TableNames`, `TableColumns`, `ForeignKeys`, and `ColumnTypes`, from `ModelProperties`), from `Crest\Generator`. [#165](https://github.com/phalcon/crest/issues/165)
-- Changed the errors of the database component: each one has its own class, which extends `Crest\Database\Exceptions\Exception` and implements `Crest\Contracts\Database\Exceptions\DatabaseThrowable`, a `CrestThrowable`. The messages do not change. [#165](https://github.com/phalcon/crest/issues/165)
+- Changed the errors of the database component: each one has its own class, which extends `Crest\Database\Exceptions\Exception` and implements `Crest\Contracts\Database\Exceptions\DatabaseThrowable`, a `CrestThrowable`. They no longer extend `Crest\Console\Exceptions\Exception`. The messages do not change. [#165](https://github.com/phalcon/crest/issues/165)
 - Changed the creation component: `Crest\Creation` holds `new`, `init` and make:database: the classes of `Crest\Generator\Project`, `Survey` and `Settings` (from `Crest\Project`), `Questions` (from `Crest\Command`), and the new parts `ProjectName`, `ProjectQuestions`, `ProjectFiles`, `PostCreateSteps`, `NewReport`, `ComposeFile`, `DatabaseFiles`, `DatabaseGuidance` and `FolderAnswer`. `Survey::folder()` and `Survey::namespaceOf()` are gone: `Crest\Project\Psr4Map` has them. [#166](https://github.com/phalcon/crest/issues/166)
 - Changed the errors of the creation component: each one has its own class, which extends `Crest\Creation\Exceptions\Exception` and implements `Crest\Contracts\Creation\Exceptions\CreationThrowable`, a `CrestThrowable`; an unknown runtime is `Crest\Project\Exceptions\UnknownRuntime`, a `DbProvider` that exists is `Crest\Stub\Exceptions\FileExists`, and a Phalcon version that the rules did not check is `Crest\Creation\Exceptions\PhalconNotChecked`, a `LogicException`. They no longer extend `Crest\Console\Exceptions\Exception`. The messages do not change. [#166](https://github.com/phalcon/crest/issues/166)
 - Changed the model component: `Crest\Generator\Model` holds the classes of make:model. `ModelNames` is a front of `ModelSettings`, `SchemaNames`, `TableClasses` and `ColumnProperties`; `ModelRelations` uses `RelationBuilder` and `RelationChecks`; `BaseFileParser` (from `BaseAttributes`) reads a base into a `BaseFile`, and `BaseChanges` compares two bases; `ModelReader`, `ModelWriter` and `ModelReport` hold the read, the write and the lines of `ModelCommand`. `ModelReader::readTable()` gives a `ModelPlan` (from the `Parts` array of `MakeTypes`), and `ProjectCommand::writeTable()` takes one. `ClassName` is in `Crest\Project`, `ProjectTables` in `Crest\Command\Guide`, and the table list in `Crest\Database\TableList`. [#167](https://github.com/phalcon/crest/issues/167)
@@ -289,5 +291,6 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Removed `phalcon/phql` and `phalcon/volt` from the dev dependencies of crest: `phalcon/phalcon` brings them. [#100](https://github.com/phalcon/crest/issues/100)
 - Removed the five test helpers that skipped a database test with cphalcon before 5.24.0. [#100](https://github.com/phalcon/crest/issues/100)
 
+[Unreleased]: https://github.com/phalcon/crest/commits/master
 [keep_a_changelog]: https://keepachangelog.com/en/1.0.0/
 [semantic_versioning]: https://semver.org/spec/v2.0.0.html

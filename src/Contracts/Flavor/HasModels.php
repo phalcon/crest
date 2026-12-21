@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace Crest\Contracts\Flavor;
 
 /**
- * The flavor has models: make:model, and the models settings of crest.php
- * (camelCase, getSet).
+ * The flavor has models, and the models settings of crest.php (camelCase,
+ * getSet).
  */
 interface HasModels
 {
