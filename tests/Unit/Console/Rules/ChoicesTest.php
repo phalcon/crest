@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Console\Rules;
 
 use Crest\Console\Exceptions\Exception;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Bound;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
@@ -27,10 +28,11 @@ final class ChoicesTest extends TestCase
      */
     private static function bind(array $tokens): Bound
     {
-        return Definition::for('demo')
+        $definition = Definition::for('demo')
             ->argument('driver')
-            ->option('responder=s', '', 'json')
-            ->bind($tokens);
+            ->option('responder=s', '', 'json');
+
+        return (new Binder($definition))->bind($tokens);
     }
 
     private static function driver(): Choices

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console\Rules;
 
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Bound;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Given;
@@ -25,12 +26,13 @@ final class GivenTest extends TestCase
      */
     private static function bind(array $tokens): Bound
     {
-        return Definition::for('demo')
+        $definition = Definition::for('demo')
             ->argument('table')
             ->option('all')
             ->option('responder=s', '', 'json')
-            ->option('stub=s')
-            ->bind($tokens);
+            ->option('stub=s');
+
+        return (new Binder($definition))->bind($tokens);
     }
 
     public function testAFlagIsGiven(): void

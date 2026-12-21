@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console\Parsing;
 
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Parsing\Exceptions\Exception;
 use Crest\Console\Parsing\OptionMode;
@@ -26,7 +27,7 @@ final class DefinitionTest extends TestCase
         // binding nothing is legal.
         $definition = Definition::for('greet')->argument('subject');
 
-        $this->assertNull($definition->bind([])->argument('subject'));
+        $this->assertNull((new Binder($definition))->bind([])->argument('subject'));
     }
 
     public function testBareSpecIsAFlag(): void

@@ -15,6 +15,7 @@ namespace Crest\Tests\Unit\Console\Rules;
 
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Parsing\Argument;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Parsing\Option;
 use Crest\Console\Parsing\OptionMode;
@@ -66,13 +67,14 @@ final class RulesTest extends TestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage("a rule names the option '--x', which 'demo' does not declare");
 
-        (new Rules(new Needs('x', 'all')))->apply(self::definition(), self::definition()->bind([]));
+        (new Rules(new Needs('x', 'all')))->apply(self::definition(), (new Binder(self::definition()))->bind([]));
     }
 
     public function testApplyGivesTheSpellingOfTheList(): void
     {
         $definition = self::definition();
-        $bound      = self::rules()->apply($definition, $definition->bind(['MySQL', '--responder=JSON', '--all']));
+        $bound      = self::rules()
+            ->apply($definition, (new Binder($definition))->bind(['MySQL', '--responder=JSON', '--all']));
 
         $this->assertSame('mysql', $bound->argument('driver'));
         $this->assertSame('json', $bound->option('responder'));
@@ -86,13 +88,14 @@ final class RulesTest extends TestCase
     public function testApplyKeepsAValueThatTheUserDidNotGive(): void
     {
         $definition = self::definition();
-        $bound      = self::rules()->apply($definition, $definition->bind([]));
+        $bound      = self::rules()->apply($definition, (new Binder($definition))->bind([]));
 
         $this->assertNull($bound->argument('driver'));
         $this->assertSame('json', $bound->option('responder'));
         $this->assertFalse($bound->hasOption('responder'));
 
-        $bound = (new Rules(Choices::option('responder', ['view'])))->apply($definition, $definition->bind([]));
+        $bound = (new Rules(Choices::option('responder', ['view'])))
+            ->apply($definition, (new Binder($definition))->bind([]));
 
         $this->assertSame('json', $bound->option('responder'));
     }
@@ -163,7 +166,7 @@ final class RulesTest extends TestCase
         $this->expectException(Exception::class);
         $this->expectExceptionMessage("unknown responder 'xml'; expected json or view");
 
-        self::rules()->apply($definition, $definition->bind(['oracle', '--stub=x', '--responder=xml']));
+        self::rules()->apply($definition, (new Binder($definition))->bind(['oracle', '--stub=x', '--responder=xml']));
     }
 
     public function testTheLinesHaveAHeading(): void

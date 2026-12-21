@@ -17,6 +17,7 @@ use Crest\Commands;
 use Crest\Console\Command\Command;
 use Crest\Console\Interview;
 use Crest\Console\Output;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\OptionMode;
 use Crest\Console\Rules\Rules;
 use Crest\Tests\Support\CapturesOutput;
@@ -79,7 +80,7 @@ final class RoundTripTest extends TestCase
         $tokens = (new Interview(new Output($this->stdout, $this->stderr, false, $this->stdin, true)))
             ->ask($definition, $rules);
 
-        $rules->apply($definition, $definition->bind($tokens));
+        $rules->apply($definition, (new Binder($definition))->bind($tokens));
 
         $this->addToAssertionCount(1);
     }
@@ -115,7 +116,7 @@ final class RoundTripTest extends TestCase
 
         $tokens = (new Interview(new Output($this->stdout, $this->stderr, false, $this->stdin, true)))
             ->ask($definition, new Rules());
-        $bound  = $definition->bind($tokens);
+        $bound  = (new Binder($definition))->bind($tokens);
 
         $this->assertCount(count($definition->getArguments()) + count($options), $tokens);
 

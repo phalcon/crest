@@ -17,6 +17,7 @@ use Crest\Command\Make\ActionCommand;
 use Crest\Console\Input;
 use Crest\Console\Kernel;
 use Crest\Console\Output;
+use Crest\Console\Parsing\Binder;
 use Crest\Generator\Stub;
 use Crest\Tests\Support\ADR\StubActionResolver;
 use Crest\Tests\Support\GeneratesInAScratchProject;
@@ -412,8 +413,7 @@ final class ActionCommandTest extends TestCase
         $status = $command->handle(
             new Input(
                 'make:action',
-                $command->define()
-                    ->merge(Kernel::globals())
+                (new Binder($command->define()->merge(Kernel::globals())))
                     ->bind(['GET', '/company/all', '--directory', $this->root])
             ),
             new Output($this->stdout, $this->stderr, false)

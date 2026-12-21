@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Console\Rules;
 
 use Crest\Console\Exceptions\Exception;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Bound;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\OneOf;
@@ -26,10 +27,11 @@ final class OneOfTest extends TestCase
      */
     private static function bind(array $tokens): Bound
     {
-        return Definition::for('demo')
+        $definition = Definition::for('demo')
             ->argument('table')
-            ->option('all')
-            ->bind($tokens);
+            ->option('all');
+
+        return (new Binder($definition))->bind($tokens);
     }
 
     private static function rule(): OneOf

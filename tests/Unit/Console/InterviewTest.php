@@ -16,6 +16,7 @@ namespace Crest\Tests\Unit\Console;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Interview;
 use Crest\Console\Output;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Excludes;
@@ -51,7 +52,7 @@ final class InterviewTest extends TestCase
             ->option('output=s?', '', 'out.txt');
 
         $tokens = $this->interview($definition, "GET\n1\n\n");
-        $bound  = $definition->bind($tokens);
+        $bound  = (new Binder($definition))->bind($tokens);
 
         $this->assertSame(['--output', '--', 'GET'], $tokens);
         $this->assertSame('GET', $bound->argument('method'));
@@ -65,7 +66,7 @@ final class InterviewTest extends TestCase
         $tokens = $this->interview($definition, "1\n\n");
 
         $this->assertSame(['--output'], $tokens);
-        $this->assertSame('out.txt', $definition->bind($tokens)->option('output'));
+        $this->assertSame('out.txt', (new Binder($definition))->bind($tokens)->option('output'));
     }
 
     public function testABrokenRuleAsksTheOptionsAgain(): void
@@ -362,7 +363,7 @@ final class InterviewTest extends TestCase
         $tokens = $this->interview($definition, "GET\n-x\n1\n");
 
         $this->assertSame(['--force', '--', 'GET', '-x'], $tokens);
-        $this->assertSame('-x', $definition->bind($tokens)->argument('path'));
+        $this->assertSame('-x', (new Binder($definition))->bind($tokens)->argument('path'));
     }
 
     public function testTheTokensBindToTheAnswers(): void
@@ -375,7 +376,7 @@ final class InterviewTest extends TestCase
             ->option('output=s?')
             ->option('fields=l');
 
-        $bound = $definition->bind($this->interview($definition, "GET\n/x\n1,2,3,4\njson\nfile\na,b\n"));
+        $bound = (new Binder($definition))->bind($this->interview($definition, "GET\n/x\n1,2,3,4\njson\nfile\na,b\n"));
 
         $this->assertSame('GET', $bound->argument('method'));
         $this->assertSame('/x', $bound->argument('path'));

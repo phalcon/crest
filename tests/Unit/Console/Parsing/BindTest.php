@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console\Parsing;
 
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Parsing\Exceptions\Exception;
 use PHPUnit\Framework\TestCase;
@@ -25,12 +26,12 @@ final class BindTest extends TestCase
         // option branch must not claim it.
         $definition = Definition::for('cat')->argument('file', false);
 
-        $this->assertSame('-', $definition->bind(['-'])->argument('file'));
+        $this->assertSame('-', (new Binder($definition))->bind(['-'])->argument('file'));
     }
 
     public function testAnAttachedValueStopsTheOptionConsumingTheNextToken(): void
     {
-        $bound = $this->definition()->bind(['--responder=view', 'GET', '/health']);
+        $bound = (new Binder($this->definition()))->bind(['--responder=view', 'GET', '/health']);
 
         $this->assertSame('view', $bound->option('responder'));
         $this->assertSame('GET', $bound->argument('method'));
@@ -39,14 +40,14 @@ final class BindTest extends TestCase
 
     public function testAttachedValueMayItselfContainAnEqualsSign(): void
     {
-        $bound = $this->definition()->bind(['GET', '/health', '--responder=a=b']);
+        $bound = (new Binder($this->definition()))->bind(['GET', '/health', '--responder=a=b']);
 
         $this->assertSame('a=b', $bound->option('responder'));
     }
 
     public function testDoubleDashSendsEverythingAfterItToArguments(): void
     {
-        $bound = $this->definition()->bind(['GET', '--', '--force']);
+        $bound = (new Binder($this->definition()))->bind(['GET', '--', '--force']);
 
         $this->assertSame('GET', $bound->argument('method'));
         $this->assertSame('--force', $bound->argument('path'));
@@ -55,7 +56,7 @@ final class BindTest extends TestCase
 
     public function testEveryTokenAfterTheDoubleDashIsKept(): void
     {
-        $bound = $this->definition()->bind(['--', 'GET', '/health']);
+        $bound = (new Binder($this->definition()))->bind(['--', 'GET', '/health']);
 
         $this->assertSame('GET', $bound->argument('method'));
         $this->assertSame('/health', $bound->argument('path'));
@@ -64,7 +65,7 @@ final class BindTest extends TestCase
     public function testFlagBeforeAPositionalDoesNotEatIt(): void
     {
         // The Cop regression this whole layer exists to prevent.
-        $bound = $this->definition()->bind(['--force', 'GET', '/company/all']);
+        $bound = (new Binder($this->definition()))->bind(['--force', 'GET', '/company/all']);
 
         $this->assertTrue($bound->option('force'));
         $this->assertSame('GET', $bound->argument('method'));
@@ -76,14 +77,14 @@ final class BindTest extends TestCase
         $this->expectException(Exception::class);
         $this->expectExceptionMessage("option '--force' takes no value");
 
-        $this->definition()->bind(['GET', '/health', '--force=yes']);
+        (new Binder($this->definition()))->bind(['GET', '/health', '--force=yes']);
     }
 
     public function testListOptionSplitsOnCommas(): void
     {
         $definition = Definition::for('make:model')->option('fields=l', 'Fields', []);
 
-        $bound = $definition->bind(['--fields', 'id,name,email']);
+        $bound = (new Binder($definition))->bind(['--fields', 'id,name,email']);
 
         $this->assertSame(['id', 'name', 'email'], $bound->option('fields'));
     }
@@ -93,7 +94,7 @@ final class BindTest extends TestCase
         $this->expectException(Exception::class);
         $this->expectExceptionMessage("missing required argument 'path'");
 
-        $this->definition()->bind(['GET']);
+        (new Binder($this->definition()))->bind(['GET']);
     }
 
     public function testOnlyTheFinalLetterOfAClusterConsumesTheNextToken(): void
@@ -102,7 +103,7 @@ final class BindTest extends TestCase
             ->option('force|f', 'Force', false)
             ->option('output|o=s', 'Output', '');
 
-        $bound = $definition->bind(['-fo', 'build']);
+        $bound = (new Binder($definition))->bind(['-fo', 'build']);
 
         // 'build' belongs to -o, the last letter; -f stays a bare flag.
         $this->assertTrue($bound->option('force'));
@@ -114,19 +115,19 @@ final class BindTest extends TestCase
         $definition = Definition::for('greet')
             ->argument('subject', false, 'Who', 'world');
 
-        $this->assertSame('world', $definition->bind([])->argument('subject'));
+        $this->assertSame('world', (new Binder($definition))->bind([])->argument('subject'));
     }
 
     public function testOptionalValueOptionFallsBackToItsDefaultWhenBare(): void
     {
         $definition = Definition::for('make:action')->option('output=s?', 'Output', 'stdout');
 
-        $this->assertSame('stdout', $definition->bind(['--output'])->option('output'));
+        $this->assertSame('stdout', (new Binder($definition))->bind(['--output'])->option('output'));
     }
 
     public function testOptionDefaultsAreAppliedWhenAbsent(): void
     {
-        $bound = $this->definition()->bind(['GET', '/health']);
+        $bound = (new Binder($this->definition()))->bind(['GET', '/health']);
 
         $this->assertFalse($bound->option('force'));
         $this->assertSame('json', $bound->option('responder'));
@@ -139,7 +140,7 @@ final class BindTest extends TestCase
             ->argument('path', true)
             ->option('force|f', 'Overwrite', false);
 
-        $bound = $definition->bind(['-f', 'GET', '/health']);
+        $bound = (new Binder($definition))->bind(['-f', 'GET', '/health']);
 
         $this->assertTrue($bound->option('force'));
         $this->assertSame('GET', $bound->argument('method'));
@@ -151,7 +152,7 @@ final class BindTest extends TestCase
         $this->expectException(Exception::class);
         $this->expectExceptionMessage("option '--responder' requires a value");
 
-        $this->definition()->bind(['GET', '/health', '--responder']);
+        (new Binder($this->definition()))->bind(['GET', '/health', '--responder']);
     }
 
     public function testShortFlagsClusterIntoSeparateBooleans(): void
@@ -160,7 +161,7 @@ final class BindTest extends TestCase
             ->option('force|f', 'Force', false)
             ->option('quiet|q', 'Quiet', false);
 
-        $bound = $definition->bind(['-fq']);
+        $bound = (new Binder($definition))->bind(['-fq']);
 
         $this->assertTrue($bound->option('force'));
         $this->assertTrue($bound->option('quiet'));
@@ -168,7 +169,7 @@ final class BindTest extends TestCase
 
     public function testSuppliedOptionsAreDistinguishedFromDefaulted(): void
     {
-        $bound = $this->definition()->bind(['GET', '/health', '--force']);
+        $bound = (new Binder($this->definition()))->bind(['GET', '/health', '--force']);
 
         $this->assertTrue($bound->hasOption('force'));
         $this->assertFalse($bound->hasOption('responder'));
@@ -179,7 +180,7 @@ final class BindTest extends TestCase
         $this->expectException(Exception::class);
         $this->expectExceptionMessage("unexpected argument 'extra'");
 
-        $this->definition()->bind(['GET', '/health', 'extra']);
+        (new Binder($this->definition()))->bind(['GET', '/health', 'extra']);
     }
 
     public function testUnknownOptionThrows(): void
@@ -187,7 +188,7 @@ final class BindTest extends TestCase
         $this->expectException(Exception::class);
         $this->expectExceptionMessage("unknown option '--frce'");
 
-        $this->definition()->bind(['GET', '/health', '--frce']);
+        (new Binder($this->definition()))->bind(['GET', '/health', '--frce']);
     }
 
     public function testUnknownShortOptionThrows(): void
@@ -195,19 +196,19 @@ final class BindTest extends TestCase
         $this->expectException(Exception::class);
         $this->expectExceptionMessage("unknown option '-z'");
 
-        $this->definition()->bind(['GET', '/health', '-z']);
+        (new Binder($this->definition()))->bind(['GET', '/health', '-z']);
     }
 
     public function testValueMayBeAttachedWithAnEqualsSign(): void
     {
-        $bound = $this->definition()->bind(['GET', '/health', '--responder=view']);
+        $bound = (new Binder($this->definition()))->bind(['GET', '/health', '--responder=view']);
 
         $this->assertSame('view', $bound->option('responder'));
     }
 
     public function testValueMayBeTheFollowingToken(): void
     {
-        $bound = $this->definition()->bind(['GET', '/health', '--responder', 'view']);
+        $bound = (new Binder($this->definition()))->bind(['GET', '/health', '--responder', 'view']);
 
         $this->assertSame('view', $bound->option('responder'));
     }
@@ -218,7 +219,7 @@ final class BindTest extends TestCase
             ->option('output=s?', 'Output', 'stdout')
             ->option('force', 'Force', false);
 
-        $bound = $definition->bind(['--output', '--force']);
+        $bound = (new Binder($definition))->bind(['--output', '--force']);
 
         // '--force' looks like the next token but is an option, so --output
         // falls back to its default rather than eating it.

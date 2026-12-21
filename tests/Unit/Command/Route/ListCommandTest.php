@@ -18,6 +18,7 @@ use Crest\Commands;
 use Crest\Console\Input;
 use Crest\Console\Kernel;
 use Crest\Console\Output;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Registry;
 use Crest\Contracts\Generator\Action\ActionResolver;
 use Crest\Tests\Support\ADR\StubActionResolver;
@@ -85,7 +86,7 @@ final class ListCommandTest extends TestCase
         $status = $command->handle(
             new Input(
                 'route:list',
-                $command->define()->merge(Kernel::globals())->bind(['--directory', $this->root])
+                (new Binder($command->define()->merge(Kernel::globals())))->bind(['--directory', $this->root])
             ),
             new Output($this->stdout, $this->stderr, false)
         );
@@ -124,7 +125,7 @@ final class ListCommandTest extends TestCase
         $status = $command->handle(
             new Input(
                 'route:list',
-                $command->define()->merge(Kernel::globals())->bind(['--directory', $this->root])
+                (new Binder($command->define()->merge(Kernel::globals())))->bind(['--directory', $this->root])
             ),
             new Output($this->stdout, $this->stderr, false)
         );
@@ -289,7 +290,7 @@ final class ListCommandTest extends TestCase
         $status = $command->handle(
             new Input(
                 'route:list',
-                $command->define()->merge(Kernel::globals())->bind(['--directory', $this->root])
+                (new Binder($command->define()->merge(Kernel::globals())))->bind(['--directory', $this->root])
             ),
             new Output($this->stdout, $this->stderr, false)
         );
