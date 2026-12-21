@@ -11,10 +11,11 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Generator\Controller;
 
-use Crest\Console\Exceptions\Exception;
-use Crest\Generator\ControllerRoute;
+use Crest\Generator\Controller\ControllerRoute;
+use Crest\Generator\Controller\Exceptions\ControllerNotRoutable;
+use Crest\Generator\Controller\Exceptions\ControllerSuffixTwice;
 use PHPUnit\Framework\TestCase;
 
 final class ControllerRouteTest extends TestCase
@@ -40,7 +41,7 @@ final class ControllerRouteTest extends TestCase
 
     public function testAClassThatTheDispatcherCannotFindStops(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ControllerNotRoutable::class);
         $this->expectExceptionMessage(
             "'users' gives usersController, which the dispatcher cannot find from a URL; use a name like 'Users'"
         );
@@ -50,7 +51,7 @@ final class ControllerRouteTest extends TestCase
 
     public function testASuffixTwoTimesStops(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ControllerSuffixTwice::class);
         $this->expectExceptionMessage(
             "'Usercontroller' gives UsercontrollerController, with 'Controller' twice; "
             . "type the name without 'Controller'"
