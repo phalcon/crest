@@ -31,6 +31,8 @@ use function str_starts_with;
 use function strlen;
 use function substr;
 
+use const DIRECTORY_SEPARATOR;
+
 /**
  * The map of the components of crest 2.0: what each component may use. The
  * console has its own test (Console\IsolationTest).
@@ -147,7 +149,7 @@ final class DependencyTest extends TestCase
 
         /** @var SplFileInfo $file */
         foreach ($iterator as $file) {
-            $path = substr($file->getPathname(), strlen($src));
+            $path = str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($src)));
 
             if (
                 'php' === $file->getExtension()
