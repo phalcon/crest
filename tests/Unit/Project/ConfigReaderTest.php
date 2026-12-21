@@ -51,8 +51,8 @@ final class ConfigReaderTest extends TestCase
     {
         $this->assertSame([], ConfigReader::namespaces([]));
         $this->assertSame(
-            ['action' => 'Shop\\Action'],
-            ConfigReader::namespaces(['namespaces' => ['action' => 'Shop\\Action']])
+            ['action' => 'Shop\\Action', 'model' => 'Shop\\Models'],
+            ConfigReader::namespaces(['namespaces' => ['action' => 'Shop\\Action', 'model' => 'Shop\\Models']])
         );
     }
 
