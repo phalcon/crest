@@ -113,6 +113,18 @@ final class ConfigTest extends TestCase
         $this->assertSame('App\\Forms', $config->namespaceFor('form'));
     }
 
+    public function testAnUnknownFlavorStopsBeforeAWrongRuntime(): void
+    {
+        // The flavor is read first: its error comes before the runtime error.
+        $this->writeComposerJson(['App\\' => 'src/']);
+        $this->writeCrestPhp("['flavor' => 'nope', 'runtime' => 'docker']");
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage("unknown flavor 'nope'");
+
+        Config::discover($this->root);
+    }
+
     public function testARelativeDirectoryIsWalkedFromWhereItPoints(): void
     {
         // From project a/, `../b` names b/, which has no crest.php. The walk
@@ -465,6 +477,15 @@ final class ConfigTest extends TestCase
         $this->expectExceptionMessage("no psr-4 autoload entry covers 'app/Handlers'");
 
         Config::discover($this->root)->namespaceFor('action');
+    }
+
+    public function testNamespaceForWithAnEmptyPsr4Prefix(): void
+    {
+        // The rest of the path follows a backslash, also after an empty prefix.
+        $this->writeComposerJson(['' => 'src/']);
+        $this->writeCrestPhp();
+
+        $this->assertSame('\\Controllers', Config::discover($this->root)->namespaceFor('controller'));
     }
 
     public function testNonMatchingPsr4EntriesNeverBecomeTheBestMatch(): void
