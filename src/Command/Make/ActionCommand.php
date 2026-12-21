@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Command\Make;
 
+use Crest\Command\Exceptions\ResponderNotChecked;
 use Crest\Command\ProjectCommand;
 use Crest\Console\Input;
 use Crest\Console\Output;
@@ -26,7 +27,6 @@ use Crest\Generator\Action\Convention;
 use Crest\Generator\Action\PhalconRouterResolver;
 use Crest\Generator\Action\Target;
 use Crest\Stub\Stub;
-use LogicException;
 
 use function array_keys;
 use function sprintf;
@@ -70,9 +70,7 @@ final class ActionCommand extends ProjectCommand
     private static function responder(string $name): string
     {
         return self::RESPONDERS[$name]
-            ?? throw new LogicException(
-                sprintf("responder '%s' was not checked; make:action runs through the kernel", $name)
-            );
+            ?? throw new ResponderNotChecked($name);
     }
 
     public function define(): Definition

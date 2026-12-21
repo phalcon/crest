@@ -14,13 +14,13 @@ declare(strict_types=1);
 namespace Crest\Command;
 
 use Closure;
+use Crest\Command\Exceptions\GuideNeedsATerminal;
 use Crest\Command\Guide\Menu;
 use Crest\Command\Guide\Program;
 use Crest\Command\Guide\ProjectTables;
 use Crest\Commands;
 use Crest\Console\Command\Command;
 use Crest\Console\CommandLine;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Interview;
 use Crest\Console\Output;
@@ -87,7 +87,7 @@ final class GuideCommand extends Command
     public function handle(Input $input, Output $output): int
     {
         if (false === $output->isInteractive()) {
-            throw new Exception('guide asks questions; run it in a terminal, without --no-interaction');
+            throw new GuideNeedsATerminal();
         }
 
         // The words of the command line, as bin/crest gives them to the kernel.

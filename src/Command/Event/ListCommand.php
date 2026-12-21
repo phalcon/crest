@@ -13,8 +13,10 @@ declare(strict_types=1);
 
 namespace Crest\Command\Event;
 
+use Crest\Command\Exceptions\EventsManagerReplaced;
+use Crest\Command\Exceptions\NoEventsManager;
+use Crest\Command\Exceptions\NotAPhalconContainer;
 use Crest\Command\ProjectCommand;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
@@ -114,9 +116,7 @@ final class ListCommand extends ProjectCommand
     private function manager(object $container): Enumerable
     {
         if (false === $container instanceof Collection) {
-            throw new Exception(
-                get_class($container) . ' is not a Phalcon container'
-            );
+            throw new NotAPhalconContainer(get_class($container));
         }
 
         // has() is not the question. The container autowires, so it answers
@@ -126,10 +126,7 @@ final class ListCommand extends ProjectCommand
         // registered one". Only a definition or an existing instance means the
         // project actually has an events manager.
         if (false === $this->isRegistered($container, Manager::class)) {
-            throw new Exception(
-                'the bootstrap registers no ' . Manager::class
-                . '; without one there are no listeners to list'
-            );
+            throw new NoEventsManager();
         }
 
         $manager = $container->get(Manager::class);
@@ -138,7 +135,7 @@ final class ListCommand extends ProjectCommand
         // this command asks of it, and that capability is what the contract
         // publishes.
         if (false === $manager instanceof Enumerable) {
-            throw new Exception(Manager::class . ' resolved to something else');
+            throw new EventsManagerReplaced();
         }
 
         return $manager;

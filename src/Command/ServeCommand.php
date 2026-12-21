@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Command;
 
+use Crest\Command\Exceptions\AutoloaderNotFound;
+use Crest\Command\Exceptions\RouterNotFound;
 use Crest\Console\Command\Command;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
@@ -104,15 +106,13 @@ final class ServeCommand extends Command
         $router = $root . '/' . Layout::ROUTER;
 
         if (false === is_file($router)) {
-            throw new Exception(
-                sprintf('%s was not found; serve uses the router script that crest new writes', $router)
-            );
+            throw new RouterNotFound($router);
         }
 
         $autoloader = Vendor::path($root, Vendor::vendorDir($root, true)) . '/autoload.php';
 
         if (false === is_file($autoloader)) {
-            throw new Exception(sprintf('%s was not found; run composer install first', $autoloader));
+            throw new AutoloaderNotFound($autoloader);
         }
 
         $port = $this->port($input, $root);

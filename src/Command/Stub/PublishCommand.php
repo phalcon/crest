@@ -13,8 +13,10 @@ declare(strict_types=1);
 
 namespace Crest\Command\Stub;
 
+use Crest\Command\Exceptions\FlavorOnlyForProjectStubs;
+use Crest\Command\Exceptions\NotAStubName;
+use Crest\Command\Exceptions\StubNotPackaged;
 use Crest\Command\ProjectCommand;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
@@ -91,9 +93,7 @@ final class PublishCommand extends ProjectCommand
             $root   = ProjectName::parent($input);
             $flavor = Skeletons::for($given ?? Flavors::DEFAULT->value)->flavor()->value;
         } elseif (null !== $given) {
-            throw new Exception(
-                '--flavor is only for a project stub; in a project, the flavor comes from crest.php'
-            );
+            throw new FlavorOnlyForProjectStubs();
         } else {
             $config = $this->config($input);
             $root   = $config->root();
@@ -181,13 +181,11 @@ final class PublishCommand extends ProjectCommand
             // package - harmless on a developer's own machine, but the failure
             // it produces otherwise explains nothing.
             if (0 === preg_match(self::NAME, $name)) {
-                throw new Exception(sprintf("'%s' is not a stub name", $name));
+                throw new NotAStubName($name);
             }
 
             $folder = $packaged->folderOf($flavor, $name)
-                ?? throw new Exception(
-                    sprintf("stub '%s/%s' is not packaged%s", $flavor, $name, $this->hint($packaged, $name))
-                );
+                ?? throw new StubNotPackaged($flavor, $name, $this->hint($packaged, $name));
 
             return [$name => $folder];
         }

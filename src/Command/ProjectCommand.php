@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace Crest\Command;
 
 use Closure;
+use Crest\Command\Exceptions\FlavorNotSupported;
 use Crest\Console\Command\Command;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Creation\Skeletons;
@@ -132,16 +132,10 @@ abstract class ProjectCommand extends Command
         $flavor = $config->flavor();
 
         if (false === $this->supports($flavor)) {
-            throw new Exception(
-                sprintf(
-                    "%s does not support the '%s' flavor of this project; it supports: %s",
-                    $input->command,
-                    $flavor->value,
-                    implode(
-                        ', ',
-                        array_map(static fn (Flavor $supported): string => $supported->value, $this->flavors())
-                    )
-                )
+            throw new FlavorNotSupported(
+                $input->command,
+                $flavor->value,
+                array_map(static fn (Flavor $supported): string => $supported->value, $this->flavors())
             );
         }
 
