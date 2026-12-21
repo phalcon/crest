@@ -24,6 +24,7 @@ use Crest\Console\Rules\OneOf;
 use Crest\Console\Rules\Rules;
 use Crest\Contracts\Command\Make\MakeTypes;
 use Crest\Contracts\Command\TakesATable;
+use Crest\Contracts\Stub\Exceptions\StubThrowable;
 use Crest\Generator\BaseAttributes;
 use Crest\Generator\ClassName;
 use Crest\Generator\ForeignKeys;
@@ -766,7 +767,8 @@ final class ModelCommand extends ProjectCommand implements TakesATable
                     self::command($module),
                     $written
                 );
-            } catch (Exception $exception) {
+            } catch (Exception | StubThrowable $exception) {
+                // read() renders the fragments: a stub error fails its table too.
                 $failed[$table] = $exception->getMessage();
                 $output->line('Failed: ' . $failed[$table]);
 

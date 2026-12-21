@@ -13,7 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Stub;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Stub\Exceptions\PlaceholderWithoutValue;
+use Crest\Stub\Exceptions\StubNotFound;
 
 use function file_get_contents;
 use function is_file;
@@ -180,7 +181,7 @@ final class Stub
 
         foreach ($matches[0] as $placeholder) {
             if (false === isset($pairs[$placeholder])) {
-                throw new Exception(sprintf('%s has no value for %s', $path, $placeholder));
+                throw new PlaceholderWithoutValue($path, $placeholder);
             }
         }
 
@@ -190,7 +191,7 @@ final class Stub
     public function resolve(string $name): string
     {
         return $this->find($name)
-            ?? throw new Exception(sprintf("stub '%s/%s' not found", $this->flavor, $name));
+            ?? throw new StubNotFound($this->flavor, $name);
     }
 
     /**

@@ -13,7 +13,10 @@ declare(strict_types=1);
 
 namespace Crest\Stub;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Stub\Exceptions\DirectoryNotCreated;
+use Crest\Stub\Exceptions\FileExists;
+use Crest\Stub\Exceptions\FileNotRead;
+use Crest\Stub\Exceptions\FileNotWritten;
 
 use function dirname;
 use function file_get_contents;
@@ -21,7 +24,6 @@ use function file_put_contents;
 use function is_dir;
 use function is_file;
 use function mkdir;
-use function sprintf;
 use function str_contains;
 
 /**
@@ -67,7 +69,7 @@ final class ArtifactWriter
         }
 
         if (false === @mkdir($directory, 0o775, true)) {
-            throw new Exception(sprintf('could not create %s', $directory));
+            throw new DirectoryNotCreated($directory);
         }
 
         return true;
@@ -94,7 +96,7 @@ final class ArtifactWriter
         self::directory(dirname($file));
 
         if (false === @file_put_contents($file, $contents)) {
-            throw new Exception(sprintf('could not write %s', $file));
+            throw new FileNotWritten($file);
         }
     }
 
@@ -108,7 +110,7 @@ final class ArtifactWriter
         // is_file(), not file_exists(): the latter is also true of a directory,
         // which would report "already exists" and then fail to write.
         if (true === is_file($file) && false === $force) {
-            throw new Exception(sprintf('%s already exists; pass --force to overwrite', $file));
+            throw new FileExists($file);
         }
 
         self::write($file, $this->contents($file, $name, $replacements));
@@ -156,7 +158,7 @@ final class ArtifactWriter
         $existing = @file_get_contents($file);
 
         if (false === $existing) {
-            throw new Exception(sprintf('could not read %s', $file));
+            throw new FileNotRead($file);
         }
 
         if ($existing === $contents) {

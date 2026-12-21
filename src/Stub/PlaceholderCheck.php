@@ -13,10 +13,9 @@ declare(strict_types=1);
 
 namespace Crest\Stub;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Stub\Exceptions\PlaceholderMissing;
 
 use function file_get_contents;
-use function sprintf;
 use function str_contains;
 
 /**
@@ -46,15 +45,11 @@ final class PlaceholderCheck
             return;
         }
 
-        throw new Exception(
-            sprintf(
-                'the published stub %s has no {{ %s }}; publish it again with crest stub:publish %s%s --force, '
-                . 'and make your changes in it again',
-                $this->stub->resolve($name),
-                $placeholder,
-                $name,
-                true === $this->flavorOption ? ' --flavor=' . $this->stub->flavor() : ''
-            )
+        throw new PlaceholderMissing(
+            $this->stub->resolve($name),
+            $placeholder,
+            $name,
+            true === $this->flavorOption ? $this->stub->flavor() : null
         );
     }
 
