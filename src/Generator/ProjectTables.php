@@ -15,6 +15,7 @@ namespace Crest\Generator;
 
 use Crest\Contracts\Flavor\HasDataMapper;
 use Crest\Database\Database;
+use Crest\Database\TableNames;
 use Crest\Flavor\Flavors;
 use Crest\Project\Config;
 

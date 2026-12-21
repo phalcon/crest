@@ -19,6 +19,7 @@ use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Contracts\Command\TakesATable;
+use Crest\Database\ColumnTypes;
 use Crest\Database\Database;
 use Crest\Flavor\Flavor;
 use Crest\Generator\ClassName;
@@ -26,7 +27,6 @@ use Crest\Generator\ControllerBase;
 use Crest\Generator\ControllerRoute;
 use Crest\Generator\FormElements;
 use Crest\Generator\ModelNames;
-use Crest\Generator\ModelProperties;
 use Crest\Generator\ModuleLocation;
 use Crest\Generator\Project\TemplateEngines;
 use Crest\Project\Config;
@@ -174,7 +174,7 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
 
         $names->checkSchema($adapter);
 
-        ModelProperties::ofName($adapter, $names, $table);
+        ColumnTypes::ofName($adapter, $names, $table);
 
         $columns = $adapter->describeColumns($names->tableOf($table), $names->schemaOf($table));
 
@@ -242,7 +242,7 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
             'formNamespace'  => $formNamespace,
             'key'            => $parts['names'][$key->getName()],
             'keyLabel'       => htmlspecialchars(ucfirst(str_replace('_', ' ', $key->getName()))),
-            'keyValue'       => self::keyValue(ModelProperties::type($key->getType()), $engine),
+            'keyValue'       => self::keyValue(ColumnTypes::type($key->getType()), $engine),
             'model'          => $parts['class'],
             'modelNamespace' => $parts['namespace'],
             'namespace'      => $placement->namespace,

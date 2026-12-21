@@ -152,7 +152,7 @@ final class FormElements
             Column::TYPE_TINYINTEGER => ['Numeric', '', 'int'],
             Column::TYPE_DOUBLE,
             Column::TYPE_FLOAT   => ['Numeric', self::ANY_STEP, 'float'],
-            // The property is a string (ModelProperties).
+            // The property is a string (ColumnTypes).
             Column::TYPE_DECIMAL => ['Numeric', self::ANY_STEP, 'trim'],
             Column::TYPE_BOOLEAN => ['Select', self::YES_NO, 'bool'],
             Column::TYPE_DATE    => ['Date', '', 'trim'],

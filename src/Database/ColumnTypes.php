@@ -11,14 +11,14 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Database;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Contracts\Database\Schemas;
+use Crest\Database\Exceptions\TableInAnotherSchema;
+use Crest\Database\Exceptions\TableNotFound;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Column;
 
-use function implode;
-use function sprintf;
 use function str_contains;
 
 /**
@@ -30,7 +30,7 @@ use function str_contains;
  * type. So a type that a later version of Phalcon adds does not stop the
  * command. The constants of the map exist in Phalcon 4 and later.
  */
-final class ModelProperties
+final class ColumnTypes
 {
     /**
      * The column name and its PHP type, in the order of the table. The
@@ -45,11 +45,7 @@ final class ModelProperties
     public static function of(AdapterInterface $adapter, string $table, ?string $schema = null): array
     {
         if (false === $adapter->tableExists($table, $schema) && false === $adapter->viewExists($table, $schema)) {
-            throw new Exception(
-                null === $schema
-                    ? sprintf("table '%s' was not found in the database of the 'db' service", $table)
-                    : sprintf("table '%s' was not found in the schema '%s' of the 'db' service", $table, $schema)
-            );
+            throw new TableNotFound($table, $schema);
         }
 
         $properties = [];
@@ -69,14 +65,14 @@ final class ModelProperties
      *
      * @return array<string, string>
      */
-    public static function ofName(AdapterInterface $adapter, ModelNames $names, string $name): array
+    public static function ofName(AdapterInterface $adapter, Schemas $names, string $name): array
     {
         $table  = $names->tableOf($name);
         $schema = $names->schemaOf($name);
 
         try {
             return self::of($adapter, $table, $schema);
-        } catch (Exception $exception) {
+        } catch (TableNotFound $exception) {
             if (false === $names->isList() || true === str_contains($name, '.')) {
                 throw $exception;
             }
@@ -96,10 +92,7 @@ final class ModelProperties
                 throw $exception;
             }
 
-            throw new Exception(
-                $exception->getMessage() . '; did you mean ' . implode(', ', $found) . '?',
-                previous: $exception
-            );
+            throw new TableInAnotherSchema($exception, $found);
         }
     }
 

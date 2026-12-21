@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Generator;
 
 use Crest\Console\Exceptions\Exception;
+use Crest\Contracts\Database\Schemas;
 use Crest\Contracts\Generator\GeneratorTypes;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Mvc\Model;
@@ -71,7 +72,7 @@ use const SORT_STRING;
  *
  * @phpstan-import-type Names from GeneratorTypes
  */
-final class ModelNames
+final class ModelNames implements Schemas
 {
     /**
      * The keys of models in crest.php.

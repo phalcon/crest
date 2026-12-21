@@ -15,6 +15,7 @@ namespace Crest\Generator;
 
 use Crest\Console\Exceptions\Exception;
 use Crest\Contracts\Generator\GeneratorTypes;
+use Crest\Database\ForeignKeys;
 use Phalcon\Db\ReferenceInterface;
 
 use function array_map;
