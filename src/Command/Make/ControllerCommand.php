@@ -102,7 +102,6 @@ final class ControllerCommand extends NamedArtifactCommand
             return 0;
         }
 
-
         // A project with no views (#83) gets the guidance with no view.
         $views = $config->hasViews();
 
