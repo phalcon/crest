@@ -24,6 +24,7 @@ use Crest\Console\Input;
 use Crest\Console\Interview;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Console\Prompt;
 use Crest\Contracts\Command\TakesATable;
 use Crest\Generator\ProjectTables;
 use Crest\HandOff;
@@ -103,7 +104,8 @@ final class GuideCommand extends Command
         $output->line(sprintf('Project: %s (flavor: %s)', $config->root(), $config->flavor()->value));
 
         $registry = Commands::registry();
-        $name     = $output->select('What do you want to do?', Menu::entries($registry, $config->flavor()));
+        $name     = (new Prompt($output))
+            ->select('What do you want to do?', Menu::entries($registry, $config->flavor()));
         $class    = $registry->get($name);
 
         /** @var Command $command */

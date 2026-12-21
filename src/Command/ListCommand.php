@@ -19,6 +19,7 @@ use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\PackageVersion;
 use Crest\Console\Parsing\Definition;
+use Crest\Console\UsageRenderer;
 use Crest\Project\Config;
 
 /**
@@ -44,7 +45,7 @@ final class ListCommand extends Command
 
     public function handle(Input $input, Output $output): int
     {
-        $output->commandTable(
+        (new UsageRenderer($output))->commandTable(
             Commands::NAME . ' ' . PackageVersion::of(Commands::PACKAGE),
             Commands::registry()->descriptions($this->keep($input))
         );

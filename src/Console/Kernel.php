@@ -192,7 +192,7 @@ final class Kernel
 
     private function listCommands(): void
     {
-        $this->output->commandTable(
+        (new UsageRenderer($this->output))->commandTable(
             $this->name . ' ' . $this->version(),
             $this->registry->descriptions()
         );
@@ -223,7 +223,8 @@ final class Kernel
 
             // The registry resolves $name: through an alias, the help shows
             // the aliases of the command.
-            $this->output->usage($this->name, $definition, $this->registry->aliasesOf($name), [...$lines, ...$notes]);
+            (new UsageRenderer($this->output))
+                ->usage($this->name, $definition, $this->registry->aliasesOf($name), [...$lines, ...$notes]);
 
             return 0;
         }
