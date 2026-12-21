@@ -18,6 +18,7 @@ use Crest\Console\Parsing\Exceptions\Exception as ParsingException;
 use Crest\Contracts\Console\Exceptions\ConsoleThrowable;
 use Crest\Contracts\Console\Parsing\Exceptions\ParsingThrowable;
 use Crest\Contracts\CrestThrowable;
+use Crest\Contracts\Process\Exceptions\ProcessThrowable;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use RuntimeException;
@@ -56,5 +57,10 @@ final class ThrowablesTest extends TestCase
 
         $this->assertInstanceOf(ParsingThrowable::class, $error);
         $this->assertFalse((new ReflectionClass(ParsingException::class))->isSubclassOf(RuntimeException::class));
+    }
+
+    public function testTheProcessThrowableIsACrestThrowable(): void
+    {
+        $this->assertTrue((new ReflectionClass(ProcessThrowable::class))->implementsInterface(CrestThrowable::class));
     }
 }
