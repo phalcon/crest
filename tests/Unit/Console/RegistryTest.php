@@ -353,6 +353,17 @@ final class RegistryTest extends TestCase
         $this->assertSame(['fake' => FakeCommand::class], $registry->all());
     }
 
+    public function testDiscoveryKeepsThePackageCommandWhenTheRootClassCannotBeCreated(): void
+    {
+        $this->installPackages(
+            $this->root,
+            [[self::KEY => ['commands' => ['same' => FakeCommand::class]]]],
+            [self::KEY => ['commands' => ['same' => AbstractFakeCommand::class]]]
+        );
+
+        $this->assertSame(['same' => FakeCommand::class], (new Registry())->withDiscovery(self::KEY)->all());
+    }
+
     public function testDiscoveryLetsTheRootProjectReplaceAPackageCommand(): void
     {
         $this->installPackages(
