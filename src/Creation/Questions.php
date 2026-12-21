@@ -18,24 +18,16 @@ use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
 use Crest\Contracts\Creation\Exceptions\CreationThrowable;
 use Crest\Contracts\Project\Exceptions\ProjectThrowable;
-use Crest\Creation\Exceptions\FolderNamespaceNotUsable;
-use Crest\Creation\Exceptions\FolderNotRelative;
-use Crest\Creation\Exceptions\FolderOutsidePsr4;
 use Crest\Creation\Exceptions\ServiceNotAName;
 use Crest\Generator\ClassName;
-use Crest\Project\Config;
 use Crest\Project\Exceptions\UnknownRuntime;
+use Crest\Project\Psr4Map;
 use Crest\Project\Runtime;
 
-use function array_intersect;
-use function explode;
 use function in_array;
 use function is_dir;
-use function rtrim;
 use function sprintf;
-use function str_starts_with;
 use function strtolower;
-use function substr;
 
 /**
  * The questions that `crest init` and `crest new` share (D07). Each one shows
@@ -104,7 +96,7 @@ final class Questions
             $namespace = ClassName::namespace($answer);
 
             if (null !== $root) {
-                Survey::folder($root, $namespace);
+                Psr4Map::of($root)->folderOf($namespace);
             }
         };
 
@@ -113,12 +105,7 @@ final class Questions
 
     /**
      * The folder of one path key, relative to the root. The question says if
-     * the proposal exists. init writes no `namespaces` key, so the answer for
-     * a class folder must be in a psr-4 folder, and the namespace that it
-     * gives must be usable: the first make:* writes classes with it. An
-     * absolute or an empty folder is not in a psr-4 folder. A folder with no
-     * classes (Config::NO_CLASS_PATHS, `views`) must only be a relative folder
-     * in the project, with a name in each part. A leading `./` is removed.
+     * the proposal exists. FolderAnswer checks the answer.
      *
      * For `views`, the answer `none` gives false: an MVC project with no views
      * (#83).
@@ -127,41 +114,7 @@ final class Questions
     {
         $state  = true === is_dir($root . '/' . $default) ? 'exists' : 'does not exist yet';
         $views  = 'views' === $key;
-        $folder = static function (string $answer) use ($root, $key, $default, $views): false | string {
-            if (true === $views && TemplateEngines::NONE === $answer) {
-                return false;
-            }
-
-            $folder = rtrim($answer, '/');
-            $folder = true === str_starts_with($folder, './') ? substr($folder, 2) : $folder;
-            $parts  = explode('/', $folder);
-            $up     = true === in_array('..', $parts, true);
-
-            // A folder with no classes needs no psr-4 folder and no namespace.
-            // Each part must be a name: an empty part is an empty answer, an
-            // absolute folder or `//`.
-            if (true === in_array($key, Config::NO_CLASS_PATHS, true)) {
-                if ([] !== array_intersect($parts, ['', '.', '..'])) {
-                    throw new FolderNotRelative($answer, $default);
-                }
-
-                return $folder;
-            }
-
-            $namespace = true === $up ? null : Survey::namespaceOf($root, $folder);
-
-            if (null === $namespace) {
-                throw new FolderOutsidePsr4($answer, $default);
-            }
-
-            try {
-                ClassName::namespace($namespace);
-            } catch (Exception) {
-                throw new FolderNamespaceNotUsable($answer, $namespace, $default);
-            }
-
-            return $folder;
-        };
+        $folder = static fn (string $answer): false | string => FolderAnswer::check($root, $key, $default, $answer);
 
         $hint = true === $views ? ', or ' . TemplateEngines::NONE . ' for no views' : '';
 

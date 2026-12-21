@@ -35,6 +35,7 @@ use Crest\Paths;
 use Crest\Project\Config;
 use Crest\Project\Manifest;
 use Crest\Project\ProjectLocator;
+use Crest\Project\Psr4Map;
 use Crest\Stub\ArtifactWriter;
 use Crest\Stub\Stub;
 
@@ -108,7 +109,7 @@ final class InitCommand extends Command
         $flavors   = array_map(Flavor::from(...), Skeletons::flavors());
         $proposal  = Survey::settings($root, $flavors);
         $namespace = Questions::namespace($output, $proposal->namespace, $root);
-        $folder    = Survey::folder($root, $namespace);
+        $folder    = Psr4Map::of($root)->folderOf($namespace);
 
         // The proposals follow the namespace answer: the flavor, the front
         // controller and the paths come from its folder.

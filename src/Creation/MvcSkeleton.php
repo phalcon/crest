@@ -79,7 +79,7 @@ final class MvcSkeleton implements Skeleton
             ];
         }
 
-        $database = $answers->database->provider();
+        $database = (new DatabaseFiles($answers->database))->provider();
 
         if (null !== $database) {
             $files[$database] = $provider . '/DbProvider.php';
@@ -181,7 +181,7 @@ final class MvcSkeleton implements Skeleton
             return '';
         }
 
-        return '            new DbProvider(' . $database->arguments() . "),\n";
+        return '            new DbProvider(' . (new DatabaseFiles($database))->arguments() . "),\n";
     }
 
     /**

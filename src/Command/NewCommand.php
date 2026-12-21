@@ -25,7 +25,8 @@ use Crest\Contracts\Flavor\HasModels;
 use Crest\Contracts\Process\Runner;
 use Crest\Creation\Answers;
 use Crest\Creation\DatabaseChoice;
-use Crest\Creation\DatabaseSetup;
+use Crest\Creation\DatabaseFiles;
+use Crest\Creation\DatabaseGuidance;
 use Crest\Creation\Questions;
 use Crest\Creation\Settings;
 use Crest\Creation\Skeletons;
@@ -368,7 +369,7 @@ final class NewCommand extends Command
             // The prefix of each line of the extension install in the
             // Dockerfile: active for v5, commented out for v6.
             'v5'                => 'v5' === $variant ? '' : '# ',
-            ...$database->values($stub, $name),
+            ...(new DatabaseFiles($database))->values($stub, $name),
             ...$skeleton->values($answers),
         ];
 
@@ -399,7 +400,7 @@ final class NewCommand extends Command
             ...$files,
             ...$skeleton->seed($stub, $answers),
             ...array_filter(
-                $database->files(),
+                (new DatabaseFiles($database))->files(),
                 static fn (string $path): bool => false === file_exists($target . '/' . $path),
                 ARRAY_FILTER_USE_KEY
             ),
@@ -670,14 +671,14 @@ final class NewCommand extends Command
                 )
             );
             $output->line('On the host, start it with: docker compose up -d ' . DatabaseChoice::SERVICE);
-            $output->line(sprintf('PHP on the host also needs %s.', $database->extension()));
+            $output->line(sprintf('PHP on the host also needs %s.', (new DatabaseFiles($database))->extension()));
         }
 
         if (DatabaseChoice::SQLITE === $database) {
             $output->line(sprintf('The database: sqlite, in %s.', DatabaseChoice::SQLITE_FILE));
         }
 
-        $output->line(DatabaseSetup::next($skeleton->flavor()));
+        $output->line(DatabaseGuidance::next($skeleton->flavor()));
     }
 
     /**

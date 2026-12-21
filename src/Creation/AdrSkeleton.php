@@ -47,7 +47,7 @@ final class AdrSkeleton implements Skeleton
 
     public function files(Answers $answers): array
     {
-        $database = $answers->database->provider();
+        $database = (new DatabaseFiles($answers->database))->provider();
 
         return null === $database ? [] : [$database => $this->providerPath() . '/DbProvider.php'];
     }
@@ -135,7 +135,7 @@ final class AdrSkeleton implements Skeleton
             . "        (new \\%s\\DbProvider(%s))->provide(\$container);\n"
             . "    }\n",
             $this->providerNamespace($answers),
-            $answers->database->arguments()
+            (new DatabaseFiles($answers->database))->arguments()
         );
     }
 }
