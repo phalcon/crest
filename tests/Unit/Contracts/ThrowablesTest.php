@@ -20,6 +20,7 @@ use Crest\Contracts\Console\Parsing\Exceptions\ParsingThrowable;
 use Crest\Contracts\Creation\Exceptions\CreationThrowable;
 use Crest\Contracts\CrestThrowable;
 use Crest\Contracts\Database\Exceptions\DatabaseThrowable;
+use Crest\Contracts\Generator\Action\Exceptions\ActionThrowable;
 use Crest\Contracts\Generator\Controller\Exceptions\ControllerThrowable;
 use Crest\Contracts\Generator\Model\Exceptions\ModelThrowable;
 use Crest\Contracts\Process\Exceptions\ProcessThrowable;
@@ -38,6 +39,11 @@ use function is_subclass_of;
  */
 final class ThrowablesTest extends TestCase
 {
+    public function testTheActionThrowableIsACrestThrowable(): void
+    {
+        $this->assertTrue((new ReflectionClass(ActionThrowable::class))->implementsInterface(CrestThrowable::class));
+    }
+
     public function testTheConsoleErrorIsAConsoleThrowable(): void
     {
         $error = new Exception('stop');
