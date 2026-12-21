@@ -17,7 +17,7 @@ use Crest\Command\ServeCommand;
 use Crest\Commands;
 use Crest\Console\Command\Command;
 use Crest\Console\Exceptions\Exception;
-use Crest\Console\Kernel;
+use Crest\Console\GlobalOptions;
 use Crest\Contracts\Command\TakesATable;
 use PHPUnit\Framework\TestCase;
 
@@ -192,7 +192,7 @@ final class CommandsTest extends TestCase
         // a user runs the command, so this test finds it first.
         $command = new $class();
 
-        $command->rules()->verify($command->define()->merge(Kernel::globals()));
+        $command->rules()->verify($command->define()->merge(GlobalOptions::globals()));
 
         $this->addToAssertionCount(1);
     }

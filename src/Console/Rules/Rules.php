@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace Crest\Console\Rules;
 
+use Crest\Console\Exceptions\ChoicesOnAFlag;
+use Crest\Console\Exceptions\UndeclaredArgument;
+use Crest\Console\Exceptions\UndeclaredOption;
 use Crest\Console\Parsing\Argument;
 use Crest\Console\Parsing\Bound;
 use Crest\Console\Parsing\Definition;
@@ -27,7 +30,6 @@ use function array_map;
 use function array_values;
 use function in_array;
 use function is_string;
-use function sprintf;
 
 use const ARRAY_FILTER_USE_KEY;
 
@@ -57,11 +59,7 @@ final class Rules
             }
         }
 
-        throw new LogicException(sprintf(
-            "a rule names the option '--%s', which '%s' does not declare",
-            $name,
-            $definition->getName()
-        ));
+        throw new UndeclaredOption($name, $definition->getName());
     }
 
     /**
@@ -171,11 +169,7 @@ final class Rules
         foreach ($this->rules as $rule) {
             foreach ($rule->arguments() as $name) {
                 if (!in_array($name, $arguments, true)) {
-                    throw new LogicException(sprintf(
-                        "a rule names the argument '<%s>', which '%s' does not declare",
-                        $name,
-                        $definition->getName()
-                    ));
+                    throw new UndeclaredArgument($name, $definition->getName());
                 }
             }
 
@@ -183,7 +177,7 @@ final class Rules
                 $option = self::declared($definition, $name);
 
                 if ($rule instanceof Choices && OptionMode::None === $option->mode) {
-                    throw new LogicException(sprintf("a Choices rule needs an option with a value: '--%s'", $name));
+                    throw new ChoicesOnAFlag($name);
                 }
             }
         }

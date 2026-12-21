@@ -13,11 +13,12 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console\Rules;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\ChoicesWithoutValues;
+use Crest\Console\Exceptions\UnknownChoice;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Bound;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
-use LogicException;
 use PHPUnit\Framework\TestCase;
 
 final class ChoicesTest extends TestCase
@@ -27,10 +28,11 @@ final class ChoicesTest extends TestCase
      */
     private static function bind(array $tokens): Bound
     {
-        return Definition::for('demo')
+        $definition = Definition::for('demo')
             ->argument('driver')
-            ->option('responder=s', '', 'json')
-            ->bind($tokens);
+            ->option('responder=s', '', 'json');
+
+        return (new Binder($definition))->bind($tokens);
     }
 
     private static function driver(): Choices
@@ -51,7 +53,7 @@ final class ChoicesTest extends TestCase
 
     public function testAnArgumentValueBreaksTheRule(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownChoice::class);
         $this->expectExceptionMessage("unknown driver 'oracle'; expected mariadb, mysql, pgsql or sqlite");
 
         self::driver()->check(self::bind(['oracle']));
@@ -59,7 +61,7 @@ final class ChoicesTest extends TestCase
 
     public function testAnEmptyArgumentValueBreaksTheRule(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownChoice::class);
         $this->expectExceptionMessage("unknown driver ''; expected mariadb, mysql, pgsql or sqlite");
 
         self::driver()->check(self::bind(['']));
@@ -68,7 +70,7 @@ final class ChoicesTest extends TestCase
     public function testAnEmptyOptionValueBreaksTheRule(): void
     {
         // An empty value is not absent for a list: `--responder=` is not json.
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownChoice::class);
         $this->expectExceptionMessage("unknown responder ''; expected json or view");
 
         self::responder()->check(self::bind(['--responder=']));
@@ -82,7 +84,7 @@ final class ChoicesTest extends TestCase
 
     public function testAnotherValueBreaksTheRule(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownChoice::class);
         $this->expectExceptionMessage("unknown responder 'xml'; expected json or view");
 
         self::responder()->check(self::bind(['--responder=xml']));
@@ -113,7 +115,7 @@ final class ChoicesTest extends TestCase
 
     public function testNoValuesIsAProgrammingError(): void
     {
-        $this->expectException(LogicException::class);
+        $this->expectException(ChoicesWithoutValues::class);
         $this->expectExceptionMessage("a Choices rule needs values: 'responder'");
 
         Choices::option('responder', []);

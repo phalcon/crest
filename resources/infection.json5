@@ -26,7 +26,7 @@
                 // block() of usage() aligns two untitled columns by passing an
                 // empty header row. Both cells are '', so they contribute no
                 // width and dropping one changes nothing that is printed.
-                "Crest\\Console\\Output::block",
+                "Crest\\Console\\UsageRenderer::block",
                 // readTable() gives its table as the table that the run writes.
                 // ForeignKeys::using() never gives the table itself, so an
                 // empty list changes nothing.
@@ -133,7 +133,7 @@
                 "Crest\\Generator\\ArtifactWriter::write",
                 // The max() seed only has to be <= the shortest cell; any
                 // non-positive seed gives the same width.
-                "Crest\\Console\\Output::table",
+                "Crest\\Console\\TableRenderer::lines",
                 // The max() seed only stops max() from failing on no paths.
                 // With no paths, the loop does not use the width. With paths,
                 // each key is longer than the seed.

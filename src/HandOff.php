@@ -14,8 +14,10 @@ declare(strict_types=1);
 namespace Crest;
 
 use Crest\Console\Exceptions\Exception;
+use Crest\Console\GlobalOptions;
 use Crest\Console\Kernel;
 use Crest\Console\Output;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Extracted;
 use Crest\Contracts\Process\Runner;
 use Crest\Process\Compose;
@@ -59,14 +61,15 @@ use const STDIN;
  *
  * The host commands (Commands::HOST) and --version stay in the crest that the
  * user typed. The arguments are read with the rules of the parser:
- * Kernel::command() and Definition::extract().
+ * Kernel::command() and Binder::extract().
  */
 final class HandOff
 {
     /**
      * The version of the hand-off protocol: Commands::HOST, Commands::ON_HOST
-     * and the options of Kernel::paths(). The global crest sends it to the
-     * crest of the project in VARIABLE. Change it when one of them changes.
+     * and the options of GlobalOptions::paths(). The global crest sends it to
+     * the crest of the project in VARIABLE. Change it when one of them
+     * changes.
      */
     public const PROTOCOL = 1;
 
@@ -122,7 +125,7 @@ final class HandOff
             return null;
         }
 
-        $paths = Kernel::paths()->extract($tokens);
+        $paths = (new Binder(GlobalOptions::paths()))->extract($tokens);
         $file  = $this->file($paths);
 
         if (null === $file) {
@@ -201,9 +204,10 @@ final class HandOff
 
     /**
      * The tokens for the crest in the container: without the options of
-     * Kernel::paths(), which hold host paths, and with only the file name of
-     * --config. The container works in the root, the folder of the config
-     * file, so the name finds the file there. The command name stays first.
+     * GlobalOptions::paths(), which hold host paths, and with only the file
+     * name of --config. The container works in the root, the folder of the
+     * config file, so the name finds the file there. The command name stays
+     * first.
      *
      * @param list<string> $tokens
      *
@@ -260,7 +264,7 @@ final class HandOff
         $command = Kernel::command($tokens);
 
         if (null === $command) {
-            return false === in_array($tokens[0] ?? null, Kernel::VERSION, true);
+            return false === in_array($tokens[0] ?? null, GlobalOptions::VERSION, true);
         }
 
         return false === in_array($command, Commands::HOST, true);

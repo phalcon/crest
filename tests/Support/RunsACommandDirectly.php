@@ -14,9 +14,10 @@ declare(strict_types=1);
 namespace Crest\Tests\Support;
 
 use Crest\Console\Command\Command;
+use Crest\Console\GlobalOptions;
 use Crest\Console\Input;
-use Crest\Console\Kernel;
 use Crest\Console\Output;
+use Crest\Console\Parsing\Binder;
 
 /**
  * Runs one command without the kernel. The kernel creates commands with
@@ -37,7 +38,10 @@ trait RunsACommandDirectly
         $definition = $command->define();
 
         return $command->handle(
-            new Input($definition->getName(), $definition->merge(Kernel::globals())->bind($tokens)),
+            new Input(
+                $definition->getName(),
+                (new Binder($definition->merge(GlobalOptions::globals())))->bind($tokens)
+            ),
             new Output($this->stdout, $this->stderr, false, $this->stdin, $interactive)
         );
     }

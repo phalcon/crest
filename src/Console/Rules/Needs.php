@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Console\Rules;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\OptionNeedsOption;
 use Crest\Console\Parsing\Bound;
 use Crest\Contracts\Console\Rules\Rule;
 
@@ -40,7 +40,7 @@ final class Needs implements Rule
     public function check(Bound $bound): void
     {
         if (Given::option($bound, $this->option) && !Given::option($bound, $this->needed)) {
-            throw new Exception(sprintf('--%s is only for --%s', $this->option, $this->needed));
+            throw new OptionNeedsOption($this->option, $this->needed);
         }
     }
 

@@ -13,22 +13,12 @@ declare(strict_types=1);
 
 namespace Crest\Console;
 
-use Composer\Autoload\ClassLoader;
 use Crest\Console\Command\Command;
-use Crest\Console\Exceptions\Exception;
-use ReflectionClass;
+use Crest\Console\Exceptions\UnknownCommand;
 
 use function array_keys;
 use function array_map;
-use function file_get_contents;
-use function is_array;
-use function is_file;
-use function is_string;
-use function is_subclass_of;
-use function json_decode;
 use function ksort;
-use function method_exists;
-use function sprintf;
 use function str_starts_with;
 
 /**
@@ -73,76 +63,6 @@ final class Registry
         foreach ($map as $name => $class) {
             $this->add($name, $class);
         }
-    }
-
-    /**
-     * True when `new $class()` can create the class: it is a Command, it can be
-     * instantiated (it is not abstract or an interface, and its constructor is
-     * public), and its constructor needs no argument.
-     */
-    private static function creatable(string $class): bool
-    {
-        if (false === is_subclass_of($class, Command::class)) {
-            return false;
-        }
-
-        $reflection  = new ReflectionClass($class);
-        $constructor = $reflection->getConstructor();
-
-        return true === $reflection->isInstantiable()
-            && (null === $constructor || 0 === $constructor->getNumberOfRequiredParameters());
-    }
-
-    /**
-     * The array under a key of $data, or an empty array when $data or the
-     * value is not an array.
-     *
-     * @return array<mixed>
-     */
-    private static function entry(mixed $data, string $key): array
-    {
-        $value = true === is_array($data) ? $data[$key] ?? null : null;
-
-        return true === is_array($value) ? $value : [];
-    }
-
-    /**
-     * The `extra` block of each package in a vendor folder, then the one of
-     * the root project. Composer keeps the blocks of the packages in
-     * `composer/installed.json` and the one of the root in the root
-     * composer.json. `composer/installed.php`, which InstalledVersions reads,
-     * has no `extra`; it gives the path of the root.
-     *
-     * @return list<array<mixed>>
-     */
-    private static function extras(string $vendor): array
-    {
-        $extras = [];
-
-        foreach (self::entry(self::json($vendor . '/composer/installed.json'), 'packages') as $package) {
-            $extras[] = self::entry($package, 'extra');
-        }
-
-        $installed = $vendor . '/composer/installed.php';
-        $root      = true === is_file($installed) ? self::entry(require $installed, 'root') : [];
-        $path      = $root['install_path'] ?? null;
-
-        if (true === is_string($path)) {
-            $extras[] = self::entry(self::json($path . '/composer.json'), 'extra');
-        }
-
-        return $extras;
-    }
-
-    /**
-     * The decoded JSON of a file, or null when the file does not exist, cannot be
-     * read, or does not hold valid JSON.
-     */
-    private static function json(string $file): mixed
-    {
-        $content = true === is_file($file) ? file_get_contents($file) : null;
-
-        return true === is_string($content) ? json_decode($content, true) : null;
     }
 
     /**
@@ -241,7 +161,7 @@ final class Registry
         $resolved = $this->resolve($name);
 
         return $this->commands[$resolved]
-            ?? throw new Exception(sprintf("unknown command '%s'%s", $name, $this->provider($name)));
+            ?? throw new UnknownCommand($name, $this->provider($name));
     }
 
     public function has(string $name): bool
@@ -293,52 +213,9 @@ final class Registry
     }
 
     /**
-     * Registers whatever one package contributes under the discovery key.
-     *
-     * Split out of discover() to keep the nesting shallow: walking datasets,
-     * packages and commands in one method put its cognitive complexity well
-     * past what the analyzers allow. Anything malformed is skipped rather than
-     * rejected - a broken contributor must not stop the scan. A name that is
-     * in $seeded stays with the seeded command. A class that is not a
-     * Command, cannot be instantiated, or has a constructor that needs an
-     * argument is skipped.
-     *
-     * @param mixed                 $extra  The package's `extra.<key>` value,
-     *                                      whatever it holds.
-     * @param array<string, string> $seeded The seeded names and aliases.
-     */
-    private function addContributed(mixed $extra, array $seeded): void
-    {
-        if (false === is_array($extra)) {
-            return;
-        }
-
-        $commands = $extra['commands'] ?? null;
-
-        if (false === is_array($commands)) {
-            return;
-        }
-
-        foreach ($commands as $name => $class) {
-            if (false === is_string($name) || false === is_string($class)) {
-                continue;
-            }
-
-            if (true === isset($seeded[$name]) || false === self::creatable($class)) {
-                continue;
-            }
-
-            /** @var class-string<Command> $class */
-            $this->add($name, $class);
-        }
-    }
-
-    /**
-     * Folds in commands contributed by installed packages and by the root
-     * project through `extra.<key>.commands` in their composer.json. Reads
-     * each vendor folder that has a registered composer class loader. A
-     * contributed command cannot replace a seeded command or alias. Runs at
-     * most once, and only when something actually needs it.
+     * Folds in the commands that Discovery finds. A contributed command
+     * cannot replace a seeded command or alias. Runs at most once, and only
+     * when something actually needs it.
      */
     private function discover(): void
     {
@@ -348,29 +225,20 @@ final class Registry
 
         $this->discovered = true;
 
-        // Composer 1 and early 2.0 releases do not have the method.
-        // InstalledVersions does the same check.
-        if (false === method_exists(ClassLoader::class, 'getRegisteredLoaders')) {
-            return; // @codeCoverageIgnore
-        }
-
-        $key    = $this->discoveryKey;
         $seeded = $this->commands + $this->aliases;
 
-        foreach (array_keys(ClassLoader::getRegisteredLoaders()) as $vendor) {
-            foreach (self::extras($vendor) as $extra) {
-                $this->addContributed($extra[$key] ?? null, $seeded);
-            }
+        foreach (Discovery::commands($this->discoveryKey, $seeded) as $name => $class) {
+            $this->add($name, $class);
         }
     }
 
     /**
-     * The end of the message for an unknown name: `; provided by <package>`
-     * for the first prefix that the name starts with. Empty when no prefix
-     * matches, or when a registered command has the prefix: then the package
-     * is installed, and only the name is wrong.
+     * The package for an unknown name: the package of the first prefix that
+     * the name starts with. Null when no prefix matches, or when a registered
+     * command has the prefix: then the package is installed, and only the
+     * name is wrong.
      */
-    private function provider(string $name): string
+    private function provider(string $name): ?string
     {
         foreach ($this->providers as $prefix => $package) {
             if (false === str_starts_with($name, $prefix)) {
@@ -379,14 +247,14 @@ final class Registry
 
             foreach (array_keys($this->commands) as $command) {
                 if (true === str_starts_with($command, $prefix)) {
-                    return '';
+                    return null;
                 }
             }
 
-            return sprintf('; provided by %s', $package);
+            return $package;
         }
 
-        return '';
+        return null;
     }
 
     /**

@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Console\Parsing;
 
 /**
- * The result of Definition::extract(): the options that the tokens gave, and
+ * The result of Binder::extract(): the options that the tokens gave, and
  * the other tokens, in order.
  */
 final class Extracted

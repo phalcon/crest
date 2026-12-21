@@ -13,8 +13,12 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console\Rules;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\ChoicesOnAFlag;
+use Crest\Console\Exceptions\UndeclaredArgument;
+use Crest\Console\Exceptions\UndeclaredOption;
+use Crest\Console\Exceptions\UnknownChoice;
 use Crest\Console\Parsing\Argument;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Parsing\Option;
 use Crest\Console\Parsing\OptionMode;
@@ -22,7 +26,6 @@ use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Excludes;
 use Crest\Console\Rules\Needs;
 use Crest\Console\Rules\Rules;
-use LogicException;
 use PHPUnit\Framework\TestCase;
 
 final class RulesTest extends TestCase
@@ -47,7 +50,7 @@ final class RulesTest extends TestCase
 
     public function testAnOptionNameThatIsAnArgumentIsAProgrammingError(): void
     {
-        $this->expectException(LogicException::class);
+        $this->expectException(UndeclaredOption::class);
         $this->expectExceptionMessage("a rule names the option '--driver', which 'demo' does not declare");
 
         (new Rules(new Needs('driver', 'all')))->verify(self::definition());
@@ -55,7 +58,7 @@ final class RulesTest extends TestCase
 
     public function testAnUndeclaredArgumentIsAProgrammingError(): void
     {
-        $this->expectException(LogicException::class);
+        $this->expectException(UndeclaredArgument::class);
         $this->expectExceptionMessage("a rule names the argument '<table>', which 'demo' does not declare");
 
         (new Rules(Choices::argument('table', ['users'])))->verify(self::definition());
@@ -63,16 +66,17 @@ final class RulesTest extends TestCase
 
     public function testAnUndeclaredOptionIsAProgrammingError(): void
     {
-        $this->expectException(LogicException::class);
+        $this->expectException(UndeclaredOption::class);
         $this->expectExceptionMessage("a rule names the option '--x', which 'demo' does not declare");
 
-        (new Rules(new Needs('x', 'all')))->apply(self::definition(), self::definition()->bind([]));
+        (new Rules(new Needs('x', 'all')))->apply(self::definition(), (new Binder(self::definition()))->bind([]));
     }
 
     public function testApplyGivesTheSpellingOfTheList(): void
     {
         $definition = self::definition();
-        $bound      = self::rules()->apply($definition, $definition->bind(['MySQL', '--responder=JSON', '--all']));
+        $bound      = self::rules()
+            ->apply($definition, (new Binder($definition))->bind(['MySQL', '--responder=JSON', '--all']));
 
         $this->assertSame('mysql', $bound->argument('driver'));
         $this->assertSame('json', $bound->option('responder'));
@@ -86,13 +90,14 @@ final class RulesTest extends TestCase
     public function testApplyKeepsAValueThatTheUserDidNotGive(): void
     {
         $definition = self::definition();
-        $bound      = self::rules()->apply($definition, $definition->bind([]));
+        $bound      = self::rules()->apply($definition, (new Binder($definition))->bind([]));
 
         $this->assertNull($bound->argument('driver'));
         $this->assertSame('json', $bound->option('responder'));
         $this->assertFalse($bound->hasOption('responder'));
 
-        $bound = (new Rules(Choices::option('responder', ['view'])))->apply($definition, $definition->bind([]));
+        $bound = (new Rules(Choices::option('responder', ['view'])))
+            ->apply($definition, (new Binder($definition))->bind([]));
 
         $this->assertSame('json', $bound->option('responder'));
     }
@@ -109,7 +114,7 @@ final class RulesTest extends TestCase
 
     public function testChoicesOnAFlagIsAProgrammingError(): void
     {
-        $this->expectException(LogicException::class);
+        $this->expectException(ChoicesOnAFlag::class);
         $this->expectExceptionMessage("a Choices rule needs an option with a value: '--all'");
 
         (new Rules(Choices::option('all', ['yes'])))->verify(self::definition());
@@ -160,10 +165,10 @@ final class RulesTest extends TestCase
     {
         $definition = self::definition();
 
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownChoice::class);
         $this->expectExceptionMessage("unknown responder 'xml'; expected json or view");
 
-        self::rules()->apply($definition, $definition->bind(['oracle', '--stub=x', '--responder=xml']));
+        self::rules()->apply($definition, (new Binder($definition))->bind(['oracle', '--stub=x', '--responder=xml']));
     }
 
     public function testTheLinesHaveAHeading(): void

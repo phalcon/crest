@@ -16,6 +16,7 @@ namespace Crest\Tests\Unit\Command\Event;
 use Crest\Command\Event\ListCommand;
 use Crest\Commands;
 use Crest\Console\Kernel;
+use Crest\Console\Output;
 use Crest\Console\Registry;
 use Crest\Tests\Support\CapturesOutput;
 use Crest\Tests\Support\Project\CallableEventsFront;
@@ -157,9 +158,7 @@ final class ListCommandTest extends TestCase
             Commands::NAME,
             $registry,
             Commands::PACKAGE,
-            $this->stdout,
-            $this->stderr,
-            false
+            new Output($this->stdout, $this->stderr, false)
         );
 
         return $kernel->handle(['crest', 'event:list', '--directory', $this->root]);

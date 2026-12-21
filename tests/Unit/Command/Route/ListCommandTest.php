@@ -15,9 +15,11 @@ namespace Crest\Tests\Unit\Command\Route;
 
 use Crest\Command\Route\ListCommand;
 use Crest\Commands;
+use Crest\Console\GlobalOptions;
 use Crest\Console\Input;
 use Crest\Console\Kernel;
 use Crest\Console\Output;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Registry;
 use Crest\Contracts\Generator\Action\ActionResolver;
 use Crest\Tests\Support\ADR\StubActionResolver;
@@ -85,7 +87,7 @@ final class ListCommandTest extends TestCase
         $status = $command->handle(
             new Input(
                 'route:list',
-                $command->define()->merge(Kernel::globals())->bind(['--directory', $this->root])
+                (new Binder($command->define()->merge(GlobalOptions::globals())))->bind(['--directory', $this->root])
             ),
             new Output($this->stdout, $this->stderr, false)
         );
@@ -124,7 +126,7 @@ final class ListCommandTest extends TestCase
         $status = $command->handle(
             new Input(
                 'route:list',
-                $command->define()->merge(Kernel::globals())->bind(['--directory', $this->root])
+                (new Binder($command->define()->merge(GlobalOptions::globals())))->bind(['--directory', $this->root])
             ),
             new Output($this->stdout, $this->stderr, false)
         );
@@ -289,7 +291,7 @@ final class ListCommandTest extends TestCase
         $status = $command->handle(
             new Input(
                 'route:list',
-                $command->define()->merge(Kernel::globals())->bind(['--directory', $this->root])
+                (new Binder($command->define()->merge(GlobalOptions::globals())))->bind(['--directory', $this->root])
             ),
             new Output($this->stdout, $this->stderr, false)
         );
@@ -325,9 +327,7 @@ final class ListCommandTest extends TestCase
             Commands::NAME,
             $registry,
             Commands::PACKAGE,
-            $this->stdout,
-            $this->stderr,
-            false
+            new Output($this->stdout, $this->stderr, false)
         );
 
         return $kernel->handle(['crest', 'route:list', '--directory', $this->root]);

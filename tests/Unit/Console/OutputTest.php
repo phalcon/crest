@@ -13,26 +13,17 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\InvalidAnswer;
+use Crest\Console\Exceptions\NoAnswer;
 use Crest\Console\Output;
-use Crest\Console\Parsing\Definition;
-use Crest\Console\Parsing\Option;
-use Crest\Console\Parsing\OptionMode;
 use Crest\Tests\Support\CapturesOutput;
 use PHPUnit\Framework\TestCase;
-
-use function explode;
-use function range;
 
 use const PHP_EOL;
 
 final class OutputTest extends TestCase
 {
     use CapturesOutput;
-
-    private const MENU = ['about' => 'Show the tool', 'make:model' => 'Create a model'];
-
-    private const THREE = ['a' => 'The first', 'b' => 'The second', 'c' => 'The third'];
 
     protected function setUp(): void
     {
@@ -68,17 +59,6 @@ final class OutputTest extends TestCase
     {
         yield 'empty' => [''];
         yield 'the root folder' => ['/'];
-    }
-
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public static function valueMarkers(): iterable
-    {
-        yield 'no value' => ['force', '--force'];
-        yield 'a value' => ['exclude=s', '--exclude=<value>'];
-        yield 'an optional value' => ['output=s?', '--output[=<value>]'];
-        yield 'a list' => ['fields=l', '--fields=<value,...>'];
     }
 
     public function testAliasChangesEachWrite(): void
@@ -220,7 +200,7 @@ final class OutputTest extends TestCase
         try {
             $this->interactive()->ask('Namespace', 'App');
             $this->fail('ask() did not stop');
-        } catch (Exception $exception) {
+        } catch (NoAnswer $exception) {
             $this->assertSame('no answer; input ended', $exception->getMessage());
         }
 
@@ -243,7 +223,7 @@ final class OutputTest extends TestCase
         // Without interaction, crest cannot ask again.
         $output = new Output($this->stdout, $this->stderr, false, $this->stdin, false);
 
-        $this->expectException(Exception::class);
+        $this->expectException(InvalidAnswer::class);
         $this->expectExceptionMessage('bad default');
 
         $output->ask('Name', 'x', static fn (string $answer): string => 'bad default');
@@ -311,44 +291,6 @@ final class OutputTest extends TestCase
         $this->assertSame('host', $this->interactive()->choice('Runtime', ['host', 'docker'], 'host'));
     }
 
-    public function testDescribeJoinsTheDefault(): void
-    {
-        $this->assertSame(
-            'PHP version. Default: 8.4',
-            Output::describe(new Option('php', null, OptionMode::Required, '8.4', 'PHP version'))
-        );
-        $this->assertSame(
-            'Default: 8.4',
-            Output::describe(new Option('php', null, OptionMode::Required, '8.4', ''))
-        );
-    }
-
-    public function testDescribeJoinsTheDefaultOfANumber(): void
-    {
-        $this->assertSame(
-            'Port. Default: 8080',
-            Output::describe(new Option('port', null, OptionMode::Required, 8080, 'Port'))
-        );
-        $this->assertSame(
-            'Ratio. Default: 0.5',
-            Output::describe(new Option('ratio', null, OptionMode::Required, 0.5, 'Ratio'))
-        );
-    }
-
-    public function testDescribeShowsNoDefaultForABooleanOrAList(): void
-    {
-        $this->assertSame('Force', Output::describe(new Option('force', null, OptionMode::None, false, 'Force')));
-        $this->assertSame('Fields', Output::describe(new Option('fields', null, OptionMode::List, [], 'Fields')));
-    }
-
-    public function testDescribeWritesOneFullStopBeforeTheDefault(): void
-    {
-        $this->assertSame(
-            'The PHP version. Default: 8.4',
-            Output::describe(new Option('php', null, OptionMode::Required, '8.4', 'The PHP version.'))
-        );
-    }
-
     public function testDisableInteractionStopsTheQuestions(): void
     {
         $this->answers("Shop\n");
@@ -398,14 +340,6 @@ final class OutputTest extends TestCase
         $output->error('it broke');
 
         $this->assertSame("\033[31mit broke\033[0m" . PHP_EOL, $this->readStderr());
-    }
-
-    public function testFlagHasNoShortName(): void
-    {
-        $this->assertSame(
-            '--exclude=<value>',
-            Output::flag(new Option('exclude', 'x', OptionMode::Required, null, 'Tables'))
-        );
     }
 
     public function testInteractionFollowsTheTerminalByDefault(): void
@@ -479,118 +413,6 @@ final class OutputTest extends TestCase
         }
     }
 
-    public function testPickAsksAgainAfterAWrongAnswer(): void
-    {
-        $this->answers("1,,2\n4\nx\n2\n");
-
-        $this->assertSame(['b'], $this->interactive()->pick('Change any options?', self::THREE));
-
-        $stderr = $this->readStderr();
-
-        $this->assertStringContainsString("'1,,2' is not a list of numbers from 1 to 3", $stderr);
-        $this->assertStringContainsString("'4' is not a list of numbers from 1 to 3", $stderr);
-        $this->assertStringContainsString("'x' is not a list of numbers from 1 to 3", $stderr);
-    }
-
-    public function testPickGivesNothingWhenTheRunIsNotInteractive(): void
-    {
-        $this->answers("1\n");
-
-        $output = new Output($this->stdout, $this->stderr, false, $this->stdin, false);
-
-        $this->assertSame([], $output->pick('Change any options?', self::THREE));
-        $this->assertSame('', $this->readStdout());
-        $this->assertSame('', $this->readStderr());
-    }
-
-    public function testPickTakesEachKeyOneTime(): void
-    {
-        $this->answers("2,2\n");
-
-        $this->assertSame(['b'], $this->interactive()->pick('Change any options?', self::THREE));
-    }
-
-    public function testPickTakesNumbersSeparatedByCommas(): void
-    {
-        $this->answers(" 3, 1 \n");
-
-        $this->assertSame(['a', 'c'], $this->interactive()->pick('Change any options?', self::THREE));
-        $this->assertSame(
-            '  [1] a  The first' . PHP_EOL . '  [2] b  The second' . PHP_EOL . '  [3] c  The third' . PHP_EOL
-            . 'Change any options?: ',
-            $this->readStderr()
-        );
-    }
-
-    public function testPickWithAnEmptyAnswerGivesNothing(): void
-    {
-        $this->answers("\n");
-
-        $this->assertSame([], $this->interactive()->pick('Change any options?', self::THREE));
-    }
-
-    public function testPickWithNoItemsAsksNothing(): void
-    {
-        $this->answers("1\n");
-
-        $this->assertSame([], $this->interactive()->pick('Change any options?', []));
-        $this->assertSame('', $this->readStderr());
-    }
-
-    public function testSelectAsksAgainAfterAWrongAnswer(): void
-    {
-        $this->answers("0\n3\nabc\n1\n");
-
-        $this->assertSame('about', $this->interactive()->select('What do you want to do?', self::MENU));
-
-        $stderr = $this->readStderr();
-
-        $this->assertStringContainsString("'0' is not a number from 1 to 2, or a name of the list", $stderr);
-        $this->assertStringContainsString("'3' is not a number from 1 to 2, or a name of the list", $stderr);
-        $this->assertStringContainsString("'abc' is not a number from 1 to 2, or a name of the list", $stderr);
-    }
-
-    public function testSelectStopsWhenThereIsNothingToSelect(): void
-    {
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('there is nothing to select');
-
-        $this->interactive()->select('What do you want to do?', []);
-    }
-
-    public function testSelectStopsWhenTheRunIsNotInteractive(): void
-    {
-        $output = new Output($this->stdout, $this->stderr, false, $this->stdin, false);
-
-        try {
-            $output->select('What do you want to do?', self::MENU);
-            $this->fail('select() gave an answer without a question');
-        } catch (Exception $exception) {
-            $this->assertSame("'' is not a number from 1 to 2, or a name of the list", $exception->getMessage());
-        }
-
-        $this->assertSame('', $this->readStderr());
-    }
-
-    public function testSelectTakesAName(): void
-    {
-        $this->answers("about\n");
-
-        $this->assertSame('about', $this->interactive()->select('What do you want to do?', self::MENU));
-    }
-
-    public function testSelectTakesANumber(): void
-    {
-        $this->answers("2\n");
-
-        $this->assertSame('make:model', $this->interactive()->select('What do you want to do?', self::MENU));
-        $this->assertSame(
-            '  [1] about       Show the tool' . PHP_EOL . '  [2] make:model  Create a model' . PHP_EOL
-            . 'What do you want to do?: ',
-            $this->readStderr()
-        );
-    }
-
     public function testSuccessIsUndecoratedWhenDecorationIsOff(): void
     {
         $output = new Output($this->stdout, $this->stderr, false);
@@ -607,69 +429,6 @@ final class OutputTest extends TestCase
         $output->success('done');
 
         $this->assertSame("\033[32mdone\033[0m" . PHP_EOL, $this->readStdout());
-    }
-
-    public function testSuggestChecksTheAnswer(): void
-    {
-        $this->answers("\n2\n");
-
-        $value = $this->interactive()->suggest(
-            'table',
-            ['invoices', 'users'],
-            '',
-            static fn (string $answer): ?string => '' === $answer ? 'a value is required' : null
-        );
-
-        $this->assertSame('users', $value);
-        $this->assertStringContainsString('a value is required', $this->readStderr());
-    }
-
-    public function testSuggestShowsANameOfDigits(): void
-    {
-        $this->answers("1\n");
-
-        $this->assertSame('2024', $this->interactive()->suggest('table', ['2024', 'users'], ''));
-        $this->assertStringStartsWith('  [1] 2024' . PHP_EOL . '  [2] users' . PHP_EOL, $this->readStderr());
-    }
-
-    public function testSuggestShowsNothingWhenTheRunIsNotInteractive(): void
-    {
-        $output = new Output($this->stdout, $this->stderr, false, $this->stdin, false);
-
-        $this->assertSame('users', $output->suggest('table', ['invoices'], 'users'));
-        $this->assertSame('', $this->readStderr());
-    }
-
-    public function testSuggestTakesANameOfDigitsBeforeANumber(): void
-    {
-        $this->answers("2\n");
-
-        $this->assertSame('2', $this->interactive()->suggest('table', ['2', '5', 'users'], ''));
-    }
-
-    public function testSuggestTakesANumberOrAName(): void
-    {
-        $this->answers("2\nother\n\n3\n");
-
-        $output = $this->interactive();
-
-        $this->assertSame('users', $output->suggest('table', ['invoices', 'users'], 'x'));
-        $this->assertSame('other', $output->suggest('table', ['invoices', 'users'], 'x'));
-        $this->assertSame('x', $output->suggest('table', ['invoices', 'users'], 'x'));
-        $this->assertSame('3', $output->suggest('table', ['invoices', 'users'], 'x'));
-        $this->assertStringStartsWith(
-            '  [1] invoices' . PHP_EOL . '  [2] users' . PHP_EOL . 'table [x]: ',
-            $this->readStderr()
-        );
-    }
-
-    public function testSynopsisIsTheUsageLineWithoutThePrefix(): void
-    {
-        $definition = Definition::for('make:action')
-            ->argument('method', true)
-            ->option('force');
-
-        $this->assertSame('crest make:action <method> [options]', Output::synopsis('crest', $definition));
     }
 
     public function testTableGivesAnEntirelyEmptyColumnNoWidth(): void
@@ -733,23 +492,6 @@ final class OutputTest extends TestCase
         $this->assertStringEndsWith('y  z' . PHP_EOL, $this->readStdout());
     }
 
-    public function testTheNumbersArePaddedToTheWidestNumber(): void
-    {
-        $this->answers("10\n");
-
-        $items = [];
-        foreach (range(1, 10) as $number) {
-            $items['k' . $number] = '';
-        }
-
-        $this->assertSame('k10', $this->interactive()->select('Pick', $items));
-
-        $rows = explode(PHP_EOL, $this->readStderr());
-
-        $this->assertSame('  [ 1] k1', $rows[0]);
-        $this->assertSame('  [10] k10', $rows[9]);
-    }
-
     public function testUndecoratedIsDetectedForANonTtyStream(): void
     {
         // php://memory is never a tty, so auto-detection must settle on
@@ -761,207 +503,6 @@ final class OutputTest extends TestCase
         $output->success('done');
 
         $this->assertSame('done' . PHP_EOL, $this->readStdout());
-    }
-
-    public function testUsageAddsTheDefaultOfAnOption(): void
-    {
-        $definition = Definition::for('new')->option('php=s', 'PHP version', '8.4');
-
-        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
-
-        $this->assertStringContainsString(
-            '  --php=<value>  PHP version. Default: 8.4' . PHP_EOL,
-            $this->readStdout()
-        );
-    }
-
-    public function testUsageBracketsRequiredAndOptionalArgumentsDifferently(): void
-    {
-        $definition = Definition::for('make:action')
-            ->argument('method', true)
-            ->argument('suffix', false);
-
-        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
-
-        $this->assertStringContainsString('Usage: crest make:action <method> [suffix]', $this->readStdout());
-    }
-
-    public function testUsageOmitsTheDescriptionBlockWhenThereIsNone(): void
-    {
-        $definition = Definition::for('bare');
-
-        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
-
-        // With no description, no arguments and no options the whole block is
-        // a single usage line - no leading blank, no section headings.
-        $this->assertSame('Usage: crest bare' . PHP_EOL, $this->readStdout());
-    }
-
-    public function testUsageOmitsTheOptionsMarkerWhenNoneAreDeclared(): void
-    {
-        $definition = Definition::for('bare')->argument('only', true);
-
-        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
-
-        $output = $this->readStdout();
-
-        $this->assertStringContainsString('Usage: crest bare <only>', $output);
-        $this->assertStringNotContainsString('[options]', $output);
-        $this->assertStringNotContainsString('Options:', $output);
-    }
-
-    public function testUsageRendersDescriptionArgumentsAndOptions(): void
-    {
-        $definition = Definition::for('make:action', 'Create an action')
-            ->argument('method', true, 'HTTP method')
-            ->option('force|f', 'Overwrite');
-
-        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
-
-        $expected = 'Create an action' . PHP_EOL
-            . PHP_EOL
-            . 'Usage: crest make:action <method> [options]' . PHP_EOL
-            . PHP_EOL
-            . 'Arguments:' . PHP_EOL
-            . '  method  HTTP method' . PHP_EOL
-            . PHP_EOL
-            . 'Options:' . PHP_EOL
-            . '  --force, -f  Overwrite' . PHP_EOL;
-
-        $this->assertSame($expected, $this->readStdout());
-    }
-
-    public function testUsageShowsNoDefaultForAFlagOrAnEmptyString(): void
-    {
-        $definition = Definition::for('make:module')
-            ->option('force', 'Overwrite')
-            ->option('name=s', 'Name', '');
-
-        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
-
-        $this->assertStringNotContainsString('Default:', $this->readStdout());
-    }
-
-    public function testUsageShowsTheAliasesAndTheNotesLast(): void
-    {
-        $definition = Definition::for('about');
-
-        (new Output($this->stdout, $this->stderr, false))
-            ->usage('crest', $definition, ['info', 'i'], ['Flavors: adr, mvc']);
-
-        $expected = 'Usage: crest about' . PHP_EOL
-            . PHP_EOL
-            . 'Aliases: info, i' . PHP_EOL
-            . 'Flavors: adr, mvc' . PHP_EOL;
-
-        $this->assertSame($expected, $this->readStdout());
-    }
-
-    public function testUsageShowsTheExamplesWithTheToolName(): void
-    {
-        $definition = Definition::for('make:model')
-            ->example('make:model users')
-            ->example('make:model --all', 'all the tables')
-            ->example('make:model users --force', 'overwrite');
-
-        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
-
-        $expected = 'Usage: crest make:model' . PHP_EOL
-            . PHP_EOL
-            . 'Examples:' . PHP_EOL
-            . '  crest make:model users' . PHP_EOL
-            . '  crest make:model --all          # all the tables' . PHP_EOL
-            . '  crest make:model users --force  # overwrite' . PHP_EOL;
-
-        $this->assertSame($expected, $this->readStdout());
-    }
-
-    public function testUsageShowsTheHelpTextAfterTheUsageLine(): void
-    {
-        $definition = Definition::for('make:model', 'Create a model')
-            ->argument('table', false, 'Table name')
-            ->help("One.\n\nTwo.");
-
-        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
-
-        $expected = 'Create a model' . PHP_EOL
-            . PHP_EOL
-            . 'Usage: crest make:model [table]' . PHP_EOL
-            . PHP_EOL
-            . 'One.' . PHP_EOL
-            . PHP_EOL
-            . 'Two.' . PHP_EOL
-            . PHP_EOL
-            . 'Arguments:' . PHP_EOL
-            . '  table  Table name' . PHP_EOL;
-
-        $this->assertSame($expected, $this->readStdout());
-    }
-
-    public function testUsageShowsTheNotesWithoutAliases(): void
-    {
-        $definition = Definition::for('about');
-
-        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition, [], ['Note']);
-
-        $this->assertSame('Usage: crest about' . PHP_EOL . PHP_EOL . 'Note' . PHP_EOL, $this->readStdout());
-    }
-
-    public function testUsageShowsTheShortNameAfterTheMarker(): void
-    {
-        $definition = Definition::for('make:model')->option('exclude|x=s', 'Tables');
-
-        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
-
-        $this->assertStringContainsString('  --exclude=<value>, -x  Tables' . PHP_EOL, $this->readStdout());
-    }
-
-    /**
-     * @dataProvider valueMarkers
-     */
-    public function testUsageShowsTheValueMarkerOfEachMode(string $spec, string $marker): void
-    {
-        $definition = Definition::for('make:model')->option($spec, 'Text');
-
-        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
-
-        $this->assertStringContainsString('  ' . $marker . '  Text' . PHP_EOL, $this->readStdout());
-    }
-
-    public function testUsageSkipsTheArgumentsSectionWhenThereAreNone(): void
-    {
-        $definition = Definition::for('about')->option('trace', 'Trace');
-
-        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition);
-
-        $output = $this->readStdout();
-
-        $this->assertStringNotContainsString('Arguments:', $output);
-        $this->assertStringContainsString('Options:', $output);
-        $this->assertStringContainsString('  --trace  Trace', $output);
-    }
-
-    public function testUsageWithoutTheNewPartsIsAsBefore(): void
-    {
-        // A command of a package that does not use the help text, the
-        // examples, the aliases or the notes: no new block, no new empty line.
-        $definition = Definition::for('make:action', 'Create an action')
-            ->argument('method', true, 'HTTP method')
-            ->option('force|f', 'Overwrite');
-
-        (new Output($this->stdout, $this->stderr, false))->usage('crest', $definition, [], []);
-
-        $expected = 'Create an action' . PHP_EOL
-            . PHP_EOL
-            . 'Usage: crest make:action <method> [options]' . PHP_EOL
-            . PHP_EOL
-            . 'Arguments:' . PHP_EOL
-            . '  method  HTTP method' . PHP_EOL
-            . PHP_EOL
-            . 'Options:' . PHP_EOL
-            . '  --force, -f  Overwrite' . PHP_EOL;
-
-        $this->assertSame($expected, $this->readStdout());
     }
 
     public function testWriteEmitsNoTrailingNewline(): void

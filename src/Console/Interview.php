@@ -15,6 +15,7 @@ namespace Crest\Console;
 
 use Closure;
 use Crest\Console\Exceptions\Exception;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Parsing\Option;
 use Crest\Console\Parsing\OptionMode;
@@ -144,7 +145,7 @@ final class Interview
             $tokens  = self::tokens($definition, $options, $arguments);
 
             try {
-                $rules->apply($definition, $definition->bind($tokens));
+                $rules->apply($definition, (new Binder($definition))->bind($tokens));
 
                 return $tokens;
             } catch (Exception $exception) {
@@ -229,12 +230,12 @@ final class Interview
         $byFlag = [];
         $items  = [];
         foreach ($definition->getOptions() as $option) {
-            $byFlag[Output::flag($option)] = $option;
-            $items[Output::flag($option)]  = Output::describe($option);
+            $byFlag[UsageRenderer::flag($option)] = $option;
+            $items[UsageRenderer::flag($option)]  = UsageRenderer::describe($option);
         }
 
         $tokens = [];
-        foreach ($this->output->pick('Change any options?', $items) as $flag) {
+        foreach ((new Prompt($this->output))->pick('Change any options?', $items) as $flag) {
             $tokens[] = $this->token($byFlag[$flag], $rules->choices($byFlag[$flag]));
         }
 
@@ -290,7 +291,7 @@ final class Interview
         }
 
         if (null !== $offered) {
-            return $this->output->suggest($question, $offered, $default, $check);
+            return (new Prompt($this->output))->suggest($question, $offered, $default, $check);
         }
 
         return $this->output->ask($question, $default, $check);

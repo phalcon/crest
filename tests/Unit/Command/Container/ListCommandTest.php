@@ -16,6 +16,7 @@ namespace Crest\Tests\Unit\Command\Container;
 use Crest\Command\Container\ListCommand;
 use Crest\Commands;
 use Crest\Console\Kernel;
+use Crest\Console\Output;
 use Crest\Console\Registry;
 use Crest\Tests\Support\CapturesOutput;
 use Crest\Tests\Support\Project\EmptyFront;
@@ -195,9 +196,7 @@ final class ListCommandTest extends TestCase
             Commands::NAME,
             $registry,
             Commands::PACKAGE,
-            $this->stdout,
-            $this->stderr,
-            false
+            new Output($this->stdout, $this->stderr, false)
         );
 
         return $kernel->handle(['crest', 'container:list', '--directory', $this->root]);

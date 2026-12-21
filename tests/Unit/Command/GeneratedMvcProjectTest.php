@@ -17,10 +17,11 @@ use Closure;
 use Crest\Command\Make\ControllerCommand;
 use Crest\Command\Make\ModuleCommand;
 use Crest\Command\NewCommand;
+use Crest\Console\GlobalOptions;
 use Crest\Console\Input;
-use Crest\Console\Kernel;
 use Crest\Console\Output;
 use Crest\Console\PackageVersion;
+use Crest\Console\Parsing\Binder;
 use Crest\Project\Bootstrap;
 use Crest\Project\Config;
 use Crest\Project\Flavor;
@@ -151,8 +152,7 @@ final class GeneratedMvcProjectTest extends TestCase
         $status = $command->handle(
             new Input(
                 'make:controller',
-                $command->define()
-                    ->merge(Kernel::globals())
+                (new Binder($command->define()->merge(GlobalOptions::globals())))
                     ->bind(['Users', '--directory', $this->project])
             ),
             new Output($this->stdout, $this->stderr, false)
@@ -182,7 +182,8 @@ final class GeneratedMvcProjectTest extends TestCase
             $module->handle(
                 new Input(
                     'make:module',
-                    $module->define()->merge(Kernel::globals())->bind(['admin', '--directory', $this->project])
+                    (new Binder($module->define()->merge(GlobalOptions::globals())))
+                        ->bind(['admin', '--directory', $this->project])
                 ),
                 $output
             )
@@ -195,8 +196,7 @@ final class GeneratedMvcProjectTest extends TestCase
             $controller->handle(
                 new Input(
                     'make:controller',
-                    $controller->define()
-                        ->merge(Kernel::globals())
+                    (new Binder($controller->define()->merge(GlobalOptions::globals())))
                         ->bind(['Index', '--module=admin', '--directory', $this->project])
                 ),
                 $output

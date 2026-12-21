@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Console\Rules;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\ArgumentAndOptionGiven;
+use Crest\Console\Exceptions\ArgumentOrOptionMissing;
+use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Bound;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\OneOf;
@@ -26,10 +28,11 @@ final class OneOfTest extends TestCase
      */
     private static function bind(array $tokens): Bound
     {
-        return Definition::for('demo')
+        $definition = Definition::for('demo')
             ->argument('table')
-            ->option('all')
-            ->bind($tokens);
+            ->option('all');
+
+        return (new Binder($definition))->bind($tokens);
     }
 
     private static function rule(): OneOf
@@ -39,7 +42,7 @@ final class OneOfTest extends TestCase
 
     public function testAnEmptyTableIsNone(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ArgumentOrOptionMissing::class);
         $this->expectExceptionMessage('give <table> or --all');
 
         self::rule()->check(self::bind(['']));
@@ -47,7 +50,7 @@ final class OneOfTest extends TestCase
 
     public function testBothBreakTheRule(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ArgumentAndOptionGiven::class);
         $this->expectExceptionMessage('give <table> or --all, not both');
 
         self::rule()->check(self::bind(['users', '--all']));
@@ -55,7 +58,7 @@ final class OneOfTest extends TestCase
 
     public function testNoneBreaksTheRule(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ArgumentOrOptionMissing::class);
         $this->expectExceptionMessageMatches('/^give <table> or --all$/');
 
         self::rule()->check(self::bind([]));

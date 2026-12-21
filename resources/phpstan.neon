@@ -10,11 +10,11 @@ parameters:
         - %currentWorkingDirectory%/vendor/autoload.php
     treatPhpDocTypesAsCertain: false
     ignoreErrors:
-        # Registry::discover() checks for Composer 1 and early 2.0 releases.
+        # Discovery::commands() checks for Composer 1 and early 2.0 releases.
         # phpstan sees only the Composer in vendor/, which has the method.
         -
             identifier: function.alreadyNarrowedType
-            path: %currentWorkingDirectory%/src/Console/Registry.php
+            path: %currentWorkingDirectory%/src/Console/Discovery.php
             count: 1
         # The test gives a SQLite key with no referenced columns as Phalcon
         # gave it before cphalcon 5.24.1: null in referencedColumns (#87).

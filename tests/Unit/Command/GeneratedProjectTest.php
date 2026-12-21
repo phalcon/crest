@@ -16,10 +16,11 @@ namespace Crest\Tests\Unit\Command;
 use Closure;
 use Crest\Command\Make\ActionCommand;
 use Crest\Command\NewCommand;
+use Crest\Console\GlobalOptions;
 use Crest\Console\Input;
-use Crest\Console\Kernel;
 use Crest\Console\Output;
 use Crest\Console\PackageVersion;
+use Crest\Console\Parsing\Binder;
 use Crest\Project\Bootstrap;
 use Crest\Project\Config;
 use Crest\Project\Flavor;
@@ -182,8 +183,7 @@ final class GeneratedProjectTest extends TestCase
         $command->handle(
             new Input(
                 'make:action',
-                $command->define()
-                    ->merge(Kernel::globals())
+                (new Binder($command->define()->merge(GlobalOptions::globals())))
                     ->bind(['GET', '/hello', '--directory', $this->project])
             ),
             new Output($this->stdout, $this->stderr, false)

@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Console\Rules;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Console\Exceptions\ExclusiveOptions;
 use Crest\Console\Parsing\Bound;
 use Crest\Contracts\Console\Rules\Rule;
 
@@ -40,7 +40,7 @@ final class Excludes implements Rule
     public function check(Bound $bound): void
     {
         if (Given::option($bound, $this->first) && Given::option($bound, $this->second)) {
-            throw new Exception(sprintf('pass --%s or --%s, not both', $this->first, $this->second));
+            throw new ExclusiveOptions($this->first, $this->second);
         }
     }
 
