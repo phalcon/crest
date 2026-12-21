@@ -15,6 +15,7 @@ namespace Crest\Tests\Database\Command\Guide;
 
 use Crest\Command\Guide\ProjectTables;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use Crest\Tests\Support\Migrations\CustomerNamesViewMigration;
@@ -53,13 +54,19 @@ final class ProjectTablesTest extends AbstractDatabaseTestCase
     {
         $this->writeCrestPhp("['flavor' => 'adr', 'bootstrap' => \\" . DataMapperFront::class . '::class]');
 
-        $this->assertSame(['customers', 'users'], ProjectTables::of(Config::discover($this->root)));
+        $this->assertSame(
+            ['customers', 'users'],
+            ProjectTables::of(Config::discover(new ProjectSelector($this->root)))
+        );
     }
 
     public function testAnMvcProjectGivesTheTables(): void
     {
         $this->writeCrestPhp("['flavor' => 'mvc', 'bootstrap' => \\" . DatabaseFront::class . '::class]');
 
-        $this->assertSame(['customers', 'users'], ProjectTables::of(Config::discover($this->root)));
+        $this->assertSame(
+            ['customers', 'users'],
+            ProjectTables::of(Config::discover(new ProjectSelector($this->root)))
+        );
     }
 }

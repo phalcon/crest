@@ -13,6 +13,10 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Command;
 
+use Crest\Command\Project;
+use Crest\Console\GlobalOptions;
+use Crest\Console\Input;
+use Crest\Console\Parsing\Binder;
 use Crest\Tests\Support\Console\ContextCommand;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use PHPUnit\Framework\TestCase;
@@ -47,6 +51,14 @@ final class ProjectTest extends TestCase
         );
     }
 
+    public function testTheSelectorHoldsTheDirectoryAndTheConfigFile(): void
+    {
+        $selector = Project::selector($this->input(['--directory', '/app', '--config', 'other.php']));
+
+        $this->assertSame('/app', $selector->directory);
+        $this->assertSame('other.php', $selector->configFile);
+    }
+
     public function testWithoutCrestPhpThePackageCommandGetsTheInitHint(): void
     {
         unlink($this->root . '/crest.php');
@@ -55,5 +67,26 @@ final class ProjectTest extends TestCase
 
         $this->assertSame(1, $status);
         $this->assertStringContainsString("no crest.php found; run 'crest init'", $this->readStderr());
+    }
+
+    public function testWithoutTheOptionsTheSelectorHoldsNothing(): void
+    {
+        $selector = Project::selector($this->input([]));
+
+        $this->assertNull($selector->directory);
+        $this->assertNull($selector->configFile);
+    }
+
+    /**
+     * The input of a call of the context command.
+     *
+     * @param list<string> $tokens
+     */
+    private function input(array $tokens): Input
+    {
+        return new Input(
+            'context',
+            (new Binder((new ContextCommand())->define()->merge(GlobalOptions::globals())))->bind($tokens)
+        );
     }
 }

@@ -15,6 +15,7 @@ namespace Crest\Tests\Database\Command\Make;
 
 use Crest\Paths;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\Migrations\CustomersMigration;
 use Crest\Tests\Support\Migrations\InvoicesMigration;
@@ -656,7 +657,7 @@ final class ModelCommandNamesTest extends AbstractDatabaseTestCase
         Di::setDefault((new DatabaseFront())->boot());
 
         /** @var class-string<Model> $class */
-        $class = Config::discover($this->root)->namespaceFor('model') . '\\Pets';
+        $class = Config::discover(new ProjectSelector($this->root))->namespaceFor('model') . '\\Pets';
         $pet   = $class::findFirst();
 
         $this->assertInstanceOf(Model::class, $pet);

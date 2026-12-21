@@ -24,6 +24,7 @@ use Crest\Console\Parsing\Binder;
 use Crest\Flavor\Flavor;
 use Crest\Project\Bootstrap;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use ParseError;
 use Phalcon\ADR\Front\AbstractHttpFront;
@@ -130,7 +131,7 @@ final class GeneratedProjectTest extends TestCase
         // services. The container keeps the definition, and makes nothing.
         $this->project = $this->generate('shop-db', self::DATABASE_NAMESPACE, ['--database', 'mysql']);
 
-        $container = Bootstrap::container(Config::discover($this->project));
+        $container = Bootstrap::container(Config::discover(new ProjectSelector($this->project)));
 
         if (false === $container instanceof Container) {
             $this->fail('the front did not return a Phalcon container');
@@ -146,7 +147,7 @@ final class GeneratedProjectTest extends TestCase
     {
         $this->assertInstanceOf(
             Container::class,
-            Bootstrap::container(Config::discover($this->project))
+            Bootstrap::container(Config::discover(new ProjectSelector($this->project)))
         );
     }
 
@@ -196,7 +197,7 @@ final class GeneratedProjectTest extends TestCase
 
     public function testTheGeneratedConfigurationIsReadByCrest(): void
     {
-        $config = Config::discover($this->project);
+        $config = Config::discover(new ProjectSelector($this->project));
 
         $this->assertSame(Flavor::ADR, $config->flavor());
         $this->assertSame(self::ROOT_NAMESPACE, $config->namespace());
@@ -279,7 +280,7 @@ final class GeneratedProjectTest extends TestCase
         // The class that crest.php names, as Bootstrap reads it. A literal
         // class name here would make PHPStan look for a class that exists only
         // at run time.
-        $class = Config::discover($this->project)->bootstrap();
+        $class = Config::discover(new ProjectSelector($this->project))->bootstrap();
 
         if (null === $class) {
             $this->fail('crest.php names no front controller');

@@ -17,6 +17,7 @@ use Crest\Creation\Settings;
 use Crest\Flavor\Flavor;
 use Crest\Paths;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Project\Runtime;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
@@ -188,7 +189,7 @@ final class SettingsTest extends TestCase
             (new Stub(Paths::stubs(), 'mvc'))->render('project-config', $settings->replacements())
         );
 
-        $this->assertFalse(Config::discover($this->root)->hasViews());
+        $this->assertFalse(Config::discover(new ProjectSelector($this->root))->hasViews());
     }
 
     public function testTheRenderedConfigGivesTheFlavorBack(): void
@@ -202,7 +203,7 @@ final class SettingsTest extends TestCase
             (new Stub(Paths::stubs(), 'mvc'))->render('project-config', $settings->replacements())
         );
 
-        $this->assertSame(Flavor::MVC, Config::discover($this->root)->flavor());
+        $this->assertSame(Flavor::MVC, Config::discover(new ProjectSelector($this->root))->flavor());
     }
 
     public function testTheRenderedConfigReadsBack(): void
@@ -223,7 +224,7 @@ final class SettingsTest extends TestCase
             (new Stub(Paths::stubs(), 'adr'))->render('project-config', $settings->replacements())
         );
 
-        $config = Config::discover($this->root);
+        $config = Config::discover(new ProjectSelector($this->root));
 
         $this->assertSame('Shop', $config->namespace());
         $this->assertSame('Shop\\AppFront', $config->bootstrap());
@@ -254,7 +255,7 @@ final class SettingsTest extends TestCase
 
         $this->assertSame(
             ['camelCase' => true, 'getSet' => false, 'classes' => []],
-            Config::discover($this->root)->models()
+            Config::discover(new ProjectSelector($this->root))->models()
         );
     }
 }

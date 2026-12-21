@@ -25,6 +25,7 @@ use Crest\Console\Parsing\Binder;
 use Crest\Flavor\Flavor;
 use Crest\Project\Bootstrap;
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use ParseError;
 use Phalcon\Di\Di;
@@ -239,7 +240,7 @@ final class GeneratedMvcProjectTest extends TestCase
             (string) file_get_contents($this->project . '/src/AppFront.php')
         );
         $this->assertSame('{"status":"ok"}', $this->get('/', false, false));
-        $this->assertFalse(Config::discover($this->project)->hasViews());
+        $this->assertFalse(Config::discover(new ProjectSelector($this->project))->hasViews());
     }
 
     public function testAVoltProjectShowsTheIndexViewInTheLayout(): void
@@ -252,14 +253,14 @@ final class GeneratedMvcProjectTest extends TestCase
 
         $this->assertStringContainsString('<title>shop-volt</title>', $content);
         $this->assertStringContainsString('<h1>shop-volt</h1>', $content);
-        $this->assertSame('volt', Config::discover($this->project)->templateEngine());
+        $this->assertSame('volt', Config::discover(new ProjectSelector($this->project))->templateEngine());
     }
 
     public function testCrestBootsTheGeneratedFrontController(): void
     {
         $this->assertInstanceOf(
             DiInterface::class,
-            Bootstrap::container(Config::discover($this->project))
+            Bootstrap::container(Config::discover(new ProjectSelector($this->project)))
         );
     }
 
@@ -344,7 +345,7 @@ final class GeneratedMvcProjectTest extends TestCase
 
     public function testTheGeneratedConfigurationIsReadByCrest(): void
     {
-        $config = Config::discover($this->project);
+        $config = Config::discover(new ProjectSelector($this->project));
 
         $this->assertSame(Flavor::MVC, $config->flavor());
         $this->assertSame(self::ROOT_NAMESPACE, $config->namespace());
@@ -367,7 +368,7 @@ final class GeneratedMvcProjectTest extends TestCase
         // With no provider, /users/create gives /users/users.
         $_SERVER['PHP_SELF'] = $phpSelf;
 
-        $container = Bootstrap::container(Config::discover($this->project));
+        $container = Bootstrap::container(Config::discover(new ProjectSelector($this->project)));
 
         if (false === $container instanceof DiInterface) {
             $this->fail('boot() did not return a DI container');
@@ -414,7 +415,7 @@ final class GeneratedMvcProjectTest extends TestCase
      */
     private function dbConfig(): array
     {
-        $container = Bootstrap::container(Config::discover($this->project));
+        $container = Bootstrap::container(Config::discover(new ProjectSelector($this->project)));
 
         if (false === $container instanceof DiInterface) {
             $this->fail('boot() did not return a DI container');
@@ -488,7 +489,7 @@ final class GeneratedMvcProjectTest extends TestCase
         // The class that crest.php names, as Bootstrap reads it. A literal
         // class name here would make PHPStan look for a class that exists only
         // at run time.
-        $class = Config::discover($this->project)->bootstrap();
+        $class = Config::discover(new ProjectSelector($this->project))->bootstrap();
 
         if (null === $class) {
             $this->fail('crest.php names no front controller');

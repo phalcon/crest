@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Database\Command\Make;
 
 use Crest\Project\Config;
+use Crest\Project\ProjectSelector;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\Migrations\CouriersMigration;
 use Crest\Tests\Support\Migrations\DriversMigration;
@@ -230,6 +231,6 @@ final class ModelGetSetRowsTest extends AbstractDatabaseTestCase
 
         Di::setDefault((new DatabaseFront())->boot());
 
-        return Config::discover($this->root)->namespaceFor('model');
+        return Config::discover(new ProjectSelector($this->root))->namespaceFor('model');
     }
 }
