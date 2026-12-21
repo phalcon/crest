@@ -32,7 +32,9 @@ use Crest\Database\Database;
 use Crest\Database\ForeignKeys;
 use Crest\Database\TableList;
 use Crest\Flavor\Flavor;
-use Crest\Generator\Model\BaseAttributes;
+use Crest\Generator\Model\BaseChanges;
+use Crest\Generator\Model\BaseFile;
+use Crest\Generator\Model\BaseFileParser;
 use Crest\Generator\Model\Exceptions\ExcludeWithoutTable;
 use Crest\Generator\Model\Exceptions\PropertyColumnTwice;
 use Crest\Generator\Model\Exceptions\PropertyWithoutColumn;
@@ -186,11 +188,11 @@ final class ModelCommand extends ProjectCommand implements TakesATable
      *
      * @return list<string>
      */
-    private static function accessors(BaseAttributes $base, array $final, bool $getSet, string $baseFile): array
+    private static function accessors(BaseChanges $changes, array $final, bool $getSet, string $baseFile): array
     {
         $lines = [];
 
-        foreach ($base->renamedMethods($final, $getSet) ?? [] as [$old, $new]) {
+        foreach ($changes->renamedMethods($final, $getSet) ?? [] as [$old, $new]) {
             $lines[] = null === $new
                 ? sprintf('Removed get%1$s() and set%1$s(): change the code that uses them', $old)
                 : sprintf(
@@ -200,7 +202,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
                 );
         }
 
-        if (true === $getSet && true === $base->withoutAccessors()) {
+        if (true === $getSet && true === $changes->withoutAccessors()) {
             $lines[] = sprintf(
                 'Note: the properties of %s are protected now; code outside the model goes through the getters '
                 . 'and setters',
@@ -228,7 +230,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
      *
      * @param list<string> $tables
      *
-     * @return array{ModelNames, array<string, BaseAttributes|ModelThrowable|StubThrowable>}
+     * @return array{ModelNames, array<string, BaseFile|ModelThrowable|StubThrowable>}
      */
     private static function bases(ModelNames $names, array $tables, string $path): array
     {
@@ -242,7 +244,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
             }
 
             try {
-                $bases[$table] = BaseAttributes::read($file);
+                $bases[$table] = BaseFileParser::read($file);
                 $names         = $names->withStored($table, $bases[$table]->properties, $file);
             } catch (ModelThrowable | StubThrowable $exception) {
                 $bases[$table] = $exception;
@@ -516,7 +518,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
         // each table.
         $columns  = ColumnTypes::ofName($adapter, $names->schemaNames, $table);
         $baseFile = self::baseFile($path, $class);
-        $base     = BaseAttributes::read($baseFile);
+        $base     = BaseFileParser::read($baseFile);
         $names    = $names->withStored($table, $base->properties, $baseFile);
         $final    = $names->columnProperties->properties($table, self::strings($columns));
         $keys     = ForeignKeys::read($adapter, $table, $names->schemaNames);
@@ -761,7 +763,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
                 $base = $bases[$table];
 
                 // A base that crest cannot read fails its table.
-                if (false === $base instanceof BaseAttributes) {
+                if (false === $base instanceof BaseFile) {
                     throw $base;
                 }
 
@@ -968,7 +970,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
         Config $config,
         ModelNames $names,
         ForeignKeys $keys,
-        BaseAttributes $base,
+        BaseFile $base,
         array $columns,
         array $final,
         string $table,
@@ -1010,10 +1012,11 @@ final class ModelCommand extends ProjectCommand implements TakesATable
             $this->checkStubs($config, self::GET_SET_PLACEHOLDERS);
         }
 
-        $renamed = $base->renamed($final);
+        $changes = new BaseChanges($base);
+        $renamed = $changes->renamed($final);
 
         return [
-            'accessors'     => self::accessors($base, $final, $getSet, $baseFile),
+            'accessors'     => self::accessors($changes, $final, $getSet, $baseFile),
             'attributes'    => $names->columnProperties->attributes($table, $list),
             'base'          => $class . self::BASE_SUFFIX,
             'baseFile'      => $baseFile,

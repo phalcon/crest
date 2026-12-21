@@ -96,7 +96,7 @@ final class ModelNames
     }
 
     /**
-     * The PropertyName attributes of the base of the table (BaseAttributes),
+     * The PropertyName attributes of the base of the table (BaseFileParser),
      * and the base, for the errors about the attributes.
      *
      * @param Names $stored

@@ -184,7 +184,7 @@
             // A base that crest cannot read also makes each name of its table
             // stop with the same reason (ModelNames::withFailed()). Without
             // the throw, properties() throws the same message one line later.
-            // The check stays because read() needs a BaseAttributes, and
+            // The check stays because read() needs a BaseFile, and
             // PHPStan holds it to that. The same reason covers the Throw_
             // entry for this method.
             "ignore": ["Crest\\Command\\Make\\ModelCommand::all"]

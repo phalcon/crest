@@ -71,7 +71,7 @@ use const TOKEN_PARSE;
  * @phpstan-import-type Stored from ModelTypes
  * @phpstan-import-type Token from ModelTypes
  */
-final class BaseAttributes
+final class BaseFileParser
 {
     /**
      * The tokens that have no meaning for the read.
@@ -92,28 +92,10 @@ final class BaseAttributes
         'RelationAlias' => ['key', 'alias'],
     ];
 
-    /**
-     * @param Stored                     $aliases    The alias and the line of each RelationAlias, by key
-     * @param Names                      $properties The name and the line of each PropertyName, by column
-     * @param array<string, string>|null $map        The pairs of columnMap(); null for no columnMap()
-     * @param bool                       $readable   False for a columnMap() that crest cannot read
-     * @param list<string>               $declared   The properties that the class declares
-     * @param list<string>               $methods    The methods that the class declares, in lower case (#70)
-     */
-    private function __construct(
-        public readonly array $aliases,
-        public readonly array $properties,
-        private readonly ?array $map,
-        private readonly bool $readable,
-        private readonly array $declared,
-        private readonly array $methods,
-    ) {
-    }
-
-    public static function read(string $file): self
+    public static function read(string $file): BaseFile
     {
         if (false === is_file($file)) {
-            return new self([], [], null, true, [], []);
+            return new BaseFile([], [], null, true, [], []);
         }
 
         // Suppressed for the reason given at ArtifactWriter::write(): the
@@ -125,7 +107,7 @@ final class BaseAttributes
         }
 
         if (false === str_contains($contents, ArtifactWriter::MARKER)) {
-            return new self([], [], null, true, [], []);
+            return new BaseFile([], [], null, true, [], []);
         }
 
         $tokens     = self::tokens($file, $contents);
@@ -137,33 +119,50 @@ final class BaseAttributes
                 continue;
             }
 
-            foreach (self::group($file, $tokens, $at + 1) as [$kind, $first, $second, $line]) {
-                $found = 'RelationAlias' === $kind ? isset($aliases[$first]) : isset($properties[$first]);
-
-                if (true === $found) {
-                    throw new TwoAttributesForOne($file, $line, $kind, $first);
-                }
-
-                if ('RelationAlias' === $kind) {
-                    $aliases[$first] = ['alias' => $second, 'line' => $line];
-                } else {
-                    $properties[$first] = ['name' => $second, 'line' => $line];
-                }
-            }
+            [$aliases, $properties] = self::added($file, self::group($file, $tokens, $at + 1), $aliases, $properties);
         }
 
         [$map, $readable]     = self::map($tokens);
         [$declared, $methods] = self::declared($tokens);
 
-        return new self($aliases, $properties, $map, $readable, $declared, $methods);
+        return new BaseFile($aliases, $properties, $map, $readable, $declared, $methods);
+    }
+
+    /**
+     * The aliases and the property names with the attributes of one group
+     * added. A second attribute for one key or one column stops.
+     *
+     * @param list<array{string, string, string, int}> $group      The attributes of the group (group())
+     * @param Stored                                   $aliases    The aliases of the groups before it
+     * @param Names                                    $properties The property names of the groups before it
+     *
+     * @return array{Stored, Names}
+     */
+    private static function added(string $file, array $group, array $aliases, array $properties): array
+    {
+        foreach ($group as [$kind, $first, $second, $line]) {
+            $found = 'RelationAlias' === $kind ? isset($aliases[$first]) : isset($properties[$first]);
+
+            if (true === $found) {
+                throw new TwoAttributesForOne($file, $line, $kind, $first);
+            }
+
+            if ('RelationAlias' === $kind) {
+                $aliases[$first] = ['alias' => $second, 'line' => $line];
+            } else {
+                $properties[$first] = ['name' => $second, 'line' => $line];
+            }
+        }
+
+        return [$aliases, $properties];
     }
 
     /**
      * The key, the alias and the line of one RelationAlias attribute, or the
      * column, the name and the line of one PropertyName attribute. Each
      * argument is a plain string, positional or named, and a `,` can come
-     * after each one. A property name is checked by ModelNames, with the
-     * other names.
+     * after each one. A property name is checked by ColumnProperties,
+     * with the other names.
      *
      * @param 'PropertyName'|'RelationAlias' $kind
      * @param list<Token>                    $tokens The tokens between the parentheses
@@ -252,37 +251,20 @@ final class BaseAttributes
     {
         $declared = [];
         $methods  = [];
-        $inside   = false;
-        $depth    = 0;
-        $round    = 0;
 
-        foreach ($tokens as $at => $token) {
-            if (false === $inside) {
-                $inside = true === is_array($token) && T_CLASS === $token[0];
+        foreach (self::levels($tokens) as $at => [$depth, $round]) {
+            $token = $tokens[$at];
 
+            if (1 !== $depth || false === is_array($token)) {
                 continue;
             }
 
-            if ('{' === $token || (true === is_array($token) && T_CURLY_OPEN === $token[0])) {
-                $depth++;
-            } elseif ('}' === $token) {
-                $depth--;
+            $name = $tokens[$at + 1];
 
-                if (0 === $depth) {
-                    break;
-                }
-            } elseif ('(' === $token) {
-                $round++;
-            } elseif (')' === $token) {
-                $round--;
-            } elseif (1 === $depth && 0 === $round && true === is_array($token) && T_VARIABLE === $token[0]) {
+            if (0 === $round && T_VARIABLE === $token[0]) {
                 $declared[] = substr($token[1], 1);
-            } elseif (1 === $depth && true === is_array($token) && T_FUNCTION === $token[0]) {
-                $name = $tokens[$at + 1];
-
-                if (true === is_array($name) && T_STRING === $name[0]) {
-                    $methods[] = strtolower($name[1]);
-                }
+            } elseif (T_FUNCTION === $token[0] && true === is_array($name) && T_STRING === $name[0]) {
+                $methods[] = strtolower($name[1]);
             }
         }
 
@@ -327,6 +309,49 @@ final class BaseAttributes
         }
 
         return $found;
+    }
+
+    /**
+     * The depth of the braces and of the parentheses at each token of the
+     * body of the class, by the index of the token: from the token after the
+     * class keyword to the token before the `}` that closes the class.
+     *
+     * @param list<Token> $tokens
+     *
+     * @return array<int, array{int, int}>
+     */
+    private static function levels(array $tokens): array
+    {
+        $levels = [];
+        $inside = false;
+        $depth  = 0;
+        $round  = 0;
+
+        foreach ($tokens as $at => $token) {
+            if (false === $inside) {
+                $inside = true === is_array($token) && T_CLASS === $token[0];
+
+                continue;
+            }
+
+            if ('{' === $token || (true === is_array($token) && T_CURLY_OPEN === $token[0])) {
+                $depth++;
+            } elseif ('}' === $token) {
+                $depth--;
+
+                if (0 === $depth) {
+                    break;
+                }
+            } elseif ('(' === $token) {
+                $round++;
+            } elseif (')' === $token) {
+                $round--;
+            }
+
+            $levels[$at] = [$depth, $round];
+        }
+
+        return $levels;
     }
 
     /**
@@ -467,119 +492,5 @@ final class BaseAttributes
         }
 
         return $kept;
-    }
-
-    /**
-     * The columns whose property name changes in the next base: column =>
-     * [old, new], in the order of $next. The old name comes from
-     * columnMap(), or, with no columnMap(), it is the column, when the class
-     * declares it. A column that the old base does not have is new, not
-     * renamed. Null when the base has a columnMap() that crest cannot read.
-     *
-     * @param array<string, string> $next The column and its property in the next base
-     *
-     * @return array<string, array{string, string}>|null
-     */
-    public function renamed(array $next): ?array
-    {
-        if (false === $this->readable) {
-            return null;
-        }
-
-        $renamed = [];
-
-        foreach ($next as $column => $name) {
-            $column = (string) $column;
-            $old    = $this->old($column);
-
-            if (null !== $old && $old !== $name) {
-                $renamed[$column] = [$old, $name];
-            }
-        }
-
-        return $renamed;
-    }
-
-    /**
-     * The columns whose getter and setter change in the next base (#70, spec
-     * 3.5): column => [old <Name>, new <Name>], in the order of $next, or
-     * [old <Name>, null] when the next base has no methods. A column is in it
-     * only when the old base declares the getter of its old property. A
-     * change of case only is not a change, because PHP ignores the case of a
-     * method name. Null when the base has a columnMap() that crest cannot
-     * read.
-     *
-     * @param array<string, string> $next The column and its property in the next base
-     *
-     * @return array<string, array{string, string|null}>|null
-     */
-    public function renamedMethods(array $next, bool $getSet): ?array
-    {
-        if (false === $this->readable) {
-            return null;
-        }
-
-        $methods = [];
-
-        foreach ($next as $column => $name) {
-            $column = (string) $column;
-            $old    = $this->old($column);
-
-            if (null === $old || false === $this->declares('get' . ClassName::studly($old))) {
-                continue;
-            }
-
-            $from = ClassName::studly($old);
-            $to   = ClassName::studly($name);
-
-            if (false === $getSet) {
-                $methods[$column] = [$from, null];
-            } elseif (strtolower($from) !== strtolower($to)) {
-                $methods[$column] = [$from, $to];
-            }
-        }
-
-        return $methods;
-    }
-
-    /**
-     * True when the class declares properties and no getter for any of them
-     * (#70, spec 3.5): a base that crest wrote with no models.getSet.
-     */
-    public function withoutAccessors(): bool
-    {
-        if ([] === $this->declared) {
-            return false;
-        }
-
-        foreach ($this->declared as $property) {
-            if (true === $this->declares('get' . ClassName::studly($property))) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * True when the class declares the method, without regard to case.
-     */
-    private function declares(string $method): bool
-    {
-        return true === in_array(strtolower($method), $this->methods, true);
-    }
-
-    /**
-     * The old property of a column: the name in columnMap(), or, with no
-     * columnMap(), the column when the class declares it. Null for a column
-     * that the old base does not have.
-     */
-    private function old(string $column): ?string
-    {
-        if (null === $this->map) {
-            return true === in_array($column, $this->declared, true) ? $column : null;
-        }
-
-        return $this->map[$column] ?? null;
     }
 }

@@ -26,7 +26,7 @@ use function var_export;
  *     #[\Crest\Attribute\RelationAlias('belongsTo invoices(inv_cst_id) -> customers(cst_id)', alias: 'InvCst')]
  *
  * The developer can change the alias. make:model reads the attributes before
- * it writes the base again (BaseAttributes, #53), and keeps the aliases.
+ * it writes the base again (BaseFileParser, #53), and keeps the aliases.
  *
  * @phpstan-import-type Relation from ModelTypes
  */

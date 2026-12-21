@@ -25,7 +25,7 @@ use function var_export;
  *     #[\Crest\Attribute\PropertyName('first name', name: 'firstName')]
  *
  * crest writes one for each name of --property. The developer can change the
- * name, and crest keeps it (BaseAttributes).
+ * name, and crest keeps it (BaseFileParser).
  */
 final class PropertyNames
 {
