@@ -22,6 +22,8 @@ use Crest\Contracts\Command\TakesATable;
 use Crest\Creation\TemplateEngines;
 use Crest\Database\ColumnTypes;
 use Crest\Database\Database;
+use Crest\Database\Exceptions\CompositePrimaryKey;
+use Crest\Database\Exceptions\NoPrimaryKey;
 use Crest\Flavor\Flavor;
 use Crest\Generator\Controller\ControllerBase;
 use Crest\Generator\Controller\ControllerRoute;
@@ -349,13 +351,11 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
         );
 
         if ([] === $keys) {
-            throw new Exception(sprintf("table '%s' has no primary key; make:scaffold needs one", $table));
+            throw new NoPrimaryKey($table, 'make:scaffold');
         }
 
         if (1 < count($keys)) {
-            throw new Exception(
-                sprintf("table '%s' has a composite primary key; make:scaffold needs one column", $table)
-            );
+            throw new CompositePrimaryKey($table, 'make:scaffold');
         }
 
         return $keys[0];
