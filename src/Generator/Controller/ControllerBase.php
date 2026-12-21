@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Generator\Controller;
 
 /**
  * The place of the base class that crest owns for the MVC controllers

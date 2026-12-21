@@ -14,12 +14,13 @@ declare(strict_types=1);
 namespace Crest\Command\Make;
 
 use Crest\Command\ProjectCommand;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Contracts\Command\TakesATable;
 use Crest\Database\Database;
+use Crest\Database\Exceptions\CompositePrimaryKey;
+use Crest\Database\Exceptions\NoPrimaryKey;
 use Crest\Database\TableColumns;
 use Crest\Flavor\Flavor;
 use Crest\Project\ClassName;
@@ -79,13 +80,11 @@ final class RepositoryCommand extends ProjectCommand implements TakesATable
     private static function key(string $table, array $primaryKey): string
     {
         if ([] === $primaryKey) {
-            throw new Exception(sprintf("table '%s' has no primary key; make:repository needs one", $table));
+            throw new NoPrimaryKey($table, 'make:repository');
         }
 
         if (1 < count($primaryKey)) {
-            throw new Exception(
-                sprintf("table '%s' has a composite primary key; make:repository needs one column", $table)
-            );
+            throw new CompositePrimaryKey($table, 'make:repository');
         }
 
         return $primaryKey[0];

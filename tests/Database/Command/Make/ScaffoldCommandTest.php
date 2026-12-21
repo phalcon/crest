@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Database\Command\Make;
 
 use Crest\Command\Make\ScaffoldCommand;
+use Crest\Stub\ArtifactWriter;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
 use Crest\Tests\Support\Migrations\ScaffoldAvatarsMigration;
 use Crest\Tests\Support\Migrations\ScaffoldCodesMigration;
@@ -32,6 +33,7 @@ use function file_get_contents;
 use function file_put_contents;
 use function implode;
 use function mkdir;
+use function str_replace;
 
 use const FILE_APPEND;
 use const PHP_EOL;
@@ -192,6 +194,37 @@ final class ScaffoldCommandTest extends AbstractDatabaseTestCase
         );
     }
 
+    public function testAForceRunGivesItsLinesInOrder(): void
+    {
+        // --force replaces the files of the developer, not the model.
+        $this->createTables(ScaffoldUsersMigration::class);
+
+        $this->assertSame(0, $this->scaffold(['users']));
+
+        file_put_contents($this->root . '/src/Controllers/UsersController.php', "// mine\n", FILE_APPEND);
+        $this->freshStreams();
+
+        $this->assertSame(0, $this->scaffold(['users', '--force']));
+
+        $root = $this->root;
+
+        $this->assertSame(
+            implode(
+                PHP_EOL,
+                [
+                    self::NO_RELATIONS,
+                    'Kept ' . $root . '/src/Models/Users.php: it exists; make:model --force replaces it',
+                    'Created ' . $root . '/src/Forms/UsersForm.php',
+                    'Created ' . $root . '/src/Controllers/UsersController.php',
+                    'Created ' . $root . '/themes/default/users/index.phtml',
+                    'Created ' . $root . '/themes/default/users/new.phtml',
+                    'Created ' . $root . '/themes/default/users/edit.phtml',
+                ]
+            ) . PHP_EOL . self::GUIDANCE,
+            $this->readStdout()
+        );
+    }
+
     public function testAKeyThatIsNotTheFirstColumnIsTheKeyOfThePages(): void
     {
         $this->getConnection()->getPdo()->exec(
@@ -253,6 +286,36 @@ final class ScaffoldCommandTest extends AbstractDatabaseTestCase
         $this->assertStringContainsString(self::GUIDANCE_MODULE, $this->readStdout());
         $this->assertDirectoryDoesNotExist($this->root . '/src/Controllers');
         $this->assertDirectoryDoesNotExist($this->root . '/themes');
+    }
+
+    public function testAModuleRunGivesItsLinesInOrder(): void
+    {
+        $this->createTables(ScaffoldUsersMigration::class);
+
+        $module = $this->root . '/src/Modules/Admin';
+
+        mkdir($module, 0o775, true);
+        file_put_contents($module . '/Module.php', "<?php\n");
+
+        $this->assertSame(0, $this->scaffold(['users', '--module=admin']));
+        $this->assertSame(
+            implode(
+                PHP_EOL,
+                [
+                    'Created ' . $module . '/Models/Base/UsersBase.php',
+                    self::NO_RELATIONS,
+                    'Created ' . $module . '/Models/Users.php',
+                    'Created ' . $module . '/Forms/Base/UsersFormBase.php',
+                    'Created ' . $module . '/Forms/UsersForm.php',
+                    'Created ' . $module . '/Controllers/Base/CrestControllerBase.php',
+                    'Created ' . $module . '/Controllers/UsersController.php',
+                    'Created ' . $module . '/views/users/index.phtml',
+                    'Created ' . $module . '/views/users/new.phtml',
+                    'Created ' . $module . '/views/users/edit.phtml',
+                ]
+            ) . PHP_EOL . self::GUIDANCE_MODULE,
+            $this->readStdout()
+        );
     }
 
     public function testAnAccessorWithAnotherPropertyNameWorks(): void
@@ -348,6 +411,86 @@ final class ScaffoldCommandTest extends AbstractDatabaseTestCase
         $this->createTables(ScaffoldSequencesMigration::class);
 
         $this->assertScaffoldStops(['sequences'], "table 'sequences' has no columns for a form");
+    }
+
+    public function testAVoltProjectGivesItsLinesInOrder(): void
+    {
+        $this->createTables(ScaffoldUsersMigration::class);
+        $this->writeCrestPhp(
+            "['flavor' => 'mvc', 'bootstrap' => \\" . DatabaseFront::class . "::class, 'templateEngine' => 'volt']"
+        );
+
+        $this->assertSame(0, $this->scaffold(['users']));
+
+        $root = $this->root;
+
+        $this->assertSame(
+            implode(
+                PHP_EOL,
+                [
+                    'Created ' . $root . '/src/Models/Base/UsersBase.php',
+                    self::NO_RELATIONS,
+                    'Created ' . $root . '/src/Models/Users.php',
+                    'Created ' . $root . '/src/Forms/Base/UsersFormBase.php',
+                    'Created ' . $root . '/src/Forms/UsersForm.php',
+                    'Created ' . $root . '/src/Controllers/Base/CrestControllerBase.php',
+                    'Created ' . $root . '/src/Controllers/UsersController.php',
+                    'Created ' . $root . '/themes/default/users/index.volt',
+                    'Created ' . $root . '/themes/default/users/new.volt',
+                    'Created ' . $root . '/themes/default/users/edit.volt',
+                ]
+            ) . PHP_EOL . self::GUIDANCE,
+            $this->readStdout()
+        );
+    }
+
+    public function testBasesWithNoMarkerLineAreKept(): void
+    {
+        // A base without the marker line belongs to the developer: crest
+        // keeps it and says so.
+        $this->createTables(ScaffoldUsersMigration::class);
+
+        $this->assertSame(0, $this->scaffold(['users']));
+
+        $root  = $this->root;
+        $bases = [
+            $root . '/src/Models/Base/UsersBase.php',
+            $root . '/src/Forms/Base/UsersFormBase.php',
+            $root . '/src/Controllers/Base/CrestControllerBase.php',
+        ];
+
+        foreach ($bases as $base) {
+            file_put_contents(
+                $base,
+                str_replace(ArtifactWriter::MARKER, 'Mine.', (string) file_get_contents($base))
+            );
+        }
+
+        $this->freshStreams();
+
+        $this->assertSame(0, $this->scaffold(['users']));
+
+        $owned = ': it has no "' . ArtifactWriter::MARKER . '" line, so crest does not change it';
+        $kept  = ': it exists; pass --force to replace it';
+
+        $this->assertSame(
+            implode(
+                PHP_EOL,
+                [
+                    'Kept ' . $bases[0] . $owned,
+                    self::NO_RELATIONS,
+                    'Kept ' . $root . '/src/Models/Users.php: it exists; make:model --force replaces it',
+                    'Kept ' . $bases[1] . $owned,
+                    'Kept ' . $root . '/src/Forms/UsersForm.php' . $kept,
+                    'Kept ' . $bases[2] . $owned,
+                    'Kept ' . $root . '/src/Controllers/UsersController.php' . $kept,
+                    'Kept ' . $root . '/themes/default/users/index.phtml' . $kept,
+                    'Kept ' . $root . '/themes/default/users/new.phtml' . $kept,
+                    'Kept ' . $root . '/themes/default/users/edit.phtml' . $kept,
+                ]
+            ) . PHP_EOL . self::GUIDANCE,
+            $this->readStdout()
+        );
     }
 
     public function testForceReplacesTheControllerTheFormAndTheViewsButNotTheModel(): void

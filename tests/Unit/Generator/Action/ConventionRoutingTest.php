@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\ADR;
+namespace Crest\Tests\Unit\Generator\Action;
 
-use Crest\ADR\Convention;
-use Crest\ADR\PhalconRouterResolver;
+use Crest\Generator\Action\Convention;
+use Crest\Generator\Action\PhalconRouterResolver;
 use Phalcon\ADR\Router\Router;
 use PHPUnit\Framework\TestCase;
 

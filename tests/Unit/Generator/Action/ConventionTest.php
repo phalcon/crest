@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\ADR;
+namespace Crest\Tests\Unit\Generator\Action;
 
-use Crest\ADR\Convention;
-use Crest\Console\Exceptions\Exception;
+use Crest\Generator\Action\Convention;
+use Crest\Generator\Action\Exceptions\SegmentAfterPlaceholder;
 use Crest\Tests\Support\ADR\StubActionResolver;
 use PHPUnit\Framework\TestCase;
 
@@ -26,7 +26,7 @@ final class ConventionTest extends TestCase
         // than handed a file that answers a different URL.
         $resolver = new StubActionResolver('App\Action\Album\Edit\GetAlbumEdit');
 
-        $this->expectException(Exception::class);
+        $this->expectException(SegmentAfterPlaceholder::class);
         $this->expectExceptionMessage(
             "'edit' cannot follow a placeholder; arguments come last, "
             . "so write the route as '/album/edit/{id}'"
@@ -91,7 +91,7 @@ final class ConventionTest extends TestCase
         // of both rather than the first of each.
         $resolver = new StubActionResolver('App\Action\Album\Edit\GetAlbumEdit');
 
-        $this->expectException(Exception::class);
+        $this->expectException(SegmentAfterPlaceholder::class);
         $this->expectExceptionMessage("so write the route as '/album/edit/{id}/{slug}'");
 
         (new Convention('App\Action', $resolver))->target('GET', '/album/{id}/edit/{slug}');

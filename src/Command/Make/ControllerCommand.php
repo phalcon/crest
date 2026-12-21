@@ -17,8 +17,9 @@ use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Flavor\Flavor;
-use Crest\Generator\ControllerBase;
-use Crest\Generator\ControllerRoute;
+use Crest\Generator\Controller\ControllerBase;
+use Crest\Generator\Controller\ControllerRoute;
+use Crest\Generator\Model\ArtifactFolder;
 use Crest\Generator\Model\ModuleLocation;
 use Crest\Project\ClassName;
 use Crest\Stub\Outcome;
@@ -65,13 +66,10 @@ final class ControllerCommand extends NamedArtifactCommand
         $name      = $input->argumentString('name');
         $module    = $input->optionStringOrNull('module');
         $location  = null === $module ? null : ModuleLocation::existing($config, $module);
-        $placement = null === $location
-            ? $this->placement($config, $name, $this->key(), $this->suffix())
-            : Placement::in(
-                $location->folder(ModuleLocation::CONTROLLERS),
-                $location->namespaceOf(ModuleLocation::CONTROLLERS),
-                ClassName::suffixed($name, $this->suffix())
-            );
+        // The name first, so a typo stops before crest reads the paths.
+        $class                = ClassName::suffixed($name, $this->suffix());
+        [$folder, $namespace] = (new ArtifactFolder($config, $location))->of($this->key(), ModuleLocation::CONTROLLERS);
+        $placement            = Placement::in($folder, $namespace, $class);
         // The base goes into the folder of the controller, in the module or
         // in the `controller` path.
         $baseNamespace = ControllerBase::namespace($placement->namespace);

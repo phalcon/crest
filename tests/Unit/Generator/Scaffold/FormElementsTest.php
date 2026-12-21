@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Generator\Scaffold;
 
-use Crest\Generator\FormElements;
+use Crest\Generator\Scaffold\FormElements;
 use Phalcon\Db\Column;
 use PHPUnit\Framework\TestCase;
 

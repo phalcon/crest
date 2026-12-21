@@ -11,15 +11,14 @@
 
 declare(strict_types=1);
 
-namespace Crest\ADR;
+namespace Crest\Generator\Action;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Contracts\Generator\Action\ActionResolver;
+use Crest\Generator\Action\Exceptions\NoPhalcon;
 use Crest\Paths;
 use Phalcon\ADR\Router\Router;
 
 use function class_exists;
-use function sprintf;
 
 /**
  * Delegates to the framework's published contract,
@@ -37,14 +36,6 @@ use function sprintf;
  */
 final class PhalconRouterResolver implements ActionResolver
 {
-    /**
-     * The error when the running crest has no Phalcon. %s is the folder of the
-     * running crest.
-     */
-    private const NO_PHALCON = <<<'TEXT'
-        %s has no Phalcon: install phalcon/phalcon or enable ext-phalcon, or set 'runtime' to docker in crest.php
-        TEXT;
-
     public function classFor(string $baseNamespace, string $method, string $path): string
     {
         return $this->router($baseNamespace)->classFor($method, $path);
@@ -66,7 +57,7 @@ final class PhalconRouterResolver implements ActionResolver
             // The running crest has no Phalcon. A project crest on a host
             // without ext-phalcon is the usual case: the docker runtime runs
             // it in the container, where Phalcon is.
-            throw new Exception(sprintf(self::NO_PHALCON, Paths::root())); // @codeCoverageIgnore
+            throw new NoPhalcon(Paths::root()); // @codeCoverageIgnore
         }
 
         $router = new Router();

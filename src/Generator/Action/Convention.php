@@ -11,15 +11,14 @@
 
 declare(strict_types=1);
 
-namespace Crest\ADR;
+namespace Crest\Generator\Action;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Contracts\Generator\Action\ActionResolver;
+use Crest\Generator\Action\Exceptions\SegmentAfterPlaceholder;
 
 use function explode;
 use function implode;
 use function rtrim;
-use function sprintf;
 use function str_replace;
 use function str_starts_with;
 use function strlen;
@@ -116,14 +115,7 @@ final class Convention
             }
 
             if ([] !== $attributes) {
-                throw new Exception(
-                    sprintf(
-                        "'%s' cannot follow a placeholder; arguments come last, "
-                        . "so write the route as '%s'",
-                        $segment,
-                        $this->suggest($path)
-                    )
-                );
+                throw new SegmentAfterPlaceholder($segment, $this->suggest($path));
             }
 
             $static[] = $segment;

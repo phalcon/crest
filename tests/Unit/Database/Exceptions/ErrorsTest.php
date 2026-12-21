@@ -16,10 +16,12 @@ namespace Crest\Tests\Unit\Database\Exceptions;
 use Closure;
 use Crest\Contracts\Console\Exceptions\ConsoleThrowable;
 use Crest\Contracts\Database\Exceptions\DatabaseThrowable;
+use Crest\Database\Exceptions\CompositePrimaryKey;
 use Crest\Database\Exceptions\DbServiceFailed;
 use Crest\Database\Exceptions\Exception;
 use Crest\Database\Exceptions\NoAdapterService;
 use Crest\Database\Exceptions\NoConnectionService;
+use Crest\Database\Exceptions\NoPrimaryKey;
 use Crest\Database\Exceptions\NotAConnection;
 use Crest\Database\Exceptions\NotAContainer;
 use Crest\Database\Exceptions\NotADiContainer;
@@ -116,6 +118,26 @@ final class ErrorsTest extends TestCase
             Exception::class,
             "table 'invoices' was not found in the schema 'public' of the 'db' service; "
             . 'did you mean audit.invoices, crm.invoices?',
+        ];
+        yield 'no primary key for a scaffold' => [
+            static fn (): Throwable => new NoPrimaryKey('logs', 'make:scaffold'),
+            Exception::class,
+            "table 'logs' has no primary key; make:scaffold needs one",
+        ];
+        yield 'no primary key for a repository' => [
+            static fn (): Throwable => new NoPrimaryKey('logs', 'make:repository'),
+            Exception::class,
+            "table 'logs' has no primary key; make:repository needs one",
+        ];
+        yield 'composite primary key for a scaffold' => [
+            static fn (): Throwable => new CompositePrimaryKey('pairs', 'make:scaffold'),
+            Exception::class,
+            "table 'pairs' has a composite primary key; make:scaffold needs one column",
+        ];
+        yield 'composite primary key for a repository' => [
+            static fn (): Throwable => new CompositePrimaryKey('pairs', 'make:repository'),
+            Exception::class,
+            "table 'pairs' has a composite primary key; make:repository needs one column",
         ];
         yield 'schema not read' => [
             static fn (): Throwable => new SchemaNotRead(new PDOException('no schema'), 'billing'),

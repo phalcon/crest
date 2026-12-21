@@ -11,9 +11,9 @@
 
 declare(strict_types=1);
 
-namespace Crest\Tests\Unit\Generator;
+namespace Crest\Tests\Unit\Generator\Controller;
 
-use Crest\Generator\ControllerBase;
+use Crest\Generator\Controller\ControllerBase;
 use PHPUnit\Framework\TestCase;
 
 final class ControllerBaseTest extends TestCase

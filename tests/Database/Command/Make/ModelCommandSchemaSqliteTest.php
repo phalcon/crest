@@ -13,13 +13,13 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Database\Command\Make;
 
-use Crest\Command\Make\ModelCommand;
 use Crest\Command\Make\ScaffoldCommand;
 use Crest\Console\Output;
 use Crest\Generator\Model\ModelNames;
 use Crest\Paths;
 use Crest\Project\Config;
 use Crest\Tests\Database\AbstractDatabaseTestCase;
+use Crest\Tests\Support\Command\ModelPhases;
 use Crest\Tests\Support\Migrations\BillingMigration;
 use Crest\Tests\Support\Migrations\MessagesMigration;
 use Crest\Tests\Support\Migrations\UsersMigration;
@@ -178,7 +178,7 @@ final class ModelCommandSchemaSqliteTest extends AbstractDatabaseTestCase
                 'describeReferences' => [],
             ]
         );
-        $command = new ModelCommand();
+        $command = new ModelPhases();
         $config  = Config::discover($this->root);
         $plan    = $command->readTable($adapter, $config, null, ModelNames::of(['schema' => "it's"]), 'notes');
 

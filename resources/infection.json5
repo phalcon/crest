@@ -30,7 +30,7 @@
                 // readTable() gives its table as the table that the run writes.
                 // ForeignKeys::using() never gives the table itself, so an
                 // empty list changes nothing.
-                "Crest\\Command\\Make\\ModelCommand::readTable"
+                "Crest\\Generator\\Model\\ModelReader::readTable"
             ]
         },
         "CastString": {
@@ -105,13 +105,13 @@
             "ignore": [
                 // Phalcon-missing guard: unreachable while Phalcon is loadable,
                 // which it always is when the suite runs.
-                "Crest\\ADR\\PhalconRouterResolver::router",
+                "Crest\\Generator\\Action\\PhalconRouterResolver::router",
                 "Crest\\Command\\AboutCommand::phalcon"
             ]
         },
         "ConcatOperandRemoval": {
             "ignore": [
-                "Crest\\ADR\\PhalconRouterResolver::router",
+                "Crest\\Generator\\Action\\PhalconRouterResolver::router",
                 "Crest\\Command\\AboutCommand::phalcon"
             ]
         },
@@ -227,7 +227,7 @@
         },
         "Throw_": {
             "ignore": [
-                "Crest\\ADR\\PhalconRouterResolver::router",
+                "Crest\\Generator\\Action\\PhalconRouterResolver::router",
                 // See InstanceOf_.
                 "Crest\\Command\\Make\\ModelCommand::all",
                 // proc_open() returns false only when it cannot create the

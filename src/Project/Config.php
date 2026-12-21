@@ -54,6 +54,11 @@ final class Config implements ProjectContext
     public const PHTML = 'phtml';
 
     /**
+     * The Volt engine of an MVC project (#85). Its views are `.volt` files.
+     */
+    public const VOLT = 'volt';
+
+    /**
      * The default paths that all flavors share: an artifact that is the same
      * class in each flavor, for example a crest command.
      */

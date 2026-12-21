@@ -16,17 +16,21 @@ namespace Crest\Generator\Model;
 use Crest\Contracts\Generator\Model\Exceptions\ModelThrowable;
 use Crest\Contracts\Project\Exceptions\ProjectThrowable;
 use Crest\Contracts\Stub\Exceptions\StubThrowable;
+use Crest\Database\ColumnTypes;
 use Crest\Database\ForeignKeys;
+use Crest\Database\TableList;
 use Crest\Project\ClassName;
 use Crest\Project\Config;
 use Crest\Stub\ArtifactWriter;
 use Crest\Stub\PlaceholderCheck;
 use Crest\Stub\Stub;
+use Phalcon\Db\Adapter\AdapterInterface;
 
 use function array_diff;
 use function array_filter;
 use function array_keys;
 use function array_map;
+use function array_merge;
 use function array_values;
 use function file_get_contents;
 use function is_file;
@@ -150,11 +154,7 @@ final class ModelReader
      */
     public static function folder(Config $config, ?ModuleLocation $module): array
     {
-        if (null === $module) {
-            return [$config->path(self::KEY), $config->namespaceFor(self::KEY)];
-        }
-
-        return [$module->folder(ModuleLocation::MODELS), $module->namespaceOf(ModuleLocation::MODELS)];
+        return (new ArtifactFolder($config, $module))->of(self::KEY, ModuleLocation::MODELS);
     }
 
     /**
@@ -344,6 +344,51 @@ final class ModelReader
             schema: $schema,
             source: $names->schemaNames->tableOf($table),
             table: $table
+        );
+    }
+
+    /**
+     * The read phase of one table. It changes no file. The caller boots the
+     * project, so that a command that also reads the table boots it one time.
+     * make:model and make:scaffold use it.
+     */
+    public function readTable(
+        AdapterInterface $adapter,
+        Config $config,
+        ?ModuleLocation $module,
+        ModelNames $names,
+        string $table
+    ): ModelPlan {
+        // With a list of schemas, the class of a table of another schema
+        // needs the names of the other tables (#86).
+        if (true === $names->schemaNames->isList()) {
+            $names = $names->withTables(array_merge(...TableList::listed($adapter, $names->schemaNames)));
+        }
+
+        $class              = $names->tableClasses->classOf($table);
+        [$path, $namespace] = self::folder($config, $module);
+
+        // The columns and the names before the keys: a table that does not
+        // exist, a base that crest cannot read, or a column with no usable
+        // property name stops the command before crest reads the keys of
+        // each table.
+        $columns  = ColumnTypes::ofName($adapter, $names->schemaNames, $table);
+        $baseFile = self::baseFile($path, $class);
+        $base     = BaseFileParser::read($baseFile);
+        $names    = $names->withStored($table, $base->properties, $baseFile);
+        $final    = $names->columnProperties->properties($table, self::strings($columns));
+        $keys     = ForeignKeys::read($adapter, $table, $names->schemaNames);
+
+        // The relations need the property names of the related tables.
+        [$names] = self::bases($names, $keys->related($table), $path);
+
+        return $this->read(
+            new ModelContext($names, $keys, $path, $namespace, self::command($module), [$table]),
+            $table,
+            $class,
+            $base,
+            $columns,
+            $final
         );
     }
 
