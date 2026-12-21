@@ -13,7 +13,10 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Project;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Project\Exceptions\RuntimeNotAnArray;
+use Crest\Project\Exceptions\RuntimeServiceNotAName;
+use Crest\Project\Exceptions\RuntimeWithoutType;
+use Crest\Project\Exceptions\UnknownRuntime;
 use Crest\Project\Runtime;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
@@ -51,7 +54,7 @@ final class RuntimeTest extends TestCase
      */
     public function testABadServiceIsRefused(array $declared): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(RuntimeServiceNotAName::class);
         $this->expectExceptionMessage("'runtime' service in crest.php must be a service name, e.g. 'app'");
 
         Runtime::fromConfig($declared);
@@ -79,7 +82,7 @@ final class RuntimeTest extends TestCase
 
     public function testAMissingTypeIsRefused(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(RuntimeWithoutType::class);
         $this->expectExceptionMessage("'runtime' needs a 'type': host or docker");
 
         Runtime::fromConfig(['service' => 'web']);
@@ -87,7 +90,7 @@ final class RuntimeTest extends TestCase
 
     public function testANonArrayIsRefused(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(RuntimeNotAnArray::class);
         $this->expectExceptionMessage("'runtime' must be an array, e.g. ['type' => 'docker', 'service' => 'app']");
 
         Runtime::fromConfig('docker');
@@ -95,7 +98,7 @@ final class RuntimeTest extends TestCase
 
     public function testAnUnknownTypeIsRefused(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownRuntime::class);
         $this->expectExceptionMessage("unknown runtime 'podman'; expected host or docker");
 
         Runtime::fromConfig(['type' => 'podman']);

@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Project;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Process\Exceptions\NotADirectory;
+use Crest\Project\Exceptions\ConfigFileNotFound;
+use Crest\Project\Exceptions\ConfigNotFound;
 use Crest\Project\ProjectLocator;
 use Crest\Project\ProjectSelector;
 use Crest\Tests\Support\ScratchDirectory;
@@ -71,7 +73,7 @@ final class ProjectLocatorTest extends TestCase
 
     public function testFileStopsWhenTheGivenConfigFileIsNotThere(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ConfigFileNotFound::class);
         $this->expectExceptionMessage($this->root . '/nope.php was not found');
 
         ProjectLocator::file(new ProjectSelector(null, $this->root . '/nope.php'));
@@ -108,7 +110,7 @@ final class ProjectLocatorTest extends TestCase
 
     public function testRequiredStopsWithNoCrestPhp(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ConfigNotFound::class);
         $this->expectExceptionMessage("no crest.php found; run 'crest init'");
 
         ProjectLocator::required(new ProjectSelector($this->root . '/src/Action/Deep'));
@@ -139,7 +141,7 @@ final class ProjectLocatorTest extends TestCase
     {
         file_put_contents($this->root . '/file', '');
 
-        $this->expectException(Exception::class);
+        $this->expectException(NotADirectory::class);
         $this->expectExceptionMessage($this->root . '/file is not a directory');
 
         ProjectLocator::start($this->root . '/file');
@@ -147,7 +149,7 @@ final class ProjectLocatorTest extends TestCase
 
     public function testStartRefusesAMissingDirectory(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(NotADirectory::class);
         $this->expectExceptionMessage('missing-folder is not a directory');
 
         ProjectLocator::start('missing-folder');

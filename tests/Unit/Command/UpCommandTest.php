@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command;
 
 use Crest\Command\UpCommand;
-use Crest\Console\Exceptions\Exception;
+use Crest\Project\Exceptions\ConfigNotFound;
 use Crest\Tests\Support\Process\FakeRunner;
 use Crest\Tests\Support\RunsACommandDirectly;
 use Crest\Tests\Support\RunsThroughTheKernel;
@@ -131,7 +131,7 @@ final class UpCommandTest extends TestCase
     {
         unlink($this->root . '/crest.php');
 
-        $this->expectException(Exception::class);
+        $this->expectException(ConfigNotFound::class);
         $this->expectExceptionMessage("no crest.php found; run 'crest init'");
 
         $this->handleDirectly(new UpCommand(new FakeRunner()), ['--directory', $this->root]);

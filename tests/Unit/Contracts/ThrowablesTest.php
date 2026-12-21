@@ -19,6 +19,7 @@ use Crest\Contracts\Console\Exceptions\ConsoleThrowable;
 use Crest\Contracts\Console\Parsing\Exceptions\ParsingThrowable;
 use Crest\Contracts\CrestThrowable;
 use Crest\Contracts\Process\Exceptions\ProcessThrowable;
+use Crest\Contracts\Project\Exceptions\ProjectThrowable;
 use Crest\Contracts\Stub\Exceptions\StubThrowable;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -63,6 +64,11 @@ final class ThrowablesTest extends TestCase
     public function testTheProcessThrowableIsACrestThrowable(): void
     {
         $this->assertTrue((new ReflectionClass(ProcessThrowable::class))->implementsInterface(CrestThrowable::class));
+    }
+
+    public function testTheProjectThrowableIsACrestThrowable(): void
+    {
+        $this->assertTrue((new ReflectionClass(ProjectThrowable::class))->implementsInterface(CrestThrowable::class));
     }
 
     public function testTheStubThrowableIsACrestThrowable(): void

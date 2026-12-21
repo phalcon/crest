@@ -13,7 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Project;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Project\Exceptions\NamespaceNotInPsr4Map;
+use Crest\Project\Exceptions\NoUsablePsr4Entry;
 use Crest\Project\Psr4Map;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
@@ -69,7 +70,7 @@ final class Psr4MapTest extends TestCase
     {
         $map = new Psr4Map($this->root, ['Ghost\\' => 'missing/', 'Other\\' => 'lib']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(NoUsablePsr4Entry::class);
         $this->expectExceptionMessage(
             'no usable psr-4 autoload entry found in composer.json; '
             . "these psr-4 directories do not exist: 'missing', 'lib'"
@@ -82,7 +83,7 @@ final class Psr4MapTest extends TestCase
     {
         $map = new Psr4Map($this->root, []);
 
-        $this->expectException(Exception::class);
+        $this->expectException(NoUsablePsr4Entry::class);
         $this->expectExceptionMessage(
             'no usable psr-4 autoload entry found in composer.json; add one, e.g. "App\\\\": "app/", '
             . "run 'composer dump-autoload', then run 'crest init'"
@@ -103,7 +104,7 @@ final class Psr4MapTest extends TestCase
     {
         $map = new Psr4Map($this->root, ['App\\' => 'src/']);
 
-        $this->expectException(Exception::class);
+        $this->expectException(NamespaceNotInPsr4Map::class);
         $this->expectExceptionMessage("'Shop' is not in the psr-4 map of composer.json");
 
         $map->folderOf('Shop');

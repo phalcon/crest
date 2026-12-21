@@ -16,10 +16,11 @@ namespace Crest\Tests\Unit\Command;
 use Crest\Command\ListCommand;
 use Crest\Commands;
 use Crest\Console\Command\Command;
-use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
 use Crest\Console\PackageVersion;
 use Crest\Identity\Tool;
+use Crest\Project\Exceptions\ConfigFileNotFound;
+use Crest\Project\Exceptions\UnknownFlavor;
 use Crest\Tests\Support\Console\FakeCommand;
 use Crest\Tests\Support\InstalledPackages;
 use Crest\Tests\Support\RunsACommandDirectly;
@@ -94,7 +95,7 @@ final class ListCommandTest extends TestCase
 
     public function testAMissingConfigFileIsAnError(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(ConfigFileNotFound::class);
         $this->expectExceptionMessage($this->root . '/missing.php was not found');
 
         $this->listCommands(['--config', $this->root . '/missing.php']);
@@ -123,7 +124,7 @@ final class ListCommandTest extends TestCase
     {
         $this->writeCrestPhp("['flavor' => 'x']");
 
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownFlavor::class);
         $this->expectExceptionMessage("unknown flavor 'x'");
 
         $this->listCommands();

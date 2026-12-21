@@ -13,7 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Project;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Project\Exceptions\StepNotAList;
+use Crest\Project\Exceptions\StepsNotAList;
 use Crest\Project\Steps;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
@@ -59,7 +60,7 @@ final class StepsTest extends TestCase
     public function testABadEntryIsRefusedWithItsNumber(mixed $entry): void
     {
         // The number counts from 1, as a user counts the lines of the list.
-        $this->expectException(Exception::class);
+        $this->expectException(StepNotAList::class);
         $this->expectExceptionMessage("'new' entry 2 in crest.php must be a list of strings, e.g. ['crest', 'up']");
 
         Steps::fromConfig([['composer', 'install'], $entry]);
@@ -82,7 +83,7 @@ final class StepsTest extends TestCase
      */
     public function testAValueThatIsNotAListIsRefused(mixed $declared): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(StepsNotAList::class);
         $this->expectExceptionMessage("'new' in crest.php must be a list of commands, e.g. [['composer', 'install']]");
 
         Steps::fromConfig($declared);

@@ -13,17 +13,17 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Project;
 
-use Crest\Console\Exceptions\Exception;
 use Crest\Flavor\Flavor;
 use Crest\Project\Config;
 use Crest\Project\ConfigReader;
+use Crest\Project\Exceptions\UnknownFlavor;
 use PHPUnit\Framework\TestCase;
 
 final class ConfigReaderTest extends TestCase
 {
     public function testAnUnknownFlavorStops(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(UnknownFlavor::class);
         $this->expectExceptionMessage("unknown flavor 'nope'");
 
         ConfigReader::flavor(['flavor' => 'nope']);

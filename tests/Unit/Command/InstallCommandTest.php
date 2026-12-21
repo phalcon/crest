@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command;
 
 use Crest\Command\InstallCommand;
-use Crest\Console\Exceptions\Exception;
+use Crest\Project\Exceptions\ConfigNotFound;
 use Crest\Tests\Support\Process\FakeRunner;
 use Crest\Tests\Support\RunsACommandDirectly;
 use Crest\Tests\Support\ScratchDirectory;
@@ -120,7 +120,7 @@ final class InstallCommandTest extends TestCase
 
         $runner = new FakeRunner();
 
-        $this->expectException(Exception::class);
+        $this->expectException(ConfigNotFound::class);
         $this->expectExceptionMessage("no crest.php found; run 'crest init'");
 
         try {
