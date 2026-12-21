@@ -18,15 +18,15 @@ use Crest\Console\Command\Command;
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Input;
 use Crest\Console\Output;
-use Crest\Generator\ArtifactWriter;
 use Crest\Generator\ClassName;
-use Crest\Generator\Outcome;
-use Crest\Generator\Placement;
 use Crest\Generator\Project\Skeletons;
-use Crest\Generator\Stub;
 use Crest\Paths;
 use Crest\Project\Config;
 use Crest\Project\Flavor;
+use Crest\Stub\ArtifactWriter;
+use Crest\Stub\Outcome;
+use Crest\Stub\Placement;
+use Crest\Stub\Stub;
 
 use function array_filter;
 use function array_map;
@@ -198,7 +198,7 @@ abstract class ProjectCommand extends Command
      */
     protected function stub(Config $config): Stub
     {
-        return new Stub(Paths::stubs(), $config->root());
+        return new Stub(Paths::stubs(), $config->flavor()->value, $config->root());
     }
 
     /**
@@ -214,6 +214,6 @@ abstract class ProjectCommand extends Command
      */
     protected function writer(Config $config): ArtifactWriter
     {
-        return new ArtifactWriter($this->stub($config), $config->flavor()->value);
+        return new ArtifactWriter($this->stub($config));
     }
 }

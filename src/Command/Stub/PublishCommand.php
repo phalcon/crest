@@ -21,11 +21,12 @@ use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Rules;
-use Crest\Generator\ArtifactWriter;
 use Crest\Generator\Project\Skeletons;
-use Crest\Generator\Stub;
 use Crest\Paths;
 use Crest\Project\Flavor;
+use Crest\Stub\ArtifactWriter;
+use Crest\Stub\PackagedStubs;
+use Crest\Stub\Stub;
 
 use function file_get_contents;
 use function is_file;
@@ -143,14 +144,14 @@ final class PublishCommand extends ProjectCommand
      * that has it is another one. An artifact stub gets its flavor from
      * crest.php, and gets no hint.
      */
-    private function hint(Stub $packaged, string $name): string
+    private function hint(PackagedStubs $packaged, string $name): string
     {
         if (false === str_starts_with($name, Stub::PROJECT_PREFIX)) {
             return '';
         }
 
         foreach (Skeletons::flavors() as $other) {
-            if (null !== $packaged->packagedFolder($other, $name)) {
+            if (null !== $packaged->folderOf($other, $name)) {
                 return sprintf('; the %s flavor has it: pass --flavor=%s', $other, $other);
             }
         }
@@ -171,7 +172,7 @@ final class PublishCommand extends ProjectCommand
      */
     private function sources(string $flavor, string $name): array
     {
-        $packaged = new Stub(Paths::stubs());
+        $packaged = new PackagedStubs(Paths::stubs());
 
         if ('' !== $name) {
             // A name is a name, not a path. Without this, `stub:publish
@@ -182,7 +183,7 @@ final class PublishCommand extends ProjectCommand
                 throw new Exception(sprintf("'%s' is not a stub name", $name));
             }
 
-            $folder = $packaged->packagedFolder($flavor, $name)
+            $folder = $packaged->folderOf($flavor, $name)
                 ?? throw new Exception(
                     sprintf("stub '%s/%s' is not packaged%s", $flavor, $name, $this->hint($packaged, $name))
                 );
@@ -197,7 +198,7 @@ final class PublishCommand extends ProjectCommand
         // of the framework API and guidance text, and a copy does not get the
         // changes of later releases. Thus a publish with no name leaves both
         // out. A publish by name still copies them.
-        foreach ($packaged->packagedFolders($flavor) as $stub => $folder) {
+        foreach ($packaged->all($flavor) as $stub => $folder) {
             if (
                 true === str_starts_with($stub, Stub::PROJECT_PREFIX)
                 || true === str_starts_with($stub, Stub::FRAGMENT_PREFIX)

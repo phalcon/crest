@@ -24,7 +24,6 @@ use Crest\Console\Rules\OneOf;
 use Crest\Console\Rules\Rules;
 use Crest\Contracts\Command\Make\MakeTypes;
 use Crest\Contracts\Command\TakesATable;
-use Crest\Generator\ArtifactWriter;
 use Crest\Generator\BaseAttributes;
 use Crest\Generator\ClassName;
 use Crest\Generator\ForeignKeys;
@@ -33,14 +32,16 @@ use Crest\Generator\ModelProperties;
 use Crest\Generator\ModelRelations;
 use Crest\Generator\ModelTables;
 use Crest\Generator\ModuleLocation;
-use Crest\Generator\Outcome;
 use Crest\Generator\PropertyNames;
 use Crest\Generator\RelationAliases;
 use Crest\Generator\Sentence;
-use Crest\Generator\Stub;
 use Crest\Project\Config;
 use Crest\Project\Database;
 use Crest\Project\Flavor;
+use Crest\Stub\ArtifactWriter;
+use Crest\Stub\Outcome;
+use Crest\Stub\PlaceholderCheck;
+use Crest\Stub\Stub;
 use Phalcon\Db\Adapter\AdapterInterface;
 
 use function array_diff;
@@ -793,19 +794,10 @@ final class ModelCommand extends ProjectCommand implements TakesATable
      */
     private function checkStubs(Config $config, array $placeholders): void
     {
-        $flavor = $config->flavor()->value;
-        $stub   = $this->stub($config);
+        $check = new PlaceholderCheck($this->stub($config));
 
         foreach ($placeholders as $name => $placeholder) {
-            if (false === $stub->hasPlaceholder($flavor, $name, $placeholder)) {
-                throw new Exception(sprintf(
-                    'the published stub %s has no {{ %s }}; publish it again with crest stub:publish %s --force, '
-                    . 'and make your changes in it again',
-                    $stub->resolve($flavor, $name),
-                    $placeholder,
-                    $name
-                ));
-            }
+            $check->check($name, $placeholder);
         }
     }
 
@@ -839,7 +831,6 @@ final class ModelCommand extends ProjectCommand implements TakesATable
         }
 
         return $this->stub($config)->render(
-            $config->flavor()->value,
             Stub::FRAGMENT_PREFIX . 'model-column-map',
             ['pairs' => $pairs]
         );
@@ -860,13 +851,11 @@ final class ModelCommand extends ProjectCommand implements TakesATable
             return '';
         }
 
-        $flavor = $config->flavor()->value;
-        $stub   = $this->stub($config);
-        $text   = '';
+        $stub = $this->stub($config);
+        $text = '';
 
         foreach ($properties as $column => $type) {
             $text .= $stub->render(
-                $flavor,
                 Stub::FRAGMENT_PREFIX . 'model-get-set',
                 ['method' => ClassName::studly($names[$column]), 'property' => $names[$column], 'type' => $type]
             );
@@ -929,13 +918,11 @@ final class ModelCommand extends ProjectCommand implements TakesATable
      */
     private function properties(Config $config, array $properties, array $names, bool $getSet): string
     {
-        $flavor = $config->flavor()->value;
-        $stub   = $this->stub($config);
-        $text   = '';
+        $stub = $this->stub($config);
+        $text = '';
 
         foreach ($properties as $column => $type) {
             $text .= $stub->render(
-                $flavor,
                 Stub::FRAGMENT_PREFIX . 'model-property',
                 [
                     'column'     => (string) $column,
@@ -1048,13 +1035,11 @@ final class ModelCommand extends ProjectCommand implements TakesATable
      */
     private function relations(Config $config, ModelRelations $relations): string
     {
-        $flavor = $config->flavor()->value;
-        $stub   = $this->stub($config);
-        $text   = '';
+        $stub = $this->stub($config);
+        $text = '';
 
         foreach ($relations->relations as $relation) {
             $text .= $stub->render(
-                $flavor,
                 Stub::FRAGMENT_PREFIX . 'model-' . $relation['kind'],
                 [
                     'alias'      => $relation['alias'],
@@ -1080,7 +1065,6 @@ final class ModelCommand extends ProjectCommand implements TakesATable
         }
 
         return $this->stub($config)->render(
-            $config->flavor()->value,
             Stub::FRAGMENT_PREFIX . 'model-schema',
             ['schema' => var_export($schema, true)]
         );

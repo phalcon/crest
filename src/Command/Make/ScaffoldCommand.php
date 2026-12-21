@@ -26,13 +26,13 @@ use Crest\Generator\FormElements;
 use Crest\Generator\ModelNames;
 use Crest\Generator\ModelProperties;
 use Crest\Generator\ModuleLocation;
-use Crest\Generator\Outcome;
-use Crest\Generator\Placement;
 use Crest\Generator\Project\TemplateEngines;
-use Crest\Generator\Stub;
 use Crest\Project\Config;
 use Crest\Project\Database;
 use Crest\Project\Flavor;
+use Crest\Stub\Outcome;
+use Crest\Stub\Placement;
+use Crest\Stub\Stub;
 use Phalcon\Db\ColumnInterface;
 use Phalcon\Mvc\Model;
 
@@ -285,7 +285,6 @@ final class ScaffoldCommand extends ProjectCommand implements TakesATable
 
         $output->write(
             $this->stub($config)->render(
-                $config->flavor()->value,
                 Stub::FRAGMENT_PREFIX . 'guidance-scaffold' . (null === $module ? '' : '-module'),
                 [
                     'module'    => null === $module ? '' : $module->key,

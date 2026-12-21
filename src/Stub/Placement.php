@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Stub;
 
 /**
  * Where a named artifact goes and what it is called.
@@ -22,7 +22,7 @@ namespace Crest\Generator;
  * carries nothing but the placement.
  *
  * Holds no reference to Config: the command resolves the three values and hands
- * them over, which keeps project configuration out of Crest\Generator.
+ * them over, which keeps project configuration out of Crest\Stub.
  */
 final class Placement
 {

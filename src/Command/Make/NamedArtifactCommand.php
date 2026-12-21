@@ -17,9 +17,9 @@ use Crest\Command\ProjectCommand;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
-use Crest\Generator\Placement;
-use Crest\Generator\Stub;
 use Crest\Project\Config;
+use Crest\Stub\Placement;
+use Crest\Stub\Stub;
 
 use function sprintf;
 use function ucfirst;
@@ -95,12 +95,11 @@ abstract class NamedArtifactCommand extends ProjectCommand
      */
     protected function guidance(Config $config, Output $output, array $values, string $variant = ''): void
     {
-        $flavor   = $config->flavor()->value;
         $stub     = $this->stub($config);
         $guidance = Stub::FRAGMENT_PREFIX . 'guidance-' . $this->key() . ('' === $variant ? '' : '-' . $variant);
 
-        if (true === $stub->has($flavor, $guidance)) {
-            $output->write($stub->render($flavor, $guidance, $values));
+        if (true === $stub->has($guidance)) {
+            $output->write($stub->render($guidance, $values));
         }
     }
 

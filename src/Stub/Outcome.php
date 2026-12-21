@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Stub;
 
 /**
  * What ArtifactWriter::renderOwned() and renderOnce() did with a file. The

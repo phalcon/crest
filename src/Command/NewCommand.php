@@ -23,14 +23,12 @@ use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Rules;
 use Crest\Contracts\Creation\Skeleton;
 use Crest\Contracts\Process\Runner;
-use Crest\Generator\ArtifactWriter;
 use Crest\Generator\ClassName;
 use Crest\Generator\Project\Answers;
 use Crest\Generator\Project\DatabaseChoice;
 use Crest\Generator\Project\DatabaseSetup;
 use Crest\Generator\Project\Skeletons;
 use Crest\Generator\Project\TemplateEngines;
-use Crest\Generator\Stub;
 use Crest\Paths;
 use Crest\Process\ShellRunner;
 use Crest\Project\Config;
@@ -39,6 +37,10 @@ use Crest\Project\Layout;
 use Crest\Project\Runtime;
 use Crest\Project\Settings;
 use Crest\Project\Steps;
+use Crest\Stub\ArtifactWriter;
+use Crest\Stub\Delimiters;
+use Crest\Stub\PlaceholderCheck;
+use Crest\Stub\Stub;
 use FilesystemIterator;
 use LogicException;
 use Throwable;
@@ -317,7 +319,7 @@ final class NewCommand extends Command
         // Overrides come from the directory that the project goes into. A
         // team that publishes the project stubs there gets its own
         // conventions in each project that it creates there.
-        $stub = new Stub(Paths::stubs(), $parent);
+        $stub = new Stub(Paths::stubs(), $flavor->value, $parent);
 
         // crest.php holds the decisions of the user. `crest init` writes it
         // through the same stub and the same Settings. A project with no
@@ -363,13 +365,13 @@ final class NewCommand extends Command
             // The prefix of each line of the extension install in the
             // Dockerfile: active for v5, commented out for v6.
             'v5'                => 'v5' === $variant ? '' : '# ',
-            ...$database->values($stub, $flavor->value, $name),
+            ...$database->values($stub, $name),
             ...$skeleton->values($answers),
         ];
 
         // A published copy from before #54 stops here, before the first
         // write, when the project needs one of its new placeholders.
-        $this->checkPlaceholders($stub, $flavor->value, $replacements, $camelCase, $getSet);
+        $this->checkPlaceholders($stub, $replacements, $camelCase, $getSet);
 
         // All files render before the first write. A published stub that does
         // not render then stops the command before it writes a file.
@@ -379,11 +381,10 @@ final class NewCommand extends Command
             // crest.php gets only the values of Settings, as for `crest init`.
             // Thus an old published copy stops here, and does not drop a key.
             $files[$path] = $stub->render(
-                $flavor->value,
                 $stubName,
                 Stub::PROJECT_PREFIX . 'config' === $stubName ? $settings->replacements() : $replacements,
                 // A Volt view has [[ name ]] (#85).
-                ...TemplateEngines::delimiters($path)
+                ...Delimiters::of($path)
             );
         }
 
@@ -494,33 +495,18 @@ final class NewCommand extends Command
      *
      * @param array<string, string> $replacements
      */
-    private function checkPlaceholders(
-        Stub $stub,
-        string $flavor,
-        array $replacements,
-        ?bool $camelCase,
-        ?bool $getSet
-    ): void {
+    private function checkPlaceholders(Stub $stub, array $replacements, ?bool $camelCase, ?bool $getSet): void
+    {
+        $check = new PlaceholderCheck($stub, true);
+
         foreach (self::PLACEHOLDERS as $placeholder => $file) {
-            $name   = Stub::PROJECT_PREFIX . $file;
             $needed = 'models' === $placeholder
                 ? true === $camelCase || true === $getSet
                 : '' !== ($replacements[$placeholder] ?? '');
 
-            if (false === $needed || true === $stub->hasPlaceholder($flavor, $name, $placeholder)) {
-                continue;
+            if (true === $needed) {
+                $check->check(Stub::PROJECT_PREFIX . $file, $placeholder);
             }
-
-            throw new Exception(
-                sprintf(
-                    'the published stub %s has no {{ %s }}; publish it again with crest stub:publish %s '
-                    . '--flavor=%s --force, and make your changes in it again',
-                    $stub->resolve($flavor, $name),
-                    $placeholder,
-                    $name,
-                    $flavor
-                )
-            );
         }
     }
 
@@ -757,7 +743,7 @@ final class NewCommand extends Command
                     $file,
                     $throwable->getMessage(),
                     $shown,
-                    $stub->resolve($flavor, Stub::PROJECT_PREFIX . 'config')
+                    $stub->resolve(Stub::PROJECT_PREFIX . 'config')
                 )
             );
         }

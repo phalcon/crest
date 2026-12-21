@@ -15,12 +15,12 @@ namespace Crest\Generator\Project;
 
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Output;
-use Crest\Generator\ArtifactWriter;
-use Crest\Generator\Stub;
 use Crest\Project\Bootstrap;
 use Crest\Project\Config;
 use Crest\Project\Flavor;
 use Crest\Project\Survey;
+use Crest\Stub\ArtifactWriter;
+use Crest\Stub\Stub;
 use Phalcon\Contracts\Container\Service\Collection;
 use Phalcon\Di\DiInterface;
 use Throwable;
@@ -109,11 +109,11 @@ final class DatabaseSetup
         // DB_NAME and DB_USERNAME come from the folder name, as `new` uses
         // the name of the project.
         $values = [
-            ...$database->values($this->stub, $flavor->value, basename($root)),
+            ...$database->values($this->stub, basename($root)),
             'providerNamespace' => $namespace,
         ];
 
-        ArtifactWriter::write(self::file($folder), $this->stub->render($flavor->value, $name, $values));
+        ArtifactWriter::write(self::file($folder), $this->stub->render($name, $values));
         $output->success(sprintf('Created %s', self::file($folder)));
 
         foreach ($database->files() as $path => $contents) {
@@ -199,7 +199,6 @@ final class DatabaseSetup
         if (null === $bootstrap) {
             $output->write(
                 $this->stub->render(
-                    $flavor->value,
                     $name . '-no-front',
                     $values + ['arguments' => $database->arguments('$projectRoot')]
                 )
@@ -213,8 +212,8 @@ final class DatabaseSetup
 
         $output->write(
             null === $front
-                ? $this->stub->render($flavor->value, $name, $values)
-                : $this->stub->render($flavor->value, $name . '-override', $values + ['front' => $front])
+                ? $this->stub->render($name, $values)
+                : $this->stub->render($name . '-override', $values + ['front' => $front])
         );
     }
 

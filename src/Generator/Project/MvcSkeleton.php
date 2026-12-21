@@ -15,9 +15,9 @@ namespace Crest\Generator\Project;
 
 use Crest\Contracts\Creation\Skeleton;
 use Crest\Generator\ControllerBase;
-use Crest\Generator\Stub;
 use Crest\Project\Config;
 use Crest\Project\Flavor;
+use Crest\Stub\Stub;
 
 /**
  * The MVC project of `new`: IndexController and its view answer GET /. The
@@ -111,12 +111,10 @@ final class MvcSkeleton implements Skeleton
 
         return $cache + [
             ControllerBase::file($this->path('controller')) => $stub->render(
-                $this->flavor()->value,
                 'controller-base',
                 ['class' => ControllerBase::NAME, 'namespace' => $base]
             ),
             $this->entry() => $stub->render(
-                $this->flavor()->value,
                 TemplateEngines::NONE === $this->engine($answers)
                     ? Stub::PROJECT_PREFIX . TemplateEngines::NONE . '-controller'
                     : 'controller',

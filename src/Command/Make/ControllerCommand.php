@@ -20,9 +20,9 @@ use Crest\Generator\ClassName;
 use Crest\Generator\ControllerBase;
 use Crest\Generator\ControllerRoute;
 use Crest\Generator\ModuleLocation;
-use Crest\Generator\Outcome;
-use Crest\Generator\Placement;
 use Crest\Project\Flavor;
+use Crest\Stub\Outcome;
+use Crest\Stub\Placement;
 
 use function dirname;
 use function sprintf;

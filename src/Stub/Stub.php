@@ -11,20 +11,16 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Stub;
 
 use Crest\Console\Exceptions\Exception;
 
-use function basename;
 use function file_get_contents;
-use function glob;
 use function is_file;
 use function preg_match_all;
 use function preg_quote;
 use function rtrim;
-use function sort;
 use function sprintf;
-use function str_contains;
 use function strtr;
 
 /**
@@ -38,6 +34,9 @@ use function strtr;
  *
  * The static path builders exist so that stub:publish writes exactly where
  * resolve() reads. Nothing outside this class assembles a stub path.
+ *
+ * The flavor is bound in the constructor: each lookup of one generator is
+ * for the flavor of its project.
  */
 final class Stub
 {
@@ -77,6 +76,8 @@ final class Stub
      */
     private const PLACEHOLDER = '/%s\w+%s/';
 
+    private string $flavor;
+
     private string $packagedRoot;
 
     private ?string $projectRoot;
@@ -86,10 +87,23 @@ final class Stub
      * builders' job, and doing it here as well would mean two places could be
      * changed independently while the tests still passed.
      */
-    public function __construct(string $packagedRoot, ?string $projectRoot = null)
+    public function __construct(string $packagedRoot, string $flavor, ?string $projectRoot = null)
     {
+        $this->flavor       = $flavor;
         $this->packagedRoot = $packagedRoot;
         $this->projectRoot  = $projectRoot;
+    }
+
+    /**
+     * The folders of one level of the lookup, in their order: the flavor
+     * folder, then the shared folder. The project level and the packaged
+     * level (PackagedStubs) both use this order.
+     *
+     * @return list<string>
+     */
+    public static function folders(string $flavor): array
+    {
+        return [$flavor, self::SHARED];
     }
 
     /**
@@ -122,75 +136,17 @@ final class Stub
         return self::packagedDirectory($packagedRoot, $flavor) . '/' . $name . '.stub';
     }
 
-    /**
-     * The folders of one level of the lookup, in their order: the flavor
-     * folder, then the shared folder.
-     *
-     * @return list<string>
-     */
-    private static function folders(string $flavor): array
+    public function flavor(): string
     {
-        return [$flavor, self::SHARED];
+        return $this->flavor;
     }
 
     /**
      * Whether the project or the package has the stub.
      */
-    public function has(string $flavor, string $name): bool
+    public function has(string $name): bool
     {
-        return null !== $this->find($flavor, $name);
-    }
-
-    /**
-     * Whether the stub that crest uses has the placeholder. A copy that a
-     * project published before a new placeholder does not have it, and
-     * render() drops a value that has no placeholder (#53).
-     */
-    public function hasPlaceholder(string $flavor, string $name, string $placeholder): bool
-    {
-        return str_contains((string) file_get_contents($this->resolve($flavor, $name)), '{{ ' . $placeholder . ' }}');
-    }
-
-    /**
-     * The packaged folder that has the stub: the flavor folder, else the
-     * shared folder. Null when neither has it.
-     */
-    public function packagedFolder(string $flavor, string $name): ?string
-    {
-        foreach (self::folders($flavor) as $folder) {
-            if (true === is_file(self::packagedPath($this->packagedRoot, $folder, $name))) {
-                return $folder;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Every packaged stub of the flavor, name => folder. On the same name, the
-     * flavor folder wins. The flavor stubs come first, then the shared stubs,
-     * each in byte order of the file name: glob() sorts with the collation of
-     * the locale, so its order changes from machine to machine, and sort()
-     * does not. The file name, not the name: `action-view.stub` comes before
-     * `action.stub`, as stub:publish has always listed them.
-     *
-     * @return array<string, string>
-     */
-    public function packagedFolders(string $flavor): array
-    {
-        $folders = [];
-
-        foreach (self::folders($flavor) as $folder) {
-            $paths = glob(self::packagedDirectory($this->packagedRoot, $folder) . '/*.stub') ?: [];
-
-            sort($paths);
-
-            foreach ($paths as $path) {
-                $folders[basename($path, '.stub')] ??= $folder;
-            }
-        }
-
-        return $folders;
+        return null !== $this->find($name);
     }
 
     /**
@@ -204,18 +160,13 @@ final class Stub
      *
      * The view engine owns the form of the placeholders (#85): a Volt view
      * uses `{{ }}` itself, so its stubs have `[[ name ]]`, and the check
-     * looks only for the form of the stub (TemplateEngines::delimiters()).
+     * looks only for the form of the stub (Delimiters::of()).
      *
      * @param array<string, string> $replacements
      */
-    public function render(
-        string $flavor,
-        string $name,
-        array $replacements,
-        string $open = '{{ ',
-        string $close = ' }}'
-    ): string {
-        $path     = $this->resolve($flavor, $name);
+    public function render(string $name, array $replacements, string $open = '{{ ', string $close = ' }}'): string
+    {
+        $path     = $this->resolve($name);
         $template = (string) file_get_contents($path);
         $pairs    = [];
 
@@ -236,20 +187,20 @@ final class Stub
         return strtr($template, $pairs);
     }
 
-    public function resolve(string $flavor, string $name): string
+    public function resolve(string $name): string
     {
-        return $this->find($flavor, $name)
-            ?? throw new Exception(sprintf("stub '%s/%s' not found", $flavor, $name));
+        return $this->find($name)
+            ?? throw new Exception(sprintf("stub '%s/%s' not found", $this->flavor, $name));
     }
 
     /**
      * The project flavor folder, the project shared folder, then the package
-     * (packagedFolder()). Null when no folder has the stub.
+     * (PackagedStubs::folderOf()). Null when no folder has the stub.
      */
-    private function find(string $flavor, string $name): ?string
+    private function find(string $name): ?string
     {
         if (null !== $this->projectRoot) {
-            foreach (self::folders($flavor) as $folder) {
+            foreach (self::folders($this->flavor) as $folder) {
                 $override = self::overridePath($this->projectRoot, $folder, $name);
 
                 if (true === is_file($override)) {
@@ -258,7 +209,7 @@ final class Stub
             }
         }
 
-        $folder = $this->packagedFolder($flavor, $name);
+        $folder = (new PackagedStubs($this->packagedRoot))->folderOf($this->flavor, $name);
 
         return null === $folder ? null : self::packagedPath($this->packagedRoot, $folder, $name);
     }
