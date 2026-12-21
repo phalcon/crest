@@ -103,7 +103,10 @@ final class ScaffoldPlanTest extends TestCase
         );
         $module = $this->root . '/src/Modules/Admin';
 
-        $this->assertSame('make:scaffold users --module=admin', $plan->command);
+        $this->assertSame(
+            'make:scaffold users --module=admin',
+            $plan->formBaseValues(FormElements::of([], []))['command']
+        );
         $this->assertSame($module . '/Forms/Base/UsersFormBase.php', $plan->formBase);
         $this->assertSame($module . '/Forms/UsersForm.php', $plan->form);
         $this->assertSame($module . '/Controllers/Base/CrestControllerBase.php', $plan->controllerBase);
