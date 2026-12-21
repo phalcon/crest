@@ -39,7 +39,7 @@
                 // cannot return false on any path reaching the cast.
                 "Crest\\Stub\\Stub::render",
                 "Crest\\Project\\Manifest::read",
-                "Crest\\Command\\ServeCommand::envValue",
+                "Crest\\Project\\Port::envValue",
                 // Guarded by is_file() in ComposeFile::of(), where each caller gets the file.
                 "Crest\\Creation\\ComposeFile::services",
                 // Same guarantee from further off: sources() only ever yields
