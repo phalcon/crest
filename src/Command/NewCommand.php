@@ -22,6 +22,7 @@ use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Rules;
 use Crest\Contracts\Creation\Skeleton;
+use Crest\Contracts\Flavor\HasModels;
 use Crest\Contracts\Process\Runner;
 use Crest\Flavor\Flavor;
 use Crest\Flavor\Flavors;
@@ -447,7 +448,7 @@ final class NewCommand extends Command
      */
     private function camelCase(Input $input, Output $output, Flavor $flavor, DatabaseChoice $database): ?bool
     {
-        if (Flavor::MVC !== $flavor) {
+        if (false === Flavors::of($flavor) instanceof HasModels) {
             return null;
         }
 
@@ -528,7 +529,7 @@ final class NewCommand extends Command
      */
     private function getSet(Input $input, Output $output, Flavor $flavor, DatabaseChoice $database): ?bool
     {
-        if (Flavor::MVC !== $flavor) {
+        if (false === Flavors::of($flavor) instanceof HasModels) {
             return null;
         }
 

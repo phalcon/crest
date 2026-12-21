@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace Crest\Command\Make;
 
 use Crest\Console\Output;
+use Crest\Contracts\Flavor\RegistersProviders;
 use Crest\Flavor\Flavor;
+use Crest\Flavor\Flavors;
 use Crest\Project\Bootstrap;
 use Crest\Project\Config;
 
@@ -58,7 +60,7 @@ final class ProviderCommand extends NamedArtifactCommand
     protected function guidance(Config $config, Output $output, array $values, string $variant = ''): void
     {
         $bootstrap = $config->bootstrap();
-        $front     = Flavor::ADR === $config->flavor() && null !== $bootstrap
+        $front     = Flavors::of($config->flavor()) instanceof RegistersProviders && null !== $bootstrap
             ? Bootstrap::overriding($bootstrap)
             : null;
 

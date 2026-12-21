@@ -21,7 +21,9 @@ use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Console\Rules\Choices;
 use Crest\Console\Rules\Rules;
+use Crest\Contracts\Flavor\HasModels;
 use Crest\Flavor\Flavor;
+use Crest\Flavor\Flavors;
 use Crest\Generator\Project\DatabaseChoice;
 use Crest\Generator\Project\DatabaseSetup;
 use Crest\Generator\Project\Skeletons;
@@ -142,7 +144,7 @@ final class InitCommand extends Command
             // names. ADR and CLI get no models key. With no getSet answer,
             // Settings writes getSet false, which keeps the public properties
             // (#70).
-            Flavor::MVC === $flavor ? false : null,
+            Flavors::of($flavor) instanceof HasModels ? false : null,
             engine: self::engine($root, $paths['views'] ?? false)
         );
 

@@ -13,7 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Generator;
 
-use Crest\Flavor\Flavor;
+use Crest\Contracts\Flavor\HasDataMapper;
+use Crest\Flavor\Flavors;
 use Crest\Project\Config;
 use Crest\Project\Database;
 
@@ -35,7 +36,7 @@ final class ProjectTables
      */
     public static function of(Config $config): array
     {
-        $tables = Flavor::ADR === $config->flavor()
+        $tables = Flavors::of($config->flavor()) instanceof HasDataMapper
             ? TableNames::of(Database::connection($config))
             : ModelTables::tables(Database::adapter($config), ModelNames::of($config->models()));
 
