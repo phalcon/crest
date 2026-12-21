@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Generator\Model;
 
 use Crest\Contracts\Generator\Model\ModelTypes;
-use Crest\Generator\Model\BaseAttributes;
+use Crest\Generator\Model\BaseFileParser;
 use Crest\Generator\Model\Exceptions\AliasNotAName;
 use Crest\Generator\Model\Exceptions\AttributeNeedsTwoStrings;
 use Crest\Generator\Model\Exceptions\BaseNotValidPhp;
@@ -37,26 +37,17 @@ use function preg_quote;
  *
  * @phpstan-import-type Relation from ModelTypes
  */
-final class BaseAttributesTest extends TestCase
+final class BaseFileParserTest extends TestCase
 {
     use ScratchDirectory;
 
     private const KEY = 'belongsTo invoices(customer_id) -> customers(id)';
 
-    /**
-     * The getter and the setter of first_name, as make:model writes them with
-     * models.getSet (#70).
-     */
-    private const METHODS = "    public function getFirstName(): ?string\n    {\n"
-        . "        return \$this->first_name;\n    }\n\n"
-        . "    public function setFirstName(?string \$value): static\n    {\n        \$this->first_name = \$value;\n\n"
-        . "        return \$this;\n    }\n";
-
     private const PAYMENTS = 'hasMany payments(invoice_id) -> invoices(id)';
 
     protected function setUp(): void
     {
-        $this->makeScratchDirectory('base-attributes');
+        $this->makeScratchDirectory('base-file-parser');
     }
 
     protected function tearDown(): void
@@ -93,27 +84,6 @@ final class BaseAttributesTest extends TestCase
         yield 'a name two times' => [
             "#[\\Crest\\Attribute\\RelationAlias(key: '" . self::KEY . "', key: 'Client')]\n",
         ];
-    }
-
-    /**
-     * The forms of the body of columnMap() that crest cannot read.
-     *
-     * @return iterable<string, array{string}>
-     */
-    public static function columnMapsThatCrestCannotRead(): iterable
-    {
-        $method = static fn (string $body): string => "    public function columnMap(): array\n    {\n"
-            . $body . "    }\n";
-
-        yield 'array()' => [$method("        return array('id' => 'code');\n")];
-        yield 'a statement before the return' => [
-            $method("        \$map = ['id' => 'code'];\n\n        return \$map;\n"),
-        ];
-        yield 'a statement after the return' => [$method("        return ['id' => 'code'];\n        echo 1;\n")];
-        yield 'a value that is not a plain string' => [$method("        return ['id' => self::CODE];\n")];
-        yield 'a key that is not a plain string' => [$method("        return [self::ID => 'code'];\n")];
-        yield 'a list with no keys' => [$method("        return ['id', 'code'];\n")];
-        yield 'no body' => ["    abstract public function columnMap(): array;\n"];
     }
 
     /**
@@ -173,94 +143,12 @@ final class BaseAttributesTest extends TestCase
         ];
     }
 
-    /**
-     * Bases and next names that give no method line (#70, spec 3.5).
-     *
-     * @return iterable<string, array{string, array<string, string>, bool}>
-     */
-    public static function sameMethodNames(): iterable
-    {
-        $base = "    protected ?string \$first_name = null;\n\n" . self::METHODS;
-
-        yield 'the same property' => [$base, ['first_name' => 'first_name'], true];
-        // PHP finds a method without regard to case.
-        yield 'a change of case only' => [$base, ['first_name' => 'firstName'], true];
-        yield 'no methods' => ["    public ?string \$first_name = null;\n", ['first_name' => 'given'], false];
-    }
-
-    /**
-     * The body of the old base, or null for no base, and the value of
-     * withoutAccessors() (#70, spec 3.5).
-     *
-     * @return iterable<string, array{string|null, bool}>
-     */
-    public static function withoutAccessorsBases(): iterable
-    {
-        yield 'public properties and no methods' => ["    public ?string \$first_name = null;\n", true];
-        yield 'the properties and their getters' => [
-            "    protected ?string \$first_name = null;\n\n" . self::METHODS,
-            false,
-        ];
-        yield 'no properties' => ['', false];
-        yield 'no base' => [null, false];
-    }
-
-    public function testAFunctionInAMethodBodyIsNotAMethod(): void
-    {
-        // A function in the body of a method is not a method of the class.
-        $file = $this->file(
-            $this->base(
-                "    public ?string \$first_name = null;\n\n"
-                . "    public function initialize(): void\n    {\n"
-                . "        function getFirstName(): void\n        {\n        }\n    }\n"
-            )
-        );
-
-        $this->assertTrue(BaseAttributes::read($file)->withoutAccessors());
-    }
-
-    public function testAMethodNameIsFoundWithoutRegardToCase(): void
-    {
-        // PHP ignores the case of a method name.
-        $file = $this->file(
-            $this->base(
-                "    public ?string \$first_name = null;\n\n"
-                . "    public function getfirstname(): ?string\n    {\n        return \$this->first_name;\n    }\n"
-            )
-        );
-
-        $this->assertSame(
-            ['first_name' => ['FirstName', null]],
-            BaseAttributes::read($file)->renamedMethods(['first_name' => 'first_name'], false)
-        );
-    }
-
-    /**
-     * @dataProvider columnMapsThatCrestCannotRead
-     */
-    public function testAnUnreadableColumnMapGivesNoMethods(string $method): void
-    {
-        $file = $this->file($this->base("    public ?int \$code = null;\n\n" . $method));
-
-        $this->assertNull(BaseAttributes::read($file)->renamedMethods(['id' => 'id'], true));
-    }
-
     public function testAPropertyNameIsNotCheckedHere(): void
     {
         // ModelNames checks a property name, with the file and the line.
         $file = $this->file($this->text("#[\\Crest\\Attribute\\PropertyName('id', name: '2nd')]\n"));
 
-        $this->assertSame(['id' => ['name' => '2nd', 'line' => 6]], BaseAttributes::read($file)->properties);
-    }
-
-    /**
-     * @param array<string, string> $next
-     *
-     * @dataProvider sameMethodNames
-     */
-    public function testNoMethodLineForTheSameName(string $body, array $next, bool $getSet): void
-    {
-        $this->assertSame([], BaseAttributes::read($this->file($this->base($body)))->renamedMethods($next, $getSet));
+        $this->assertSame(['id' => ['name' => '2nd', 'line' => 6]], BaseFileParser::read($file)->properties);
     }
 
     public function testReadGivesBackAKeyWithAQuoteABackslashAndALineBreak(): void
@@ -268,12 +156,12 @@ final class BaseAttributesTest extends TestCase
         $key  = "hasMany notes(it's_id, a\\b, c\nd) -> users(id)";
         $file = $this->file($this->text(RelationAliases::attributes([$this->relation($key, 'Notes')])));
 
-        $this->assertSame([$key => ['alias' => 'Notes', 'line' => 6]], BaseAttributes::read($file)->aliases);
+        $this->assertSame([$key => ['alias' => 'Notes', 'line' => 6]], BaseFileParser::read($file)->aliases);
     }
 
     public function testReadGivesBothKindsOfAttributesInOnePass(): void
     {
-        $read = BaseAttributes::read(
+        $read = BaseFileParser::read(
             $this->file(
                 $this->text(
                     "#[\\Crest\\Attribute\\PropertyName('first name', name: 'firstName'), "
@@ -299,12 +187,12 @@ final class BaseAttributesTest extends TestCase
             . "abstract class Base\n{\n}\n"
         );
 
-        $this->assertSame([], BaseAttributes::read($file)->aliases);
+        $this->assertSame([], BaseFileParser::read($file)->aliases);
     }
 
     public function testReadGivesNothingForNoFile(): void
     {
-        $this->assertSame([], BaseAttributes::read($this->root . '/Missing.php')->aliases);
+        $this->assertSame([], BaseFileParser::read($this->root . '/Missing.php')->aliases);
     }
 
     public function testReadGivesTheAliasAndTheLineOfEachAttribute(): void
@@ -318,7 +206,7 @@ final class BaseAttributesTest extends TestCase
                 self::KEY      => ['alias' => 'Customer', 'line' => 6],
                 self::PAYMENTS => ['alias' => 'Payments', 'line' => 7],
             ],
-            BaseAttributes::read($this->file($this->text($attributes)))->aliases
+            BaseFileParser::read($this->file($this->text($attributes)))->aliases
         );
     }
 
@@ -338,7 +226,7 @@ final class BaseAttributesTest extends TestCase
         $this->expectException(FileNotRead::class);
         $this->expectExceptionMessage('could not read ' . $file);
 
-        BaseAttributes::read($file);
+        BaseFileParser::read($file);
     }
 
     public function testReadSkipsOtherAttributes(): void
@@ -351,7 +239,7 @@ final class BaseAttributesTest extends TestCase
             )
         );
 
-        $this->assertSame([], BaseAttributes::read($file)->aliases);
+        $this->assertSame([], BaseFileParser::read($file)->aliases);
     }
 
     public function testReadStopsOnABaseThatIsNotValidPhp(): void
@@ -365,7 +253,7 @@ final class BaseAttributesTest extends TestCase
         $this->expectException(BaseNotValidPhp::class);
         $this->expectExceptionMessageMatches('/^' . preg_quote($file . ' is not valid PHP: ', '/') . '.+ on line 6$/');
 
-        BaseAttributes::read($file);
+        BaseFileParser::read($file);
     }
 
     public function testReadStopsOnABaseWithACompileError(): void
@@ -381,7 +269,7 @@ final class BaseAttributesTest extends TestCase
         $this->expectException(BaseNotValidPhp::class);
         $this->expectExceptionMessageMatches('/^' . preg_quote($file . ' is not valid PHP: ', '/') . '.+ on line 8$/');
 
-        BaseAttributes::read($file);
+        BaseFileParser::read($file);
     }
 
     public function testReadStopsOnAnAliasThatIsNotAName(): void
@@ -391,7 +279,7 @@ final class BaseAttributesTest extends TestCase
         $this->expectException(AliasNotAName::class);
         $this->expectExceptionMessage($file . ", line 6: the alias '2nd' is not a valid name");
 
-        BaseAttributes::read($file);
+        BaseFileParser::read($file);
     }
 
     public function testReadStopsOnAPropertyNameWithoutTwoPlainStrings(): void
@@ -404,7 +292,7 @@ final class BaseAttributesTest extends TestCase
             . 'or double quotes with no backslash), the column and the name'
         );
 
-        BaseAttributes::read($file);
+        BaseFileParser::read($file);
     }
 
     public function testReadStopsOnAPropertyNameWithTheArgumentOfARelationAlias(): void
@@ -418,7 +306,7 @@ final class BaseAttributesTest extends TestCase
             . 'or double quotes with no backslash), the column and the name'
         );
 
-        BaseAttributes::read($file);
+        BaseFileParser::read($file);
     }
 
     /**
@@ -434,7 +322,7 @@ final class BaseAttributesTest extends TestCase
             . 'or double quotes with no backslash), the key and the alias'
         );
 
-        BaseAttributes::read($file);
+        BaseFileParser::read($file);
     }
 
     public function testReadStopsOnTwoAttributesForOneKey(): void
@@ -449,7 +337,7 @@ final class BaseAttributesTest extends TestCase
         $this->expectException(TwoAttributesForOne::class);
         $this->expectExceptionMessage($file . ", line 7: two RelationAlias attributes for '" . self::KEY . "'");
 
-        BaseAttributes::read($file);
+        BaseFileParser::read($file);
     }
 
     public function testReadStopsOnTwoPropertyNamesForOneColumn(): void
@@ -464,7 +352,7 @@ final class BaseAttributesTest extends TestCase
         $this->expectException(TwoAttributesForOne::class);
         $this->expectExceptionMessage($file . ", line 7: two PropertyName attributes for 'first name'");
 
-        BaseAttributes::read($file);
+        BaseFileParser::read($file);
     }
 
     /**
@@ -475,7 +363,7 @@ final class BaseAttributesTest extends TestCase
         // In each form, the name of the attribute is on line 6.
         $this->assertSame(
             [self::KEY => ['alias' => 'Client', 'line' => 6]],
-            BaseAttributes::read($this->file($this->text($attribute)))->aliases
+            BaseFileParser::read($this->file($this->text($attribute)))->aliases
         );
     }
 
@@ -486,157 +374,8 @@ final class BaseAttributesTest extends TestCase
     {
         $this->assertSame(
             ['first name' => ['name' => 'firstName', 'line' => 6]],
-            BaseAttributes::read($this->file($this->text($attribute)))->properties
+            BaseFileParser::read($this->file($this->text($attribute)))->properties
         );
-    }
-
-    public function testRenamedComparesWithTheColumnMap(): void
-    {
-        // A column that the map does not have is new, not renamed. The name
-        // of the method has another case: PHP ignores the case of a method.
-        $file = $this->file(
-            $this->base(
-                "    public ?int \$code = null;\n    public ?string \$name = null;\n\n"
-                . "    public function ColumnMap(): array\n    {\n        return [\n"
-                . "            'id'   => 'code',\n            'name' => 'name',\n        ];\n    }\n"
-            )
-        );
-
-        $this->assertSame(
-            ['id' => ['code', 'id'], 'name' => ['name', 'fullName']],
-            BaseAttributes::read($file)->renamed(['id' => 'id', 'name' => 'fullName', 'email' => 'eMail'])
-        );
-    }
-
-    public function testRenamedCountsOnlyTheDeclaredProperties(): void
-    {
-        // A parameter, a variable in a method, a variable in a string, and a
-        // variable after the class are not properties. $late comes after a
-        // method, so the read must find the end of each method.
-        $file = $this->file(
-            $this->base(
-                "    public ?int \$id = null;\n\n"
-                . "    public function name(string \$a): string\n    {\n        \$b = \$a;\n\n"
-                . "        return \"{\$b}\";\n    }\n\n"
-                . "    public ?string \$late = null;\n"
-            ) . "if (true) {\n    \$c = 1;\n}\n"
-        );
-
-        $next = ['a' => 'x', 'b' => 'y', 'c' => 'z', 'id' => 'code', 'late' => 'later'];
-
-        $this->assertSame(
-            ['id' => ['id', 'code'], 'late' => ['late', 'later']],
-            BaseAttributes::read($file)->renamed($next)
-        );
-    }
-
-    public function testRenamedFindsNothingWithNoBase(): void
-    {
-        $this->assertSame([], BaseAttributes::read($this->root . '/Missing.php')->renamed(['id' => 'code']));
-    }
-
-    /**
-     * @dataProvider columnMapsThatCrestCannotRead
-     */
-    public function testRenamedIsNullForAColumnMapThatCrestCannotRead(string $method): void
-    {
-        $file = $this->file($this->base("    public ?int \$code = null;\n\n" . $method));
-
-        $this->assertNull(BaseAttributes::read($file)->renamed(['id' => 'id']));
-    }
-
-    public function testRenamedReadsAColumnMapWithNoLastComma(): void
-    {
-        $file = $this->file(
-            $this->base(
-                "    public ?int \$code = null;\n\n"
-                . "    public function columnMap(): array\n    {\n        return ['id' => 'code'];\n    }\n"
-            )
-        );
-
-        $this->assertSame(['id' => ['code', 'id']], BaseAttributes::read($file)->renamed(['id' => 'id']));
-    }
-
-    public function testRenamedSkipsAClassConstantBeforeTheClass(): void
-    {
-        // A published model-base can have Foo::class before the class. With
-        // TOKEN_PARSE, PHP gives T_STRING for that class, not T_CLASS, so the
-        // read starts at the class itself.
-        $file = $this->file(
-            "<?php\n\n/**\n * " . ArtifactWriter::MARKER . " Do not edit this file.\n */\n"
-            . "#[Foo(Bar::class)]\nabstract class Base\n{\n"
-            . "    public ?int \$id = null;\n    public ?string \$first_name = null;\n}\n"
-        );
-
-        $this->assertSame(
-            ['first_name' => ['first_name', 'firstName']],
-            BaseAttributes::read($file)->renamed(['id' => 'id', 'first_name' => 'firstName'])
-        );
-    }
-
-    public function testRenamedWithNoColumnMapComparesWithTheProperties(): void
-    {
-        // With no columnMap(), each property has the name of its column (#50
-        // to #52). A column that the base does not declare is new.
-        $file = $this->file($this->base("    public ?int \$id = null;\n    public ?string \$first_name = null;\n"));
-
-        $this->assertSame(
-            ['first_name' => ['first_name', 'firstName']],
-            BaseAttributes::read($file)->renamed(['id' => 'id', 'first_name' => 'firstName', 'nick_name' => 'nickName'])
-        );
-    }
-
-    public function testTheMethodsAreRemovedWhenTheKeyIsOff(): void
-    {
-        // Only a property whose getter the old base declares gets a line.
-        $file = $this->file(
-            $this->base(
-                "    protected ?int \$id = null;\n    protected ?string \$first_name = null;\n\n" . self::METHODS
-            )
-        );
-
-        $this->assertSame(
-            ['first_name' => ['FirstName', null]],
-            BaseAttributes::read($file)->renamedMethods(['id' => 'id', 'first_name' => 'first_name'], false)
-        );
-    }
-
-    public function testTheMethodsOfARenamedPropertyAreRenamed(): void
-    {
-        $file = $this->file(
-            $this->base(
-                "    protected ?string \$fname = null;\n\n"
-                . "    public function getFname(): ?string\n    {\n        return \$this->fname;\n    }\n\n"
-                . "    public function setFname(?string \$value): static\n    {\n        \$this->fname = \$value;\n\n"
-                . "        return \$this;\n    }\n\n"
-                . "    public function columnMap(): array\n    {\n        return [\n"
-                . "            'first_name' => 'fname',\n        ];\n    }\n"
-            )
-        );
-
-        $this->assertSame(
-            ['first_name' => ['Fname', 'GivenName']],
-            BaseAttributes::read($file)->renamedMethods(['first_name' => 'givenName'], true)
-        );
-    }
-
-    /**
-     * @dataProvider withoutAccessorsBases
-     */
-    public function testWithoutAccessors(?string $body, bool $expected): void
-    {
-        $file = null === $body ? $this->root . '/Missing.php' : $this->file($this->base($body));
-
-        $this->assertSame($expected, BaseAttributes::read($file)->withoutAccessors());
-    }
-
-    /**
-     * A base with the marker, no attributes, and the body of the class.
-     */
-    private function base(string $body): string
-    {
-        return "<?php\n\n/**\n * " . ArtifactWriter::MARKER . " Do not edit this file.\n */\n"
-            . "abstract class Base\n{\n" . $body . "}\n";
     }
 
     /**

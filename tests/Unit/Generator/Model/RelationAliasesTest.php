@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The RelationAlias attribute lines and the docblock note of a model base
- * (#51, spec 3.4). BaseAttributesTest has the read tests (#53).
+ * (#51, spec 3.4). BaseFileParserTest has the read tests (#53).
  *
  * @phpstan-import-type Relation from ModelTypes
  */
