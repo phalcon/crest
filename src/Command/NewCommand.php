@@ -32,6 +32,7 @@ use Crest\Generator\Project\DatabaseChoice;
 use Crest\Generator\Project\DatabaseSetup;
 use Crest\Generator\Project\Skeletons;
 use Crest\Generator\Project\TemplateEngines;
+use Crest\Identity\Tool;
 use Crest\Paths;
 use Crest\Process\ShellRunner;
 use Crest\Project\Config;
@@ -615,7 +616,7 @@ final class NewCommand extends Command
      */
     private function program(array $step): array
     {
-        if (Commands::NAME !== $step[0]) {
+        if (Tool::NAME !== $step[0]) {
             return $step;
         }
 
@@ -699,7 +700,7 @@ final class NewCommand extends Command
                 $output->error(
                     sprintf(
                         "%s: '%s' failed with exit status %d; the files in %s/ stay",
-                        Commands::NAME,
+                        Tool::NAME,
                         $display,
                         $status,
                         $shown

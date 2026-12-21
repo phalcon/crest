@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Command\Guide;
 
-use Crest\Commands;
+use Crest\Identity\Tool;
 
 use function basename;
 use function preg_match;
@@ -41,15 +41,15 @@ final class Program
     public static function name(false | string $handOff, false | string $hostRoot, string $typed): string
     {
         if ('' !== (string) $handOff) {
-            return Commands::NAME;
+            return Tool::NAME;
         }
 
         if ('' !== (string) $hostRoot) {
-            return './' . Commands::NAME;
+            return './' . Tool::NAME;
         }
 
         if ('' === $typed) {
-            return Commands::NAME;
+            return Tool::NAME;
         }
 
         // The shell gives the full path of a program that it found on the

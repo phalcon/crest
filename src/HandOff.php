@@ -20,6 +20,8 @@ use Crest\Console\Output;
 use Crest\Console\Parsing\Binder;
 use Crest\Console\Parsing\Extracted;
 use Crest\Contracts\Process\Runner;
+use Crest\Identity\HostCommands;
+use Crest\Identity\Tool;
 use Crest\Process\Compose;
 use Crest\Process\ShellRunner;
 use Crest\Project\Config;
@@ -59,17 +61,17 @@ use const STDIN;
  * compose service: `docker compose exec <service> <bin-dir>/crest`. Thus a
  * v5 project works on a host without ext-phalcon.
  *
- * The host commands (Commands::HOST) and --version stay in the crest that the
- * user typed. The arguments are read with the rules of the parser:
+ * The host commands (HostCommands::HOST) and --version stay in the crest
+ * that the user typed. The arguments are read with the rules of the parser:
  * Kernel::command() and Binder::extract().
  */
 final class HandOff
 {
     /**
-     * The version of the hand-off protocol: Commands::HOST, Commands::ON_HOST
-     * and the options of GlobalOptions::paths(). The global crest sends it to
-     * the crest of the project in VARIABLE. Change it when one of them
-     * changes.
+     * The version of the hand-off protocol: HostCommands::HOST,
+     * HostCommands::ON_HOST and the options of GlobalOptions::paths(). The
+     * global crest sends it to the crest of the project in VARIABLE. Change
+     * it when one of them changes.
      */
     public const PROTOCOL = 1;
 
@@ -114,7 +116,7 @@ final class HandOff
         $mismatch = $this->mismatch();
 
         if (null !== $mismatch) {
-            $output->error(Commands::NAME . ': ' . $mismatch);
+            $output->error(Tool::NAME . ': ' . $mismatch);
 
             return 1;
         }
@@ -145,7 +147,7 @@ final class HandOff
         } catch (Throwable $throwable) {
             // As the kernel does: one crest line, not a PHP trace. A broken
             // crest.php or composer.json, or a missing docker, comes here.
-            $output->error(Commands::NAME . ': ' . $throwable->getMessage());
+            $output->error(Tool::NAME . ': ' . $throwable->getMessage());
 
             return 1;
         }
@@ -267,7 +269,7 @@ final class HandOff
             return false === in_array($tokens[0] ?? null, GlobalOptions::VERSION, true);
         }
 
-        return false === in_array($command, Commands::HOST, true);
+        return false === in_array($command, HostCommands::HOST, true);
     }
 
     /**
@@ -303,8 +305,8 @@ final class HandOff
             $received,
             self::PROTOCOL,
             true === $newer
-                ? sprintf("'composer update %s' in the project", Commands::PACKAGE)
-                : sprintf("'composer global update %s'", Commands::PACKAGE)
+                ? sprintf("'composer update %s' in the project", Tool::PACKAGE)
+                : sprintf("'composer global update %s'", Tool::PACKAGE)
         );
     }
 
@@ -316,22 +318,22 @@ final class HandOff
      */
     private function missing(string $root, string $binary, Runtime $runtime): string
     {
-        if (true === Manifest::requires($root, Commands::PACKAGE)) {
+        if (true === Manifest::requires($root, Tool::PACKAGE)) {
             return sprintf("%s has no %s; run 'crest install' or 'composer install' first", $root, $binary);
         }
 
         return sprintf(
             "%s does not require %s; run '%s'",
             $root,
-            Commands::PACKAGE,
-            $runtime->command('composer require --dev ' . Commands::PACKAGE)
+            Tool::PACKAGE,
+            $runtime->command('composer require --dev ' . Tool::PACKAGE)
         );
     }
 
     /**
      * Runs the crest of the project: in its compose service for a docker
      * runtime, else with the PHP of the host. `serve` always runs on the host
-     * (Commands::ON_HOST).
+     * (HostCommands::ON_HOST).
      *
      * Only the runtime key is read (Runtime::fromFile()).
      *
@@ -340,11 +342,11 @@ final class HandOff
     private function pass(string $file, string $root, array $tokens, Extracted $paths, Output $output): int
     {
         $runtime = Runtime::fromFile($file);
-        $docker  = true === $runtime->isDocker() && false === in_array($tokens[0] ?? '', Commands::ON_HOST, true);
+        $docker  = true === $runtime->isDocker() && false === in_array($tokens[0] ?? '', HostCommands::ON_HOST, true);
         $binary  = $this->binDir($root, $docker) . '/crest';
 
         if (false === is_file(Vendor::path($root, $binary))) {
-            $output->error(Commands::NAME . ': ' . $this->missing($root, $binary, $runtime));
+            $output->error(Tool::NAME . ': ' . $this->missing($root, $binary, $runtime));
 
             return 1;
         }

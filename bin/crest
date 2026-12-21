@@ -16,6 +16,7 @@ use Crest\Commands;
 use Crest\Console\Kernel;
 use Crest\Console\Output;
 use Crest\HandOff;
+use Crest\Identity\Tool;
 
 // The composer proxy (vendor/bin/crest, composer 2.2+) names the autoloader of
 // the install. Without it: an installed dependency (vendor/phalcon/crest/bin ->
@@ -41,7 +42,7 @@ if (!class_exists(Kernel::class)) {
 
 $arguments = $_SERVER['argv'] ?? [];
 $output    = new Output();
-$kernel    = new Kernel(Commands::NAME, Commands::registry(), Commands::PACKAGE, $output);
+$kernel    = new Kernel(Tool::NAME, Commands::registry(), Tool::PACKAGE, $output);
 
 // In the container of a docker runtime, the hand-off and ./crest give the
 // host folder of the project. The output then shows host paths. The working
