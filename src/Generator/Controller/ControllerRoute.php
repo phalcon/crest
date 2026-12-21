@@ -11,15 +11,15 @@
 
 declare(strict_types=1);
 
-namespace Crest\Generator;
+namespace Crest\Generator\Controller;
 
-use Crest\Console\Exceptions\Exception;
+use Crest\Generator\Controller\Exceptions\ControllerNotRoutable;
+use Crest\Generator\Controller\Exceptions\ControllerSuffixTwice;
 
 use function array_map;
 use function implode;
 use function preg_replace;
 use function preg_split;
-use function sprintf;
 use function str_ends_with;
 use function strlen;
 use function strtolower;
@@ -55,27 +55,13 @@ final class ControllerRoute
         $stem = substr($class, 0, -strlen(self::SUFFIX));
 
         if (true === str_ends_with(strtolower($stem), strtolower(self::SUFFIX))) {
-            throw new Exception(
-                sprintf(
-                    "'%s' gives %s, with '%s' twice; type the name without '%s'",
-                    $name,
-                    $class,
-                    self::SUFFIX,
-                    self::SUFFIX
-                )
-            );
+            throw new ControllerSuffixTwice($name, $class, self::SUFFIX);
         }
 
         $route = strtolower(preg_replace('/(?<!^)[A-Z]/', '-$0', $stem) ?? $stem);
 
         if ('' === $route || $stem !== self::camelize($route)) {
-            throw new Exception(
-                sprintf(
-                    "'%s' gives %s, which the dispatcher cannot find from a URL; use a name like 'Users'",
-                    $name,
-                    $class
-                )
-            );
+            throw new ControllerNotRoutable($name, $class);
         }
 
         return $route;

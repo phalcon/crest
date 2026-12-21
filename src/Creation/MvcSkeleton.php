@@ -15,7 +15,7 @@ namespace Crest\Creation;
 
 use Crest\Contracts\Creation\Skeleton;
 use Crest\Flavor\Flavor;
-use Crest\Generator\ControllerBase;
+use Crest\Generator\Controller\ControllerBase;
 use Crest\Project\Config;
 use Crest\Stub\Stub;
 
