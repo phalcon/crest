@@ -24,7 +24,7 @@ use function str_starts_with;
 
 /**
  * Resolves argv to a command, merges the global options into its definition,
- * binds, runs, and turns console exceptions into clean stderr lines.
+ * binds, runs, and turns each error into one clean stderr line.
  *
  * With no command, it runs the default command of the registry with all the
  * tokens. Without a default, it prints its own listing.
