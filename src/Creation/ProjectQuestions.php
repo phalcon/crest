@@ -55,7 +55,7 @@ final class ProjectQuestions
     /**
      * major.minor, and not older than the generated code needs.
      */
-    public static function php(string $version): string
+    private static function php(string $version): string
     {
         if (0 === preg_match(self::PHP, $version)) {
             throw new NotAPhpVersion($version);
