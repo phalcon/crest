@@ -100,8 +100,7 @@ final class Config implements ProjectContext
      * directories for artifacts it can never generate. An artifact that is the
      * same class in each flavor is in SHARED_PATHS.
      *
-     * The class of each flavor holds its set (Crest\Flavor). CLI has no set
-     * of its own yet.
+     * The class of each flavor holds its set (Crest\Flavor).
      *
      * The keys are sorted, so crest.php lists them in the same order for each
      * flavor.

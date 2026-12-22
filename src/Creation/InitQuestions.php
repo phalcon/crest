@@ -73,8 +73,8 @@ final class InitQuestions
             $bootstrap,
             $paths,
             $runtime,
-            // An existing MVC project has models: false keeps their property
-            // names. ADR and CLI get no models key. With no getSet answer,
+            // An existing MVC or CLI project has models: false keeps their
+            // property names. ADR gets no models key. With no getSet answer,
             // Settings writes getSet false, which keeps the public properties
             // (#70).
             Flavors::of($flavor) instanceof HasModels ? false : null,

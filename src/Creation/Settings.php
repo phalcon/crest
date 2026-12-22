@@ -51,11 +51,12 @@ final class Settings
     /**
      * @param array<string, false|string> $paths     False for `views`: an MVC project with no
      *                                               views (#83).
-     * @param bool|null                   $camelCase The models.camelCase answer of an MVC
-     *                                               project. Null gives no models key: ADR and
-     *                                               CLI have no models.
-     * @param bool|null                   $getSet    The models.getSet answer of an MVC project
-     *                                               (#70). Null gives false in the models key.
+     * @param bool|null                   $camelCase The models.camelCase answer of an MVC or
+     *                                               CLI project. Null gives no models key: ADR
+     *                                               has no models.
+     * @param bool|null                   $getSet    The models.getSet answer of an MVC or CLI
+     *                                               project (#70). Null gives false in the
+     *                                               models key.
      * @param string|null                 $engine    The view engine of an MVC project with an
      *                                               engine other than phtml (#85). Null gives no
      *                                               templateEngine key.
