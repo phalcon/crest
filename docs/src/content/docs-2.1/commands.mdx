@@ -517,15 +517,15 @@ By default, new runs nothing: no composer, no docker, no network. It writes the 
 | Option | Description |
 |---|---|
 | `--flavor=<value>` | Flavor: mvc or adr or cli. Default: mvc |
-| `--template-engine=<value>` | The view engine of an MVC project: phtml, volt, or none for no views. An ADR project has no views, so new stops when you give it. Default: phtml |
+| `--template-engine=<value>` | The view engine of an MVC project: phtml, volt, or none for no views. An ADR or a CLI project has no views, so new stops when you give it. Default: phtml |
 | `--namespace=<value>` | Root namespace for the generated code. Default: App |
 | `--php=<value>` | PHP version for composer.json and the Dockerfile, major.minor, 8.2 or later. Default: 8.4 |
 | `--phalcon=<value>` | Phalcon: v5 (ext-phalcon ^5.24.1) or v6 (phalcon/phalcon ^6.0). Default: v5 |
 | `--runtime=<value>` | Where the project commands run (the runtime key of crest.php). Default: docker |
 | `--service=<value>` | The docker compose service, for docker. Default: app |
 | `--database=<value>` | The database. Default: none |
-| `--camel-case` | MVC: property names in camelCase (models.camelCase of crest.php) |
-| `--get-set` | MVC: protected properties with a getter and a setter (models.getSet of crest.php) |
+| `--camel-case` | MVC and CLI: property names in camelCase (models.camelCase of crest.php) |
+| `--get-set` | MVC and CLI: protected properties with a getter and a setter (models.getSet of crest.php) |
 | `--force` | Write into a directory that is not empty, and overwrite files with the same names |
 
 Rules:
@@ -538,6 +538,7 @@ Rules:
 ```bash
 crest new my-app                              # an MVC project
 crest new my-app --flavor=adr
+crest new my-app --flavor=cli
 crest new my-app --phalcon=v6 --runtime=host  # Phalcon v6, with the PHP of the host
 ```
 
