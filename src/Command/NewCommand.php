@@ -80,7 +80,7 @@ final class NewCommand extends Command
 
         return Definition::for('new', 'Create an ADR, CLI or MVC project')
             ->argument('name', true, 'Project directory, e.g. my-app')
-            ->option('flavor=s', 'Flavor: ' . implode(' or ', Skeletons::flavors()), Flavors::DEFAULT->value)
+            ->option('flavor=s', 'Flavor: ' . Choices::listed(Skeletons::flavors()), Flavors::DEFAULT->value)
             ->option(
                 'template-engine=s',
                 'The view engine of an MVC project: phtml, volt, or none for no views. An ADR or a CLI project '

@@ -56,24 +56,24 @@ final class Choices implements Rule
     }
 
     /**
-     * @param list<string> $values
-     */
-    public static function option(string $name, array $values): self
-    {
-        return new self(false, $name, $values);
-    }
-
-    /**
      * The values as a text: `a`, `a or b`, `a, b or c`.
      *
      * @param list<string> $values
      */
-    private static function listed(array $values): string
+    public static function listed(array $values): string
     {
         $last = $values[count($values) - 1];
         $head = array_slice($values, 0, -1);
 
         return [] === $head ? $last : implode(', ', $head) . ' or ' . $last;
+    }
+
+    /**
+     * @param list<string> $values
+     */
+    public static function option(string $name, array $values): self
+    {
+        return new self(false, $name, $values);
     }
 
     public function arguments(): array

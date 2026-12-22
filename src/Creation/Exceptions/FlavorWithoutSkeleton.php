@@ -13,7 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Creation\Exceptions;
 
-use function implode;
+use Crest\Console\Rules\Choices;
+
 use function sprintf;
 
 /**
@@ -26,6 +27,6 @@ final class FlavorWithoutSkeleton extends Exception
      */
     public function __construct(string $flavor, array $flavors)
     {
-        parent::__construct(sprintf("unknown flavor '%s'; expected %s", $flavor, implode(' or ', $flavors)));
+        parent::__construct(sprintf("unknown flavor '%s'; expected %s", $flavor, Choices::listed($flavors)));
     }
 }
