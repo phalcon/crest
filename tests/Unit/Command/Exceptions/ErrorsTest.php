@@ -20,6 +20,7 @@ use Crest\Command\Exceptions\Exception;
 use Crest\Command\Exceptions\FlavorNotSupported;
 use Crest\Command\Exceptions\FlavorOnlyForProjectStubs;
 use Crest\Command\Exceptions\GuideNeedsATerminal;
+use Crest\Command\Exceptions\ModuleNeedsMvc;
 use Crest\Command\Exceptions\NoEventsManager;
 use Crest\Command\Exceptions\NotAPhalconContainer;
 use Crest\Command\Exceptions\NotAStubName;
@@ -71,9 +72,9 @@ final class ErrorsTest extends TestCase
             "make:action does not support the 'mvc' flavor of this project; it supports: adr",
         ];
         yield 'flavor not supported, two flavors' => [
-            static fn (): Throwable => new FlavorNotSupported('make:database', 'cli', ['adr', 'mvc']),
+            static fn (): Throwable => new FlavorNotSupported('make:model', 'adr', ['cli', 'mvc']),
             Exception::class,
-            "make:database does not support the 'cli' flavor of this project; it supports: adr, mvc",
+            "make:model does not support the 'adr' flavor of this project; it supports: cli, mvc",
         ];
         yield 'flavor only for project stubs' => [
             static fn (): Throwable => new FlavorOnlyForProjectStubs(),
@@ -84,6 +85,11 @@ final class ErrorsTest extends TestCase
             static fn (): Throwable => new GuideNeedsATerminal(),
             Exception::class,
             'guide asks questions; run it in a terminal, without --no-interaction',
+        ];
+        yield 'module needs mvc' => [
+            static fn (): Throwable => new ModuleNeedsMvc('make:model', 'cli'),
+            Exception::class,
+            "make:model --module needs the 'mvc' flavor; this project has the 'cli' flavor",
         ];
         yield 'no events manager' => [
             static fn (): Throwable => new NoEventsManager(),

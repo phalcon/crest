@@ -274,6 +274,8 @@ final class CommandReferenceTest extends TestCase
         $this->assertContains('| `make:action` | ✓ | — | — |', $lines);
         $this->assertContains('| `make:controller` | — | — | ✓ |', $lines);
         $this->assertContains('| `make:task` | — | ✓ | — |', $lines);
+        $this->assertContains('| `make:model` | — | ✓ | ✓ |', $lines);
+        $this->assertContains('| `make:provider` | ✓ | ✓ | ✓ |', $lines);
         $this->assertContains('| `about` | ✓ | ✓ | ✓ |', $lines);
         $this->assertContains('| `config:show` | ✓ | ✓ | ✓ |', $lines);
     }

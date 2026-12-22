@@ -28,6 +28,18 @@ use function sort;
 
 final class MenuTest extends TestCase
 {
+    public function testACliMenuHasTheCliCommandsAndTheSharedGenerators(): void
+    {
+        $entries = Menu::entries(Commands::own(), Flavor::CLI);
+
+        $this->assertArrayHasKey('make:task', $entries);
+        $this->assertArrayHasKey('make:model', $entries);
+        $this->assertArrayHasKey('make:database', $entries);
+        $this->assertArrayHasKey('make:provider', $entries);
+        $this->assertArrayNotHasKey('make:controller', $entries);
+        $this->assertArrayNotHasKey('make:action', $entries);
+    }
+
     public function testAnAdrMenuHasOnlyTheAdrCommands(): void
     {
         $entries = Menu::entries(Commands::own(), Flavor::ADR);

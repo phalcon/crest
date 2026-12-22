@@ -56,16 +56,6 @@ final class DatabaseCommandTest extends TestCase
         $this->endScratchProject();
     }
 
-    public function testACliProjectStops(): void
-    {
-        $this->writeCrestPhp("['flavor' => 'cli']");
-
-        $this->assertDatabaseStops(
-            ['sqlite'],
-            "make:database does not support the 'cli' flavor of this project; it supports: adr, mvc"
-        );
-    }
-
     public function testAComposeFileWithADatabaseServiceGetsANote(): void
     {
         // #96: a text check of the services; compose.yaml is a name that
@@ -416,6 +406,29 @@ final class DatabaseCommandTest extends TestCase
     public function testNoneStops(): void
     {
         $this->assertDatabaseStops(['none'], "unknown driver 'none'; expected mariadb, mysql, pgsql or sqlite");
+    }
+
+    public function testSqliteInACliProject(): void
+    {
+        // The CLI copy of the MVC provider, and the MVC form of the
+        // guidance: the front of a CLI project has providers() (#12).
+        $this->writeCrestPhp("['flavor' => 'cli', 'bootstrap' => 'App\\AppFront']");
+
+        $this->assertSame(0, $this->runCommand(['sqlite']));
+        $this->assertStringStartsWith(
+            'Created ' . $this->root . '/src/Providers/DbProvider.php' . PHP_EOL
+            . 'Created ' . $this->root . '/storage/database.sqlite' . PHP_EOL
+            . 'Created ' . $this->root . '/storage/.gitkeep' . PHP_EOL
+            . 'Nothing registers it yet. Add it to providers() in your front controller:' . PHP_EOL
+            . PHP_EOL
+            . '    new \App\Providers\DbProvider($this->projectRoot),' . PHP_EOL,
+            $this->readStdout()
+        );
+        $this->assertStringEndsWith('Then crest make:model <table> reads it.' . PHP_EOL, $this->readStdout());
+        $this->assertStringContainsString(
+            "use Phalcon\\Db\\Adapter\\Pdo\\Sqlite;\n",
+            (string) file_get_contents($this->root . '/src/Providers/DbProvider.php')
+        );
     }
 
     public function testSqliteInAnAdrProject(): void

@@ -46,20 +46,27 @@ final class ProviderCommandTest extends NamedArtifactCommandTestCase
         yield 'a front that crest cannot load' => ["['flavor' => 'adr', 'bootstrap' => \\App\\Front\\Missing::class]"];
     }
 
-    public function testACliProjectStopsWithBothFlavorsInTheError(): void
+    public function testACliProjectGetsTheProvidersGuidance(): void
     {
+        // The front of a CLI project has providers(), as the MVC front (#12).
         $this->writeCrestPhp("['flavor' => 'cli']");
 
         $status = $this->runCommand(['Mailer']);
 
-        $this->assertSame(1, $status);
-        $this->assertSame(
-            "crest: make:provider does not support the 'cli' flavor of this project; "
-            . 'it supports: adr, mvc' . PHP_EOL,
-            $this->readStderr()
+        $expected = 'Created ' . $this->root . '/src/Providers/MailerProvider.php' . PHP_EOL
+            . 'Nothing registers it yet. Add it to providers() in your front controller:' . PHP_EOL
+            . PHP_EOL
+            . '    new \App\Providers\MailerProvider(),' . PHP_EOL
+            . PHP_EOL
+            . 'In a project with another front controller, register it with' . PHP_EOL
+            . '$di->register(new \App\Providers\MailerProvider()).' . PHP_EOL;
+
+        $this->assertSame(0, $status);
+        $this->assertSame($expected, $this->readStdout());
+        $this->assertStringContainsString(
+            "final class MailerProvider implements ServiceProviderInterface\n",
+            (string) file_get_contents($this->root . '/src/Providers/MailerProvider.php')
         );
-        $this->assertFileDoesNotExist($this->root . '/src/Provider/MailerProvider.php');
-        $this->assertFileDoesNotExist($this->root . '/src/Providers/MailerProvider.php');
     }
 
     public function testADeclaredProviderPathIsUsedInTheMvcGuidance(): void
