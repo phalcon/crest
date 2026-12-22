@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Command\Make;
 
+use Crest\Command\Exceptions\ModuleNeedsMvc;
 use Crest\Command\ProjectCommand;
 use Crest\Console\Input;
 use Crest\Console\Output;
@@ -85,7 +86,8 @@ use function trim;
  * With --module (#55), the models and their bases go into the Models folder
  * of the module, in its namespace (ModuleLocation), and the relations name
  * models in the same module. The lines that tell the developer to run
- * make:model again name the option too.
+ * make:model again name the option too. Only an MVC project has modules: a
+ * CLI project has models but no modules (#12).
  *
  * With models.schema (#69), crest reads the tables, the columns and the keys
  * of that schema, and the base calls setSchema(). With a list of schemas
@@ -111,7 +113,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
             ->option('all', 'Create a model for each table of the database')
             ->option('exclude=s', 'The tables to skip, separated by commas')
             ->option('force', 'Overwrite an existing model')
-            ->option('module=s', 'Write the models into a module, e.g. admin')
+            ->option('module=s', 'Write the models into a module of an MVC project, e.g. admin')
             ->option('property=s', 'Property names, as column=name, separated by commas')
             ->option('views', 'Also create a model for each view')
             ->help(
@@ -148,7 +150,12 @@ final class ModelCommand extends ProjectCommand implements TakesATable
         $config = $this->config($input);
         // The module reads only files, so it comes before crest boots the
         // project (#55).
-        $value  = $input->optionStringOrNull('module');
+        $value = $input->optionStringOrNull('module');
+
+        if (null !== $value && Flavor::MVC !== $config->flavor()) {
+            throw new ModuleNeedsMvc($input->command, $config->flavor()->value);
+        }
+
         $module = null === $value ? null : ModuleLocation::existing($config, $value);
         // The models key of crest.php, before crest boots the project (#53).
         $names = ModelNames::of($config->models());
@@ -180,7 +187,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
     protected function flavors(): array
     {
         // MVC only: an ADR project uses repositories, not Active Record models.
-        return [Flavor::MVC];
+        return [Flavor::CLI, Flavor::MVC];
     }
 
     /**

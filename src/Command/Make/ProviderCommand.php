@@ -24,8 +24,8 @@ use Crest\Project\Config;
  * Generates a service provider for the flavor's container.
  *
  * Under ADR that means Phalcon\Container and the Provider contract, whose
- * provide() takes a service Collection. Under MVC it means Phalcon\Di and
- * ServiceProviderInterface, whose register() takes the DI container. Each
+ * provide() takes a service Collection. Under MVC and CLI it means Phalcon\Di
+ * and ServiceProviderInterface, whose register() takes the DI container. Each
  * flavor has its own contract and its own registration call, so each flavor
  * has its own stub and its own guidance.
  *
@@ -54,7 +54,7 @@ final class ProviderCommand extends NamedArtifactCommand
     protected function flavors(): array
     {
         // A stub for each flavor: ADR registers with Phalcon\Container, MVC with DI.
-        return [Flavor::ADR, Flavor::MVC];
+        return [Flavor::ADR, Flavor::CLI, Flavor::MVC];
     }
 
     protected function guidance(Config $config, Output $output, array $values, string $variant = ''): void
