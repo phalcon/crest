@@ -18,7 +18,6 @@ use Crest\Command\Exceptions\FlavorNotSupported;
 use Crest\Console\Command\Command;
 use Crest\Console\Input;
 use Crest\Console\Output;
-use Crest\Creation\Skeletons;
 use Crest\Flavor\Flavor;
 use Crest\Generator\Model\ModelFragments;
 use Crest\Generator\Model\ModelPlan;
@@ -92,21 +91,14 @@ abstract class ProjectCommand extends Command
     }
 
     /**
-     * The flavors of this command that `new` can create, in the order of
-     * Flavor::cases(). The help and the reference of the commands use this
-     * rule. A flavor without a skeleton (CLI) does not show.
+     * The flavors of this command, in the order of Flavor::cases(). The help
+     * and the reference of the commands use this rule.
      *
      * @return list<Flavor>
      */
     final public function shownFlavors(): array
     {
-        return array_values(
-            array_filter(
-                Flavor::cases(),
-                fn (Flavor $flavor): bool => true === $this->supports($flavor)
-                    && true === in_array($flavor->value, Skeletons::flavors(), true)
-            )
-        );
+        return array_values(array_filter(Flavor::cases(), $this->supports(...)));
     }
 
     /**

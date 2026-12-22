@@ -78,7 +78,7 @@ final class NewCommand extends Command
             $phalcon[] = sprintf('%s (%s %s)', $version, $package, $constraint);
         }
 
-        return Definition::for('new', 'Create an ADR or MVC project')
+        return Definition::for('new', 'Create an ADR, CLI or MVC project')
             ->argument('name', true, 'Project directory, e.g. my-app')
             ->option('flavor=s', 'Flavor: ' . implode(' or ', Skeletons::flavors()), Flavors::DEFAULT->value)
             ->option(
@@ -99,7 +99,7 @@ final class NewCommand extends Command
             ->option('get-set', 'MVC: protected properties with a getter and a setter (models.getSet of crest.php)')
             ->option('force', 'Write into a directory that is not empty, and overwrite files with the same names')
             ->help(
-                'Creates an MVC or an ADR project in the folder <name> of the working directory, or in --directory. '
+                'Creates an MVC, ADR or CLI project in the folder <name> of the working directory, or in --directory. '
                 . 'In a terminal, it asks for each value that no option gives; --no-interaction takes the defaults.'
                 . "\n\n"
                 . 'By default, new runs nothing: no composer, no docker, no network. It writes the files and prints '
@@ -143,7 +143,13 @@ final class NewCommand extends Command
         $steps = $post->steps($target, $shown, $stub, $answers->flavor->value);
 
         if ([] === $steps) {
-            NewReport::next($output, $shown, Skeletons::for($answers->flavor->value), $answers->database);
+            NewReport::next(
+                $output,
+                $shown,
+                Skeletons::for($answers->flavor->value),
+                $answers->database,
+                $answers->runtime->service
+            );
 
             return 0;
         }
