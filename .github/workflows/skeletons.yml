@@ -118,8 +118,14 @@ jobs:
           ./crest up
           if [ "$FLAVOR" = cli ]; then
             # A CLI project has no web server: run the task of the skeleton.
-            output=$(docker compose exec -T app php cli.php main)
+            # When the task fails, print its output before the step stops.
+            status=0
+            output=$(docker compose exec -T app php cli.php main) || status=$?
             printf '%s\n' "$output"
+            if [ "$status" -ne 0 ]; then
+              echo "php cli.php main failed with exit status $status" >&2
+              exit "$status"
+            fi
             case $output in
               *'The task main ran.'*) ;;
               *) echo 'php cli.php main did not run the task main' >&2; exit 1 ;;
