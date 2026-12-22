@@ -40,6 +40,8 @@ use function extension_loaded;
 use function file_get_contents;
 use function sprintf;
 
+use const PHP_EOL;
+
 /**
  * make:middleware, make:provider and make:controller print wiring the
  * developer copies into their project, and that wiring names framework
@@ -230,7 +232,7 @@ final class GuidanceContractsTest extends TestCase
 
         $this->runProjectCommand('make:task', TaskCommand::class, [$name]);
 
-        $this->assertStringContainsString('    php cli.php ' . $task . "\n", $this->readStdout());
+        $this->assertStringContainsString('    php cli.php ' . $task . PHP_EOL, $this->readStdout());
 
         $dispatcher = new CliDispatcher();
         $dispatcher->setDefaultNamespace('App\\Tasks');

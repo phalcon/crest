@@ -596,6 +596,24 @@ final class SetupScriptTest extends TestCase
         );
     }
 
+    public function testTheSetupPrintsNoUrlAndTheTaskStepForACliProject(): void
+    {
+        // A CLI project has no web server (#12).
+        [$status, $stdout] = $this->runSetup(['my-app', '--flavor', 'cli']);
+
+        $this->assertSame(0, $status);
+        $this->assertSame(
+            'crest: creating my-app' . PHP_EOL
+            . 'crest: starting my-app' . PHP_EOL
+            . 'crest: installing my-app' . PHP_EOL
+            . 'crest: my-app is ready; run a task with php cli.php main in its container' . PHP_EOL
+            . 'Next:' . PHP_EOL
+            . '    cd my-app' . PHP_EOL
+            . '    ./crest make:task Cleanup' . PHP_EOL,
+            $stdout
+        );
+    }
+
     public function testTheSetupPrintsTheActionStepForAnAdrProject(): void
     {
         [$status, $stdout] = $this->runSetup(['my-app', '--flavor', 'adr']);
