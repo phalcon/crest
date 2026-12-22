@@ -15,11 +15,14 @@ namespace Crest\Command;
 
 use Crest\Command\Exceptions\AutoloaderNotFound;
 use Crest\Command\Exceptions\RouterNotFound;
+use Crest\Command\Exceptions\ServeNeedsAWebFlavor;
 use Crest\Console\Command\Command;
 use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
+use Crest\Contracts\Flavor\ServesHttp;
 use Crest\Contracts\Process\Runner;
+use Crest\Flavor\Flavors;
 use Crest\Process\ShellRunner;
 use Crest\Project\Config;
 use Crest\Project\Layout;
@@ -36,11 +39,11 @@ use const PHP_BINARY;
  * Layout, as do those in the CMD of the generated Dockerfile. Thus `serve`
  * and `up` run the same application.
  *
- * It extends the console Command, not ProjectCommand. It does not read
- * crest.php, it only finds it for the root, and it does not load the
- * project's vendor folder: the server runs the project in a child process,
- * where public/index.php loads the project autoloader. Thus a global crest
- * can run it.
+ * It extends the console Command, not ProjectCommand. It reads crest.php
+ * only for the root and the flavor: a flavor with no web side (ServesHttp)
+ * stops it (#12). It does not load the project's vendor folder: the server
+ * runs the project in a child process, where public/index.php loads the
+ * project autoloader. Thus a global crest can run it.
  */
 final class ServeCommand extends Command
 {
@@ -78,13 +81,19 @@ final class ServeCommand extends Command
     }
 
     /**
-     * Checks the router, the autoloader and the port first. An error then
-     * stops the command before PHP starts. PHP itself reports a port that is
-     * in use and a missing public/ directory.
+     * Checks the flavor, the router, the autoloader and the port first. An
+     * error then stops the command before PHP starts. PHP itself reports a
+     * port that is in use and a missing public/ directory.
      */
     public function handle(Input $input, Output $output): int
     {
-        $root   = $this->root($input);
+        $config = Config::discover(Project::selector($input));
+
+        if (false === Flavors::of($config->flavor()) instanceof ServesHttp) {
+            throw new ServeNeedsAWebFlavor($config->flavor()->value);
+        }
+
+        $root   = $config->root();
         $router = $root . '/' . Layout::ROUTER;
 
         if (false === is_file($router)) {
@@ -104,15 +113,5 @@ final class ServeCommand extends Command
             [PHP_BINARY, '-S', self::HOST . ':' . $port, '-t', Layout::DOCUMENT_ROOT, Layout::ROUTER],
             $root
         );
-    }
-
-    /**
-     * The project root, by the root rule of all commands: the folder of the
-     * --config file, or of the nearest crest.php above --directory or the
-     * working directory. So serve works from a subdirectory.
-     */
-    private function root(Input $input): string
-    {
-        return Config::rootFor(Project::selector($input));
     }
 }
