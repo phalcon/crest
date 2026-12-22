@@ -16,12 +16,13 @@ namespace Crest\Flavor;
 use Crest\Contracts\Flavor\Facts;
 use Crest\Contracts\Flavor\HasDataMapper;
 use Crest\Contracts\Flavor\RegistersProviders;
+use Crest\Contracts\Flavor\ServesHttp;
 
 /**
  * The ADR flavor: actions, a Phalcon\DataMapper connection, and a front
  * controller with registerProviders().
  */
-final class Adr implements Facts, HasDataMapper, RegistersProviders
+final class Adr implements Facts, HasDataMapper, RegistersProviders, ServesHttp
 {
     public function paths(string $source): array
     {

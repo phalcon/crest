@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command;
 
 use Crest\Command\NewCommand;
+use Crest\Command\Stub\PublishCommand;
 use Crest\Paths;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\GeneratesInAScratchProject;
@@ -559,6 +560,22 @@ final class NewCommandDatabaseTest extends TestCase
         $this->assertStringContainsString("\n    image: postgres:18\n", $compose);
         $this->assertStringContainsString("\n      - database:/var/lib/postgresql\n", $compose);
         $this->assertStringContainsString("\nDB_PORT=5432\n", $this->read('.env'));
+    }
+
+    public function testAProviderStubPublishedForMvcDoesNotReachAnAdrProject(): void
+    {
+        // stub:publish with no --flavor publishes the MVC copy. ADR has its
+        // own database provider, so the MVC copy must not replace it.
+        $this->assertSame(
+            0,
+            $this->runProjectCommand('stub:publish', PublishCommand::class, ['project-provider-db'])
+        );
+
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'adr', '--database', 'mysql']));
+        $this->assertStringContainsString(
+            "final class DbProvider implements ProviderContract\n",
+            $this->read('src/Provider/DbProvider.php')
+        );
     }
 
     public function testASqliteProjectGetsItsFileAndNoService(): void

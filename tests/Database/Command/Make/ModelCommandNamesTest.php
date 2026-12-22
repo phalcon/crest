@@ -463,7 +463,7 @@ final class ModelCommandNamesTest extends AbstractDatabaseTestCase
             str_replace(
                 '{{ property }}',
                 '{{ column }}',
-                (string) file_get_contents(Paths::stubs() . '/mvc/fragment-model-property.stub')
+                (string) file_get_contents(Paths::stubs() . '/shared/fragment-model-property.stub')
             )
         );
 
@@ -751,7 +751,7 @@ final class ModelCommandNamesTest extends AbstractDatabaseTestCase
             str_replace(
                 '{{ ' . $placeholder . ' }}',
                 '',
-                (string) file_get_contents(Paths::stubs() . '/mvc/model-base.stub')
+                (string) file_get_contents(Paths::stubs() . '/shared/model-base.stub')
             )
         );
 

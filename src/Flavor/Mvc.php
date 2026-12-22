@@ -16,11 +16,12 @@ namespace Crest\Flavor;
 use Crest\Contracts\Flavor\Facts;
 use Crest\Contracts\Flavor\HasModels;
 use Crest\Contracts\Flavor\HasViews;
+use Crest\Contracts\Flavor\ServesHttp;
 
 /**
  * The MVC flavor: controllers, models and views.
  */
-final class Mvc implements Facts, HasModels, HasViews
+final class Mvc implements Facts, HasModels, HasViews, ServesHttp
 {
     public function paths(string $source): array
     {

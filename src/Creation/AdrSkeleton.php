@@ -49,7 +49,9 @@ final class AdrSkeleton implements Skeleton
     {
         $database = (new DatabaseFiles($answers->database))->provider();
 
-        return null === $database ? [] : [$database => $this->providerPath() . '/DbProvider.php'];
+        return null === $database
+            ? ProjectFiles::WEB
+            : [...ProjectFiles::WEB, $database => $this->providerPath() . '/DbProvider.php'];
     }
 
     public function flavor(): Flavor
@@ -79,6 +81,7 @@ final class AdrSkeleton implements Skeleton
     public function values(Answers $answers): array
     {
         return [
+            ...ProjectFiles::webValues(),
             'actionNamespace'   => $this->actionNamespace($answers),
             'actionPath'        => $this->actionPath(),
             'providerNamespace' => $this->providerNamespace($answers),

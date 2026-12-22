@@ -24,14 +24,33 @@ use PHPUnit\Framework\TestCase;
 
 final class AdrSkeletonTest extends TestCase
 {
+    /**
+     * The files of a web flavor: the router of PHP's built-in server and the
+     * document root.
+     */
+    private const WEB_FILES = [
+        'project-htrouter' => '.htrouter.php',
+        'project-index'    => 'public/index.php',
+    ];
+
+    /**
+     * The values of a web flavor.
+     */
+    private const WEB_VALUES = [
+        'documentRoot' => 'public',
+        'port'         => '8080',
+        'portVariable' => 'APP_PORT',
+        'router'       => '.htrouter.php',
+    ];
+
     public function testADatabaseAddsItsProvider(): void
     {
         $this->assertSame(
-            ['project-provider-db' => 'src/Provider/DbProvider.php'],
+            [...self::WEB_FILES, 'project-provider-db' => 'src/Provider/DbProvider.php'],
             (new AdrSkeleton())->files($this->answers(DatabaseChoice::MYSQL))
         );
         $this->assertSame(
-            ['project-provider-db-sqlite' => 'src/Provider/DbProvider.php'],
+            [...self::WEB_FILES, 'project-provider-db-sqlite' => 'src/Provider/DbProvider.php'],
             (new AdrSkeleton())->files($this->answers(DatabaseChoice::SQLITE))
         );
     }
@@ -62,11 +81,11 @@ final class AdrSkeletonTest extends TestCase
         $this->assertFalse((new AdrSkeleton())->engines()->hasEngines());
     }
 
-    public function testItHasNoFilesOfItsOwn(): void
+    public function testItHasOnlyTheWebFiles(): void
     {
         // project-front and project-readme are in ProjectFiles::FILES: the
         // stub lookup finds the adr copy.
-        $this->assertSame([], (new AdrSkeleton())->files($this->answers()));
+        $this->assertSame(self::WEB_FILES, (new AdrSkeleton())->files($this->answers()));
     }
 
     public function testItIsTheAdrFlavor(): void
@@ -103,6 +122,7 @@ final class AdrSkeletonTest extends TestCase
     {
         $this->assertSame(
             [
+                ...self::WEB_VALUES,
                 'actionNamespace'   => 'Acme\\Shop\\Action',
                 'actionPath'        => 'src/Action',
                 'providerNamespace' => 'Acme\\Shop\\Provider',

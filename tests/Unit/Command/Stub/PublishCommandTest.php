@@ -87,6 +87,31 @@ final class PublishCommandTest extends TestCase
         $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
     }
 
+    public function testAModelStubGoesToTheSharedFolderAndAnOlderMvcCopyStillWins(): void
+    {
+        // A project that published model.stub before it moved to the shared
+        // folder has a copy in mvc/. That copy wins, and the note tells the
+        // user.
+        file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['flavor' => 'mvc'];\n");
+        mkdir($this->root . '/resources/stubs/mvc', 0o775, true);
+        file_put_contents(Stub::overridePath($this->root, 'mvc', 'model'), 'old copy');
+
+        $status = $this->runCommand(['model']);
+
+        $stdout = $this->readStdout();
+
+        $this->assertSame(0, $status);
+        $this->assertStringContainsString(
+            'Published ' . Stub::overridePath($this->root, Stub::SHARED, 'model'),
+            $stdout
+        );
+        $this->assertStringContainsString(
+            'Note: crest uses ' . Stub::overridePath($this->root, 'mvc', 'model')
+            . ', because the flavor folder comes first',
+            $stdout
+        );
+    }
+
     public function testAnAlreadyPublishedStubIsSkippedNotOverwritten(): void
     {
         $this->runCommand(['action']);
@@ -545,6 +570,16 @@ final class PublishCommandTest extends TestCase
             'Published ' . Stub::overridePath($this->root, 'adr', 'action'),
             $this->readStdout()
         );
+    }
+
+    public function testPublishingAllInAnAdrProjectAlsoCopiesTheModelStubs(): void
+    {
+        $status = $this->runCommand([]);
+
+        $this->assertSame(0, $status);
+        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'model'));
+        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'model-base'));
+        $this->assertFileExists(Stub::overridePath($this->root, 'adr', 'provider'));
     }
 
     public function testPublishingContinuesPastAStubTheProjectAlreadyHas(): void

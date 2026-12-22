@@ -18,6 +18,7 @@ use Crest\Contracts\Flavor\HasDataMapper;
 use Crest\Contracts\Flavor\HasModels;
 use Crest\Contracts\Flavor\HasViews;
 use Crest\Contracts\Flavor\RegistersProviders;
+use Crest\Contracts\Flavor\ServesHttp;
 use Crest\Flavor\Adr;
 use Crest\Flavor\Cli;
 use Crest\Flavor\Flavor;
@@ -39,9 +40,9 @@ final class FlavorsTest extends TestCase
      */
     public static function contracts(): iterable
     {
-        yield 'adr' => [Flavor::ADR, [HasDataMapper::class, RegistersProviders::class]];
+        yield 'adr' => [Flavor::ADR, [HasDataMapper::class, RegistersProviders::class, ServesHttp::class]];
         yield 'cli' => [Flavor::CLI, []];
-        yield 'mvc' => [Flavor::MVC, [HasModels::class, HasViews::class]];
+        yield 'mvc' => [Flavor::MVC, [HasModels::class, HasViews::class, ServesHttp::class]];
     }
 
     /**

@@ -37,7 +37,8 @@ interface Skeleton
     public function engines(): TemplateEngines;
 
     /**
-     * The file that answers GET /, relative to the project root.
+     * The file of the first handler of the project, relative to the project
+     * root: the handler of GET / for a web flavor.
      */
     public function entry(): string;
 

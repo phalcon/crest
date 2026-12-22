@@ -44,6 +44,19 @@ use const TOKEN_PARSE;
 final class ProjectStubsTest extends TestCase
 {
     /**
+     * The provider and database stubs that ADR keeps in its own folder: they
+     * register the providers of an ADR project.
+     */
+    private const ADR_STUBS = [
+        'fragment-guidance-database',
+        'fragment-guidance-database-no-front',
+        'fragment-guidance-provider',
+        'project-provider-db',
+        'project-provider-db-sqlite',
+        'provider',
+    ];
+
+    /**
      * The flavors that `new` creates. Each one also finds the shared project
      * stubs.
      */
@@ -114,9 +127,40 @@ final class ProjectStubsTest extends TestCase
     ];
 
     /**
+     * The model, provider and database stubs in the shared folder: each
+     * flavor with models, providers or a database can use them.
+     */
+    private const SHARED_STUBS = [
+        'fragment-guidance-database',
+        'fragment-guidance-database-no-front',
+        'fragment-guidance-provider',
+        'fragment-model-belongs-to',
+        'fragment-model-column-map',
+        'fragment-model-get-set',
+        'fragment-model-has-many',
+        'fragment-model-property',
+        'fragment-model-schema',
+        'model',
+        'model-base',
+        'provider',
+    ];
+
+    /**
      * The project stubs of the Volt views. They have `[[ name ]]` (#85).
      */
     private const VOLT_VIEWS = ['project-volt-index', 'project-volt-layout'];
+
+    /**
+     * The provider and database stubs that ADR keeps in its own folder.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function adrStubs(): iterable
+    {
+        foreach (self::ADR_STUBS as $name) {
+            yield $name => [$name];
+        }
+    }
 
     /**
      * The project stubs that import classes.
@@ -170,6 +214,18 @@ final class ProjectStubsTest extends TestCase
     }
 
     /**
+     * The model, provider and database stubs in the shared folder.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function sharedStubs(): iterable
+    {
+        foreach (self::SHARED_STUBS as $name) {
+            yield $name => [$name];
+        }
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function voltViews(): iterable
@@ -210,6 +266,14 @@ final class ProjectStubsTest extends TestCase
         }
 
         return $stubs;
+    }
+
+    /**
+     * @dataProvider adrStubs
+     */
+    public function testAdrKeepsItsOwnProviderAndDatabaseStubs(string $name): void
+    {
+        $this->assertSame('adr', (new PackagedStubs(Paths::stubs()))->folderOf('adr', $name));
     }
 
     /**
@@ -360,6 +424,14 @@ final class ProjectStubsTest extends TestCase
                 );
             }
         }
+    }
+
+    /**
+     * @dataProvider sharedStubs
+     */
+    public function testTheModelProviderAndDatabaseStubsAreShared(string $name): void
+    {
+        $this->assertSame(Stub::SHARED, (new PackagedStubs(Paths::stubs()))->folderOf('mvc', $name));
     }
 
     public function testTheProjectStubsArePackaged(): void

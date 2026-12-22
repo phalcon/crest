@@ -24,10 +24,30 @@ use PHPUnit\Framework\TestCase;
 
 final class MvcSkeletonTest extends TestCase
 {
+    /**
+     * The files of a web flavor: the router of PHP's built-in server and the
+     * document root.
+     */
+    private const WEB_FILES = [
+        'project-htrouter' => '.htrouter.php',
+        'project-index'    => 'public/index.php',
+    ];
+
+    /**
+     * The values of a web flavor.
+     */
+    private const WEB_VALUES = [
+        'documentRoot' => 'public',
+        'port'         => '8080',
+        'portVariable' => 'APP_PORT',
+        'router'       => '.htrouter.php',
+    ];
+
     public function testADatabaseAddsItsProvider(): void
     {
         $this->assertSame(
             [
+                ...self::WEB_FILES,
                 'project-provider-dispatcher' => 'src/Providers/DispatcherProvider.php',
                 'project-provider-url'        => 'src/Providers/UrlProvider.php',
                 'project-phtml-provider'      => 'src/Providers/ViewProvider.php',
@@ -62,6 +82,7 @@ final class MvcSkeletonTest extends TestCase
         // its own stubs and its own file extension.
         $this->assertSame(
             [
+                ...self::WEB_FILES,
                 'project-provider-dispatcher' => 'src/Providers/DispatcherProvider.php',
                 'project-provider-url'        => 'src/Providers/UrlProvider.php',
                 'project-volt-provider'       => 'src/Providers/ViewProvider.php',
@@ -86,6 +107,7 @@ final class MvcSkeletonTest extends TestCase
     {
         $this->assertSame(
             [
+                ...self::WEB_FILES,
                 'project-provider-dispatcher' => 'src/Providers/DispatcherProvider.php',
                 'project-provider-url'        => 'src/Providers/UrlProvider.php',
                 'project-provider-db'         => 'src/Providers/DbProvider.php',
@@ -131,6 +153,7 @@ final class MvcSkeletonTest extends TestCase
     {
         $this->assertSame(
             [
+                ...self::WEB_FILES,
                 'project-provider-dispatcher' => 'src/Providers/DispatcherProvider.php',
                 'project-provider-url'        => 'src/Providers/UrlProvider.php',
                 'project-phtml-provider'      => 'src/Providers/ViewProvider.php',
@@ -177,6 +200,7 @@ final class MvcSkeletonTest extends TestCase
     {
         $this->assertSame(
             [
+                ...self::WEB_VALUES,
                 'baseFolder'          => 'Base',
                 'controllerNamespace' => 'Acme\\Shop\\Controllers',
                 'controllerPath'      => 'src/Controllers',
@@ -204,6 +228,7 @@ final class MvcSkeletonTest extends TestCase
 
         $this->assertSame(
             [
+                ...self::WEB_FILES,
                 'project-provider-dispatcher' => 'src/Providers/DispatcherProvider.php',
                 'project-provider-url'        => 'src/Providers/UrlProvider.php',
                 'project-volt-provider'       => 'src/Providers/ViewProvider.php',

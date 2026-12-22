@@ -266,7 +266,7 @@ final class ModelCommandGetSetTest extends AbstractDatabaseTestCase
             str_replace(
                 '{{ ' . $placeholder . ' }}',
                 $value,
-                (string) file_get_contents(Paths::stubs() . '/mvc/' . $stub . '.stub')
+                (string) file_get_contents(Paths::stubs() . '/shared/' . $stub . '.stub')
             )
         );
 
