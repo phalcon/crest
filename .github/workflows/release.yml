@@ -10,8 +10,9 @@ name: Release
 # resources/setup.sh.
 #
 # The second job publishes the skeleton packages of composer create-project
-# (#31), phalcon/crest-skeleton-mvc and phalcon/crest-skeleton-adr, from the
-# crest new of the tag, with the tag (skeletons.yml). Not for a pre-release.
+# (#31, #185), phalcon/crest-skeleton-mvc, phalcon/crest-skeleton-adr and
+# phalcon/crest-skeleton-cli, from the crest new of the tag, with the tag
+# (skeletons.yml). Not for a pre-release.
 
 on:
   release:
@@ -64,3 +65,4 @@ jobs:
     secrets:
       SKELETON_MVC_DEPLOY_KEY: ${{ secrets.SKELETON_MVC_DEPLOY_KEY }}
       SKELETON_ADR_DEPLOY_KEY: ${{ secrets.SKELETON_ADR_DEPLOY_KEY }}
+      SKELETON_CLI_DEPLOY_KEY: ${{ secrets.SKELETON_CLI_DEPLOY_KEY }}
