@@ -83,8 +83,8 @@ final class NewCommand extends Command
             ->option('flavor=s', 'Flavor: ' . implode(' or ', Skeletons::flavors()), Flavors::DEFAULT->value)
             ->option(
                 'template-engine=s',
-                'The view engine of an MVC project: phtml, volt, or none for no views. An ADR project has no '
-                . 'views, so new stops when you give it. Default: phtml'
+                'The view engine of an MVC project: phtml, volt, or none for no views. An ADR or a CLI project '
+                . 'has no views, so new stops when you give it. Default: phtml'
             )
             ->option('namespace=s', 'Root namespace for the generated code', 'App')
             ->option('php=s', 'PHP version for composer.json and the Dockerfile, major.minor, 8.2 or later', '8.4')
@@ -95,8 +95,11 @@ final class NewCommand extends Command
             )
             ->option('service=s', 'The docker compose service, for docker. Default: app')
             ->option('database=s', 'The database', 'none')
-            ->option('camel-case', 'MVC: property names in camelCase (models.camelCase of crest.php)')
-            ->option('get-set', 'MVC: protected properties with a getter and a setter (models.getSet of crest.php)')
+            ->option('camel-case', 'MVC and CLI: property names in camelCase (models.camelCase of crest.php)')
+            ->option(
+                'get-set',
+                'MVC and CLI: protected properties with a getter and a setter (models.getSet of crest.php)'
+            )
             ->option('force', 'Write into a directory that is not empty, and overwrite files with the same names')
             ->help(
                 'Creates an MVC, ADR or CLI project in the folder <name> of the working directory, or in --directory. '
@@ -107,6 +110,7 @@ final class NewCommand extends Command
             )
             ->example('new my-app', 'an MVC project')
             ->example('new my-app --flavor=adr')
+            ->example('new my-app --flavor=cli')
             ->example('new my-app --phalcon=v6 --runtime=host', 'Phalcon v6, with the PHP of the host');
     }
 

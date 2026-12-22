@@ -129,8 +129,9 @@ final class ProjectQuestions
     }
 
     /**
-     * The models.camelCase answer of an MVC project. Null for ADR: make:model
-     * is MVC only, so crest.php gets no models key. --camel-case answers it.
+     * The models.camelCase answer of an MVC or a CLI project. Null for ADR:
+     * make:model does not support ADR, so crest.php gets no models key.
+     * --camel-case answers it.
      * A project without a database has no tables yet, so it gets false with
      * no question.
      */
@@ -152,7 +153,7 @@ final class ProjectQuestions
     }
 
     /**
-     * The models.getSet answer of an MVC project (#70), with the rules of
+     * The models.getSet answer of an MVC or a CLI project (#70), with the rules of
      * camelCase(): null for ADR, true for --get-set, false with no database,
      * else the question.
      */
