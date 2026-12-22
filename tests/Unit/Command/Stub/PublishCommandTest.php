@@ -50,17 +50,18 @@ final class PublishCommandTest extends TestCase
         $this->endScratchProject();
     }
 
-    public function testACliProjectPublishesTheSharedStubs(): void
+    public function testACliProjectPublishesItsStubsAndTheSharedStubs(): void
     {
-        // cli has no stubs of its own yet. The shared folder still gives it
-        // command.stub.
+        // A fragment is published by name only, also the guidance of
+        // make:task.
         file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['flavor' => 'cli'];\n");
 
         $status = $this->runCommand([]);
 
         $this->assertSame(0, $status);
+        $this->assertFileExists(Stub::overridePath($this->root, 'cli', 'task'));
         $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'command'));
-        $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs/cli');
+        $this->assertFileDoesNotExist(Stub::overridePath($this->root, 'cli', 'fragment-guidance-task'));
     }
 
     public function testAFlavorForAnArtifactStubIsRejected(): void

@@ -23,6 +23,7 @@ use Crest\Stub\PackagedStubs;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
 use ParseError;
+use Phalcon\Cli\Task;
 use Phalcon\Contracts\ADR\Action;
 use Phalcon\Contracts\ADR\Handler;
 use Phalcon\Contracts\ADR\Middleware;
@@ -76,10 +77,10 @@ final class StubContractsTest extends TestCase
     use ScratchDirectory;
 
     /**
-     * The flavors that have packaged stubs of their own. CLI has only the
-     * shared stubs, and the list of each other flavor has them.
+     * The flavors that have packaged stubs of their own. The list of each
+     * flavor also has the shared stubs.
      */
-    private const FLAVORS = ['adr', 'mvc'];
+    private const FLAVORS = ['adr', 'cli', 'mvc'];
 
     /**
      * Every placeholder the packaged stubs declare, as one superset. A stub that
@@ -96,6 +97,7 @@ final class StubContractsTest extends TestCase
         'baseNamespace'  => 'App\\Generated\\Base',
         'class'          => 'GeneratedArtifact',
         'classJson'      => 'App\\\\Generated\\\\GeneratedArtifact',
+        'cliScript'      => 'cli.php',
         'column'         => 'id',
         'columnMap'      => '',
         'columns'        => "        'id',\n",
@@ -131,6 +133,7 @@ final class StubContractsTest extends TestCase
         // testTheMvcModelExtendsTheFrameworkModel() renders the fragment.
         'schema'         => '',
         'table'          => 'generated',
+        'task'           => 'generated',
         'template'       => 'generated/index',
         'type'           => 'int',
         'url'            => 'generated',
@@ -400,6 +403,37 @@ final class StubContractsTest extends TestCase
             method_exists($type->getName(), 'get'),
             sprintf('%s has no get(), which fragment-action-attribute calls', $type->getName())
         );
+    }
+
+    /**
+     * The task stub imports the task class of the framework, and no other
+     * test loads the task. A rename of Phalcon\Cli\Task, or a stub that no
+     * longer extends it, fails here and not in the project of the developer.
+     */
+    public function testTheCliTaskExtendsTheFrameworkTask(): void
+    {
+        $namespace = 'Crest\\Tests\\Generated\\Cli';
+
+        $this->makeScratchDirectory('stub-contracts');
+
+        try {
+            file_put_contents(
+                $this->root . '/Task.php',
+                (new Stub(Paths::stubs(), 'cli'))->render(
+                    'task',
+                    ['class' => 'GeneratedTask', 'namespace' => $namespace, 'task' => 'generated']
+                )
+            );
+
+            require $this->root . '/Task.php';
+        } finally {
+            $this->removeScratchDirectory();
+        }
+
+        $task = $namespace . '\\GeneratedTask';
+
+        $this->assertSame(Task::class, get_parent_class($task));
+        $this->assertTrue((new ReflectionMethod($task, 'mainAction'))->isPublic());
     }
 
     /**

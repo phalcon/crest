@@ -25,6 +25,7 @@ use Crest\Contracts\Generator\Action\Exceptions\ActionThrowable;
 use Crest\Contracts\Generator\Controller\Exceptions\ControllerThrowable;
 use Crest\Contracts\Generator\Model\Exceptions\ModelThrowable;
 use Crest\Contracts\Generator\Scaffold\Exceptions\ScaffoldThrowable;
+use Crest\Contracts\Generator\Task\Exceptions\TaskThrowable;
 use Crest\Contracts\HandOff\Exceptions\HandOffThrowable;
 use Crest\Contracts\Process\Exceptions\ProcessThrowable;
 use Crest\Contracts\Project\Exceptions\ProjectThrowable;
@@ -128,5 +129,10 @@ final class ThrowablesTest extends TestCase
     public function testTheStubThrowableIsACrestThrowable(): void
     {
         $this->assertTrue((new ReflectionClass(StubThrowable::class))->implementsInterface(CrestThrowable::class));
+    }
+
+    public function testTheTaskThrowableIsACrestThrowable(): void
+    {
+        $this->assertTrue((new ReflectionClass(TaskThrowable::class))->implementsInterface(CrestThrowable::class));
     }
 }

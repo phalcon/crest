@@ -76,6 +76,7 @@ final class DependencyTest extends TestCase
             'Crest\\Project',
             'Crest\\Stub',
         ],
+        'Crest\\Generator\\Task'       => ['Crest\\Generator\\Handler'],
         'Crest\\HandOff'               => ['Crest\\Console', 'Crest\\Identity', 'Crest\\Process', 'Crest\\Project'],
         'Crest\\Identity'              => [],
         'Crest\\Process'               => [],
