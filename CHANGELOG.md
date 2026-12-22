@@ -4,6 +4,14 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 
 ## [Unreleased]
 
+### Added
+
+- Added the 2.1 documentation as a pre-release. [#12](https://github.com/phalcon/crest/issues/12)
+
+### Changed
+
+- Changed the folder of the MVC stubs of models, providers and the database: they are in `resources/stubs/shared/`. `stub:publish` copies them to `resources/stubs/shared/` of the project, and in an ADR project the publish of all stubs also copies `model.stub` and `model-base.stub`. A copy that a project published in `resources/stubs/mvc/` still wins. [#12](https://github.com/phalcon/crest/issues/12)
+
 ## [2.0.0](https://github.com/phalcon/crest/releases/tag/v2.0.0) (2026-12-21)
 
 ### Added
