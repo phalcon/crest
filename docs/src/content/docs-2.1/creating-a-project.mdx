@@ -289,7 +289,7 @@ crest-skeleton.php: 'composer update --lock --no-install --ignore-platform-reqs'
 
 ## The setup script
 
-The `crest-setup` script of [With Docker only](/2.1/quick-start#with-docker-only) runs `crest new <name>` in a one-off `composer:2` container. Each option after the name goes to `new` (see the options in [Creating a project](/2.1/creating-a-project)). The script and its examples are the same in each flavor, except the `Next:` hint at the end: it names a command for the flavor of the new project. `--flavor` goes to `new` as each other option. For example, for a project with Phalcon v6:
+The `crest-setup` script of [With Docker only](/2.1/quick-start#with-docker-only) runs `crest new <name>` in a one-off `composer:2` container. Each option after the name goes to `new` (see the options in [Creating a project](/2.1/creating-a-project)). The script and its examples are the same in each flavor, except the end. The `Next:` hint names a command for the flavor of the new project. For a CLI project, the script prints no URL: it prints `crest: <name> is ready; run a task with php cli.php main in its container`, and the hint is `./crest make:task Cleanup`. `--flavor` goes to `new` as each other option. For example, for a project with Phalcon v6:
 
 ```bash
 curl -fsSL https://phalcon.io/crest-setup | sh -s -- my-app --phalcon v6
