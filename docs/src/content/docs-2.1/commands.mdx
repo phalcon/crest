@@ -474,6 +474,30 @@ crest make:scaffold users --module=admin
 
 Aliases: none. Flavors: MVC. See [Generating Scaffolds](/2.1/scaffolds).
 
+## `make:task`
+
+Create a task
+
+```text
+crest make:task <name> [options]
+```
+
+Creates a task of a Phalcon CLI application with a mainAction(). The name must give a class that the dispatcher can find from a task name: Cleanup gives CleanupTask, which runs with php cli.php cleanup. Then crest prints the default namespace of the dispatcher and the command that runs the task.
+
+| Argument | Description |
+|---|---|
+| `name` | Task name, e.g. Cleanup |
+
+| Option | Description |
+|---|---|
+| `--force` | Overwrite an existing task |
+
+```bash
+crest make:task Cleanup
+```
+
+Aliases: none. See [Generating Tasks](/2.1/tasks).
+
 ## `new`
 
 Create an ADR or MVC project

@@ -76,6 +76,10 @@ export default [
       {
         "label": "Generating Repositories",
         "link": "/2.1/repositories"
+      },
+      {
+        "label": "Generating Tasks",
+        "link": "/2.1/tasks"
       }
     ]
   },
