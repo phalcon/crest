@@ -845,13 +845,20 @@ final class NewCommandDatabaseTest extends TestCase
             $this->readStdout()
         );
         $this->assertMatchesRegularExpression(
-            '/--camel-case +MVC: property names in camelCase \(models\.camelCase of crest\.php\)\R/',
+            '/--camel-case +MVC and CLI: property names in camelCase \(models\.camelCase of crest\.php\)\R/',
             $this->readStdout()
         );
         $this->assertMatchesRegularExpression(
-            '/--get-set +MVC: protected properties with a getter and a setter \(models\.getSet of crest\.php\)\R/',
+            '/--get-set +MVC and CLI: protected properties with a getter and a setter '
+            . '\(models\.getSet of crest\.php\)\R/',
             $this->readStdout()
         );
+        $this->assertMatchesRegularExpression(
+            '/--template-engine=<value> +The view engine of an MVC project: phtml, volt, or none for no views\. '
+            . 'An ADR or a CLI project has no views, so new stops when you give it\. Default: phtml\R/',
+            $this->readStdout()
+        );
+        $this->assertMatchesRegularExpression('/^ +crest new my-app --flavor=cli\R/m', $this->readStdout());
     }
 
     public function testTheMvcReportNamesMakeModel(): void
