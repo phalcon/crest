@@ -186,7 +186,7 @@ final class ModelCommand extends ProjectCommand implements TakesATable
 
     protected function flavors(): array
     {
-        // MVC only: an ADR project uses repositories, not Active Record models.
+        // MVC and CLI: an ADR project uses repositories, not Active Record models.
         return [Flavor::CLI, Flavor::MVC];
     }
 
