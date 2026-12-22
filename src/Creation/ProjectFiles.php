@@ -38,21 +38,20 @@ use const ARRAY_FILTER_USE_KEY;
 final class ProjectFiles
 {
     /**
-     * Stub name => path in the new project: the files of each flavor. Each
+     * Stub name => path in the new project: the files of every flavor. Each
      * flavor has its own project-front and project-readme, and the stub
-     * lookup finds them. The other files of a flavor come from its skeleton.
+     * lookup finds them. The other files of a flavor come from its skeleton:
+     * the skeleton of a web flavor adds WEB.
      */
     public const FILES = [
         Stub::PROJECT_PREFIX . 'composer'   => 'composer.json',
         Stub::PROJECT_PREFIX . 'config'     => 'crest.php',
         Stub::PROJECT_PREFIX . 'env'        => Layout::ENV_FILE,
         Stub::PROJECT_PREFIX . 'gitignore'  => '.gitignore',
-        Stub::PROJECT_PREFIX . 'htrouter'   => Layout::ROUTER,
         Stub::PROJECT_PREFIX . 'readme'     => 'README.md',
         Stub::PROJECT_PREFIX . 'launcher'   => self::LAUNCHER,
         Stub::PROJECT_PREFIX . 'compose'    => 'docker-compose.yml',
         Stub::PROJECT_PREFIX . 'dockerfile' => 'resources/docker/Dockerfile',
-        Stub::PROJECT_PREFIX . 'index'      => Layout::DOCUMENT_ROOT . '/index.php',
         Stub::PROJECT_PREFIX . 'front'      => Layout::SOURCE . '/' . Layout::FRONT . '.php',
     ];
 
@@ -65,6 +64,16 @@ final class ProjectFiles
     public const PHALCON = [
         'v5' => ['ext-phalcon', '^5.24.1'],
         'v6' => ['phalcon/phalcon', '^6.0'],
+    ];
+
+    /**
+     * Stub name => path in the new project: the files of a web flavor (a
+     * ServesHttp flavor). The router of PHP's built-in server sends each
+     * request to the index file of the document root.
+     */
+    public const WEB = [
+        Stub::PROJECT_PREFIX . 'htrouter' => Layout::ROUTER,
+        Stub::PROJECT_PREFIX . 'index'    => Layout::DOCUMENT_ROOT . '/index.php',
     ];
 
     /**
@@ -131,6 +140,24 @@ final class ProjectFiles
     }
 
     /**
+     * The values of a web flavor: the skeleton of a web flavor adds them, as
+     * it adds the files of WEB. The stubs of the other flavors have no web
+     * placeholder. Thus a web stub that a team published in the shared folder
+     * stops such a project before the first write.
+     *
+     * @return array<string, string>
+     */
+    public static function webValues(): array
+    {
+        return [
+            'documentRoot' => Layout::DOCUMENT_ROOT,
+            'port'         => (string) Layout::PORT,
+            'portVariable' => Layout::PORT_VARIABLE,
+            'router'       => Layout::ROUTER,
+        ];
+    }
+
+    /**
      * The settings of crest.php.
      */
     public function settings(?bool $camelCase, ?bool $getSet): Settings
@@ -172,7 +199,6 @@ final class ProjectFiles
             ...$settings->replacements(),
             'autoloader'        => Layout::AUTOLOADER,
             'crestConstraint'   => self::CREST,
-            'documentRoot'      => Layout::DOCUMENT_ROOT,
             // The v5 lines of the Dockerfile name the extension also in a v6
             // project, where they are comments.
             'extensionConstraint' => self::PHALCON['v5'][1],
@@ -182,10 +208,7 @@ final class ProjectFiles
             'phalconPackage'      => $package,
             'phalconVariant'      => $this->answers->phalcon,
             'phpVersion'          => $this->answers->php,
-            'port'                => (string) Layout::PORT,
-            'portVariable'        => Layout::PORT_VARIABLE,
             'project'             => $this->answers->name,
-            'router'              => Layout::ROUTER,
             'service'             => $settings->runtime->service,
             'source'              => Layout::SOURCE,
             // The prefix of each line of the extension install in the

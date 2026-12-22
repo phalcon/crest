@@ -65,6 +65,7 @@ final class MvcSkeleton implements Skeleton
         $engine   = $this->engine($answers);
         $provider = $this->path('provider');
         $files    = [
+            ...ProjectFiles::WEB,
             Stub::PROJECT_PREFIX . 'provider-dispatcher' => $provider . '/DispatcherProvider.php',
             Stub::PROJECT_PREFIX . 'provider-url'        => $provider . '/UrlProvider.php',
         ];
@@ -141,6 +142,7 @@ final class MvcSkeleton implements Skeleton
         $volt  = TemplateEngines::VOLT === $this->engine($answers);
 
         return [
+            ...ProjectFiles::webValues(),
             'baseFolder'          => ControllerBase::FOLDER,
             'controllerNamespace' => $this->controllerNamespace($answers),
             'controllerPath'      => $this->path('controller'),
