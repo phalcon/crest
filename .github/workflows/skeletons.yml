@@ -7,10 +7,10 @@
 
 name: "Skeletons"
 
-# The skeleton packages of `composer create-project` (#31). For each flavor,
-# this workflow builds the skeleton from the `crest new` of `ref`, and tests
-# it as a user gets it: `composer create-project`, `./crest up`, then GET /
-# (mvc, adr) or `php cli.php main` in the container (cli, #185).
+# The skeleton packages of `composer create-project` (#31, #185). For each
+# flavor, this workflow builds the skeleton from the `crest new` of `ref`,
+# and tests it as a user gets it: `composer create-project`, `./crest up`,
+# then GET / (mvc, adr) or `php cli.php main` in the container (cli).
 #
 # main.yml calls it on each push and pull request, so a change that breaks a
 # skeleton fails CI before a release. release.yml calls it with `publish`:

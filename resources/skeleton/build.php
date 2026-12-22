@@ -12,7 +12,7 @@
 declare(strict_types=1);
 
 /**
- * Makes the skeleton of a flavor for `composer create-project` (#31):
+ * Makes the skeleton of a flavor for `composer create-project` (#31, #185):
  *
  *     php resources/skeleton/build.php <mvc|adr|cli> <directory>
  *
