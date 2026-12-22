@@ -18,6 +18,7 @@ use Crest\Command\NewCommand;
 use Crest\Command\Stub\PublishCommand;
 use Crest\Contracts\Process\Runner;
 use Crest\Creation\Exceptions\PhalconNotChecked;
+use Crest\Creation\ProjectFiles;
 use Crest\Paths;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\GeneratesInAScratchProject;
@@ -657,6 +658,33 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertSame("custom my-app\n", (string) file_get_contents($directory . '/my-app/README.md'));
+    }
+
+    public function testAPublishedCliStubWinsOverAPublishedSharedWebStub(): void
+    {
+        // The shared web copies alone stop new --flavor cli. The CLI copies
+        // in resources/stubs/cli/ come first, so new writes them.
+        mkdir(dirname(Stub::overridePath($this->root, Stub::SHARED, 'project-compose')), 0o775, true);
+        mkdir(dirname(Stub::overridePath($this->root, 'cli', 'project-compose')), 0o775, true);
+
+        foreach (self::sharedWebStubs() as [$name]) {
+            copy(
+                Stub::packagedPath(Paths::stubs(), Stub::SHARED, $name),
+                Stub::overridePath($this->root, Stub::SHARED, $name)
+            );
+            file_put_contents(
+                Stub::overridePath($this->root, 'cli', $name),
+                file_get_contents(Stub::packagedPath(Paths::stubs(), 'cli', $name)) . "# the cli copy\n"
+            );
+        }
+
+        $status = $this->runCommand(['my-app', '--flavor', 'cli']);
+
+        $this->assertSame(0, $status, $this->readStderr());
+
+        foreach (self::sharedWebStubs() as [$name]) {
+            $this->assertStringContainsString("# the cli copy\n", $this->read(ProjectFiles::FILES[$name]));
+        }
     }
 
     public function testAPublishedLauncherIsExecutable(): void
