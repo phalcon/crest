@@ -186,6 +186,26 @@ final class ConfigTest extends TestCase
         $this->assertSame($this->root . '/src/Controllers', $config->path('controller'));
     }
 
+    public function testCliGetsADefaultPathForEveryGeneratedArtifact(): void
+    {
+        // A crest command is the same class in each flavor, so its path is in
+        // each flavor. The artifacts of the other flavors are not: offering
+        // them would put locations in config:show for artifacts the project
+        // has no command to write.
+        $this->writeComposerJson(['App\\' => 'src/']);
+        $this->writeCrestPhp("['flavor' => 'cli']");
+
+        $this->assertSame(
+            [
+                'command'  => $this->root . '/src/Command',
+                'model'    => $this->root . '/src/Models',
+                'provider' => $this->root . '/src/Providers',
+                'task'     => $this->root . '/src/Tasks',
+            ],
+            Config::discover(new ProjectSelector($this->root))->paths()
+        );
+    }
+
     public function testCrestPhpMayDeclareTheNamespaceExplicitly(): void
     {
         $this->writeComposerJson(['App\\' => 'src/']);
@@ -356,19 +376,6 @@ final class ConfigTest extends TestCase
         $this->writeCrestPhp("['flavor' => 'adr']");
 
         $this->assertSame('First', Config::discover(new ProjectSelector($this->root))->namespaceFor('action'));
-    }
-
-    public function testFlavorsWithoutGeneratorsGetOnlyTheSharedPaths(): void
-    {
-        // A crest command is the same class in each flavor, so its path is in
-        // each flavor. The artifacts of the other flavors are not: offering
-        // them would put locations in config:show for artifacts the project
-        // has no command to write.
-        $this->writeComposerJson(['App\\' => 'src/']);
-
-        file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['flavor' => 'cli'];\n");
-        $config = Config::discover(new ProjectSelector($this->root));
-        $this->assertSame(['command' => $this->root . '/src/Command'], $config->paths());
     }
 
     /**
@@ -617,7 +624,15 @@ final class ConfigTest extends TestCase
             ],
             Config::defaultPaths(Flavor::ADR)
         );
-        $this->assertSame(['command' => 'src/Command'], Config::defaultPaths(Flavor::CLI));
+        $this->assertSame(
+            [
+                'command'  => 'src/Command',
+                'model'    => 'src/Models',
+                'provider' => 'src/Providers',
+                'task'     => 'src/Tasks',
+            ],
+            Config::defaultPaths(Flavor::CLI)
+        );
         $this->assertSame(
             [
                 'command'    => 'src/Command',

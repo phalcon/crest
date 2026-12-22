@@ -41,7 +41,7 @@ final class FlavorsTest extends TestCase
     public static function contracts(): iterable
     {
         yield 'adr' => [Flavor::ADR, [HasDataMapper::class, RegistersProviders::class, ServesHttp::class]];
-        yield 'cli' => [Flavor::CLI, []];
+        yield 'cli' => [Flavor::CLI, [HasModels::class]];
         yield 'mvc' => [Flavor::MVC, [HasModels::class, HasViews::class, ServesHttp::class]];
     }
 
@@ -72,7 +72,14 @@ final class FlavorsTest extends TestCase
                 'responder'  => 'src/Responder',
             ],
         ];
-        yield 'cli' => [Flavor::CLI, []];
+        yield 'cli' => [
+            Flavor::CLI,
+            [
+                'model'    => 'src/Models',
+                'provider' => 'src/Providers',
+                'task'     => 'src/Tasks',
+            ],
+        ];
         yield 'mvc' => [
             Flavor::MVC,
             [
