@@ -44,6 +44,19 @@ use const TOKEN_PARSE;
 final class ProjectStubsTest extends TestCase
 {
     /**
+     * The provider and database stubs that ADR keeps in its own folder: they
+     * register the providers of an ADR project.
+     */
+    private const ADR_STUBS = [
+        'fragment-guidance-database',
+        'fragment-guidance-database-no-front',
+        'fragment-guidance-provider',
+        'project-provider-db',
+        'project-provider-db-sqlite',
+        'provider',
+    ];
+
+    /**
      * The flavors that `new` creates. Each one also finds the shared project
      * stubs.
      */
@@ -114,9 +127,42 @@ final class ProjectStubsTest extends TestCase
     ];
 
     /**
+     * The model, provider and database stubs in the shared folder: each
+     * flavor with models, providers or a database can use them.
+     */
+    private const SHARED_STUBS = [
+        'fragment-guidance-database',
+        'fragment-guidance-database-no-front',
+        'fragment-guidance-provider',
+        'fragment-model-belongs-to',
+        'fragment-model-column-map',
+        'fragment-model-get-set',
+        'fragment-model-has-many',
+        'fragment-model-property',
+        'fragment-model-schema',
+        'model',
+        'model-base',
+        'project-provider-db',
+        'project-provider-db-sqlite',
+        'provider',
+    ];
+
+    /**
      * The project stubs of the Volt views. They have `[[ name ]]` (#85).
      */
     private const VOLT_VIEWS = ['project-volt-index', 'project-volt-layout'];
+
+    /**
+     * The provider and database stubs that ADR keeps in its own folder.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function adrStubs(): iterable
+    {
+        foreach (self::ADR_STUBS as $name) {
+            yield $name => [$name];
+        }
+    }
 
     /**
      * The project stubs that import classes.
@@ -131,8 +177,8 @@ final class ProjectStubsTest extends TestCase
         yield 'mvc/project-front' => ['mvc', 'project-front'];
         yield 'mvc/project-none-controller' => ['mvc', 'project-none-controller'];
         yield 'mvc/project-phtml-provider' => ['mvc', 'project-phtml-provider'];
-        yield 'mvc/project-provider-db' => ['mvc', 'project-provider-db'];
-        yield 'mvc/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
+        yield 'shared/project-provider-db' => ['mvc', 'project-provider-db'];
+        yield 'shared/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
         yield 'mvc/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
         yield 'mvc/project-provider-url' => ['mvc', 'project-provider-url'];
         yield 'mvc/project-volt-provider' => ['mvc', 'project-volt-provider'];
@@ -151,8 +197,8 @@ final class ProjectStubsTest extends TestCase
         yield 'mvc/project-phtml-index' => ['mvc', 'project-phtml-index'];
         yield 'mvc/project-phtml-layout' => ['mvc', 'project-phtml-layout'];
         yield 'mvc/project-phtml-provider' => ['mvc', 'project-phtml-provider'];
-        yield 'mvc/project-provider-db' => ['mvc', 'project-provider-db'];
-        yield 'mvc/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
+        yield 'shared/project-provider-db' => ['mvc', 'project-provider-db'];
+        yield 'shared/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
         yield 'mvc/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
         yield 'mvc/project-provider-url' => ['mvc', 'project-provider-url'];
         yield 'mvc/project-volt-provider' => ['mvc', 'project-volt-provider'];
@@ -167,6 +213,18 @@ final class ProjectStubsTest extends TestCase
     public static function projectStubs(): iterable
     {
         yield from self::packagedNames();
+    }
+
+    /**
+     * The model, provider and database stubs in the shared folder.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function sharedStubs(): iterable
+    {
+        foreach (self::SHARED_STUBS as $name) {
+            yield $name => [$name];
+        }
     }
 
     /**
@@ -210,6 +268,14 @@ final class ProjectStubsTest extends TestCase
         }
 
         return $stubs;
+    }
+
+    /**
+     * @dataProvider adrStubs
+     */
+    public function testAdrKeepsItsOwnProviderAndDatabaseStubs(string $name): void
+    {
+        $this->assertSame('adr', (new PackagedStubs(Paths::stubs()))->folderOf('adr', $name));
     }
 
     /**
@@ -362,6 +428,14 @@ final class ProjectStubsTest extends TestCase
         }
     }
 
+    /**
+     * @dataProvider sharedStubs
+     */
+    public function testTheModelProviderAndDatabaseStubsAreShared(string $name): void
+    {
+        $this->assertSame(Stub::SHARED, (new PackagedStubs(Paths::stubs()))->folderOf('mvc', $name));
+    }
+
     public function testTheProjectStubsArePackaged(): void
     {
         $this->assertSame(
@@ -389,14 +463,14 @@ final class ProjectStubsTest extends TestCase
                 'mvc/project-phtml-index',
                 'mvc/project-phtml-layout',
                 'mvc/project-phtml-provider',
-                'mvc/project-provider-db-sqlite',
-                'mvc/project-provider-db',
                 'mvc/project-provider-dispatcher',
                 'mvc/project-provider-url',
                 'mvc/project-readme',
                 'mvc/project-volt-index',
                 'mvc/project-volt-layout',
                 'mvc/project-volt-provider',
+                'shared/project-provider-db-sqlite',
+                'shared/project-provider-db',
             ],
             array_keys(self::packagedNames())
         );

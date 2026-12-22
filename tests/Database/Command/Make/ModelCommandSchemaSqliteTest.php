@@ -153,7 +153,7 @@ final class ModelCommandSchemaSqliteTest extends AbstractDatabaseTestCase
         mkdir($this->root . '/resources/stubs/mvc', 0o775, true);
         file_put_contents(
             $published,
-            str_replace('{{ schema }}', '', (string) file_get_contents(Paths::stubs() . '/mvc/model-base.stub'))
+            str_replace('{{ schema }}', '', (string) file_get_contents(Paths::stubs() . '/shared/model-base.stub'))
         );
 
         $this->assertStops(
