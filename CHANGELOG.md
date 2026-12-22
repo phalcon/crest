@@ -10,7 +10,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 
 ### Changed
 
-- Changed the folder of the MVC stubs of models and providers, and of the text that tells you how to register the database provider: they are in `resources/stubs/shared/`. The MVC stubs of the database provider stay in `resources/stubs/mvc/`. `stub:publish` copies them to `resources/stubs/shared/` of the project, and in an ADR project the publish of all stubs also copies `model.stub` and `model-base.stub`. A copy that a project published in `resources/stubs/mvc/` still wins. [#12](https://github.com/phalcon/crest/issues/12)
+- Changed the folder of the MVC stubs of models and providers, and of the text that tells you how to register the database provider: they are in `resources/stubs/shared/`. The MVC stubs of the database provider stay in `resources/stubs/mvc/`. `stub:publish` copies them to `resources/stubs/shared/` of the project, and in an ADR project the publish of all stubs also copies `model.stub` and `model-base.stub`. `stub:publish model` in an ADR project also copies the stub; before, it stopped with "is not packaged". A copy that a project published in `resources/stubs/mvc/` still wins. [#12](https://github.com/phalcon/crest/issues/12)
 
 ## [2.0.0](https://github.com/phalcon/crest/releases/tag/v2.0.0) (2026-12-21)
 
