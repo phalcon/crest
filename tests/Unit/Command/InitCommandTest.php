@@ -338,16 +338,16 @@ final class InitCommandTest extends TestCase
         // The kernel checks the rules of the command before handle().
         $this->writeCrestPhp("['namespace' => 'Kept']");
 
-        $this->assertSame(1, $this->init(['--flavor', 'cli']));
-        $this->assertSame("crest: unknown flavor 'cli'; expected mvc or adr" . PHP_EOL, $this->readStderr());
+        $this->assertSame(1, $this->init(['--flavor', 'api']));
+        $this->assertSame("crest: unknown flavor 'api'; expected mvc, adr or cli" . PHP_EOL, $this->readStderr());
         $this->assertSame('Kept', Config::discover(new ProjectSelector($this->root))->namespace());
     }
 
     public function testAnUnknownFlavorStopsBeforeTheQuestions(): void
     {
         // Interactive, with no answers: a question would show on stderr.
-        $this->assertSame(1, $this->init(['--flavor', 'cli'], true));
-        $this->assertSame("crest: unknown flavor 'cli'; expected mvc or adr" . PHP_EOL, $this->readStderr());
+        $this->assertSame(1, $this->init(['--flavor', 'api'], true));
+        $this->assertSame("crest: unknown flavor 'api'; expected mvc, adr or cli" . PHP_EOL, $this->readStderr());
         $this->assertFileDoesNotExist($this->root . '/crest.php');
     }
 
@@ -556,7 +556,7 @@ final class InitCommandTest extends TestCase
         $this->answers("Admin\n\n\n\n\n\n\n\n\n\n\n\n");
 
         $this->assertSame(0, $this->init([], true));
-        $this->assertStringStartsWith('Root namespace [App]: Flavor (mvc, adr) [mvc]: ', $this->readStderr());
+        $this->assertStringStartsWith('Root namespace [App]: Flavor (mvc, adr, cli) [mvc]: ', $this->readStderr());
         $this->assertSame(Flavor::MVC, Config::discover(new ProjectSelector($this->root))->flavor());
     }
 
@@ -568,7 +568,7 @@ final class InitCommandTest extends TestCase
 
         $this->assertSame(
             'Root namespace [App]: '
-            . 'Flavor (mvc, adr) [adr]: '
+            . 'Flavor (mvc, adr, cli) [adr]: '
             . 'Front controller class (none for no front controller): '
             . 'action folder (exists) [src/Action]: '
             . 'command folder (does not exist yet) [src/Command]: '

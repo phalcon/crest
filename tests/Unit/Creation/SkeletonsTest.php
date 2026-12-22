@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Creation;
 
 use Crest\Creation\AdrSkeleton;
+use Crest\Creation\CliSkeleton;
 use Crest\Creation\Exceptions\FlavorWithoutSkeleton;
 use Crest\Creation\MvcSkeleton;
 use Crest\Creation\Skeletons;
@@ -30,7 +31,7 @@ final class SkeletonsTest extends TestCase
     {
         // The rules of the command give the value as the list spells it.
         $this->expectException(FlavorWithoutSkeleton::class);
-        $this->expectExceptionMessage("unknown flavor 'ADR'; expected mvc or adr");
+        $this->expectExceptionMessage("unknown flavor 'ADR'; expected mvc or adr or cli");
 
         Skeletons::for('ADR');
     }
@@ -38,9 +39,14 @@ final class SkeletonsTest extends TestCase
     public function testAnUnknownFlavorIsRefused(): void
     {
         $this->expectException(FlavorWithoutSkeleton::class);
-        $this->expectExceptionMessage("unknown flavor 'cli'; expected mvc or adr");
+        $this->expectExceptionMessage("unknown flavor 'api'; expected mvc or adr or cli");
 
-        Skeletons::for('cli');
+        Skeletons::for('api');
+    }
+
+    public function testCliHasASkeleton(): void
+    {
+        $this->assertInstanceOf(CliSkeleton::class, Skeletons::for('cli'));
     }
 
     public function testMvcHasASkeleton(): void
@@ -50,6 +56,6 @@ final class SkeletonsTest extends TestCase
 
     public function testTheFlavorsAreListed(): void
     {
-        $this->assertSame(['mvc', 'adr'], Skeletons::flavors());
+        $this->assertSame(['mvc', 'adr', 'cli'], Skeletons::flavors());
     }
 }

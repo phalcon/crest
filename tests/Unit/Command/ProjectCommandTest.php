@@ -75,14 +75,22 @@ final class ProjectCommandTest extends TestCase
         yield 'route:list' => ['route:list', RouteListCommand::class, []];
     }
 
-    public function testACommandOnlyForAFlavorWithoutAProjectHasNoNote(): void
+    public function testACommandRunsInEachFlavorThatItDeclares(): void
     {
-        // `new` cannot create a CLI project, so the help names no flavor, and
-        // it has no empty "Flavors: " line.
+        $status = $this->runProjectCommand('flavored', FlavoredCommand::class, []);
+
+        $this->assertSame(0, $status);
+        $this->assertSame('ran in mvc' . PHP_EOL, $this->readStdout());
+    }
+
+    public function testACommandWithNoFlavorsHasNoNote(): void
+    {
+        // The command runs in no project, so the help names no flavor, and it
+        // has no empty "Flavors: " line.
         $command = new class () extends ProjectCommand {
             public function define(): Definition
             {
-                return Definition::for('cli-only');
+                return Definition::for('no-flavor');
             }
 
             public function handle(Input $input, Output $output): int
@@ -92,20 +100,12 @@ final class ProjectCommandTest extends TestCase
 
             protected function flavors(): array
             {
-                return [Flavor::CLI];
+                return [];
             }
         };
 
         $this->assertSame([], $command->shownFlavors());
         $this->assertSame([], $command->notes());
-    }
-
-    public function testACommandRunsInEachFlavorThatItDeclares(): void
-    {
-        $status = $this->runProjectCommand('flavored', FlavoredCommand::class, []);
-
-        $this->assertSame(0, $status);
-        $this->assertSame('ran in mvc' . PHP_EOL, $this->readStdout());
     }
 
     public function testAnAdrOnlyCommandStopsInACliProject(): void
@@ -156,10 +156,13 @@ final class ProjectCommandTest extends TestCase
         $this->assertSame('', $this->readStderr());
     }
 
-    public function testShownFlavorsLeaveOutAFlavorThatNewCannotCreate(): void
+    public function testShownFlavorsOfACommandForEachFlavor(): void
     {
-        // stub:publish supports each case, CLI too.
-        $this->assertSame([Flavor::ADR, Flavor::MVC], (new PublishCommand())->shownFlavors());
+        // stub:publish supports each flavor, in the order of Flavor::cases().
+        $command = new PublishCommand();
+
+        $this->assertSame([Flavor::ADR, Flavor::CLI, Flavor::MVC], $command->shownFlavors());
+        $this->assertSame(['Flavors: adr, cli, mvc'], $command->notes());
     }
 
     public function testShownFlavorsOfACommandForTwoFlavors(): void

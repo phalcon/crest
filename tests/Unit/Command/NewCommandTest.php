@@ -29,6 +29,7 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
 
+use function copy;
 use function count;
 use function dirname;
 use function file_get_contents;
@@ -74,6 +75,19 @@ final class NewCommandTest extends TestCase
     public static function oldVoltStubs(): iterable
     {
         yield 'config templateEngine' => ['project-config', 'templateEngine', []];
+    }
+
+    /**
+     * A shared web stub that a team published, and the first placeholder
+     * that a CLI project has no value for. The CLI copy has no web lines.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function sharedWebStubs(): iterable
+    {
+        yield 'compose' => ['project-compose', 'portVariable'];
+        yield 'dockerfile' => ['project-dockerfile', 'documentRoot'];
+        yield 'env' => ['project-env', 'portVariable'];
     }
 
     /**
@@ -133,6 +147,69 @@ final class NewCommandTest extends TestCase
             $this->readStderr()
         );
         $this->assertFileExists($target . '/composer.json');
+    }
+
+    public function testACliProjectAsksNoTemplateEngine(): void
+    {
+        // Flavor, namespace, PHP version, Phalcon version, runtime, service,
+        // database.
+        $this->answers("cli\n\n\n\n\n\n\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app'], true));
+        $this->assertStringStartsWith(
+            'Flavor (mvc, adr, cli) [mvc]: Root namespace [App]: ',
+            $this->readStderr()
+        );
+        $this->assertStringContainsString("'flavor'    => 'cli',", $this->read('crest.php'));
+    }
+
+    public function testACliProjectGetsEveryFile(): void
+    {
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'cli']));
+
+        $this->assertSame(
+            [
+                '.env',
+                '.gitignore',
+                'README.md',
+                'cli.php',
+                'composer.json',
+                'crest',
+                'crest.php',
+                'docker-compose.yml',
+                'resources/docker/Dockerfile',
+                'src/AppFront.php',
+                'src/Providers/DispatcherProvider.php',
+                'src/Tasks/MainTask.php',
+            ],
+            $this->writtenFiles()
+        );
+    }
+
+    public function testACliProjectHasNoWebLine(): void
+    {
+        // A CLI project has no web server: no port and no serve.
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'cli']));
+
+        foreach ($this->writtenFiles() as $path) {
+            $contents = $this->read($path);
+
+            $this->assertStringNotContainsString('8080', $contents, $path);
+            $this->assertStringNotContainsString('APP_PORT', $contents, $path);
+            $this->assertDoesNotMatchRegularExpression('/\bserve\b/', $contents, $path);
+        }
+    }
+
+    public function testACliProjectStatesTheCliPaths(): void
+    {
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'cli']));
+
+        $config = $this->read('crest.php');
+
+        $this->assertStringContainsString("'flavor'    => 'cli',", $config);
+        $this->assertStringContainsString("        'model'    => 'src/Models',\n", $config);
+        $this->assertStringContainsString("        'provider' => 'src/Providers',\n", $config);
+        $this->assertStringContainsString("        'task'     => 'src/Tasks',\n", $config);
     }
 
     public function testAConfigCopyWithAFixedFlavorStopsNewAfterTheWrite(): void
@@ -407,10 +484,10 @@ final class NewCommandTest extends TestCase
 
     public function testAnUnknownFlavorIsRejected(): void
     {
-        $status = $this->runCommand(['my-app', '--flavor', 'cli']);
+        $status = $this->runCommand(['my-app', '--flavor', 'api']);
 
         $this->assertSame(1, $status);
-        $this->assertStringContainsString("unknown flavor 'cli'; expected mvc or adr", $this->readStderr());
+        $this->assertStringContainsString("unknown flavor 'api'; expected mvc, adr or cli", $this->readStderr());
         $this->assertDirectoryDoesNotExist($this->root . '/my-app');
     }
 
@@ -613,6 +690,26 @@ final class NewCommandTest extends TestCase
         $this->assertSame("custom my-app\n", $this->read('README.md'));
     }
 
+    /**
+     * @dataProvider sharedWebStubs
+     */
+    public function testAPublishedSharedWebStubStopsACliProjectBeforeAnyWrite(string $name, string $placeholder): void
+    {
+        $override = Stub::overridePath($this->root, Stub::SHARED, $name);
+
+        mkdir(dirname($override), 0o775, true);
+        copy(Stub::packagedPath(Paths::stubs(), Stub::SHARED, $name), $override);
+
+        $status = $this->runCommand(['my-app', '--flavor', 'cli']);
+
+        $this->assertSame(1, $status);
+        $this->assertStringContainsString(
+            $override . ' has no value for {{ ' . $placeholder . ' }}',
+            $this->readStderr()
+        );
+        $this->assertDirectoryDoesNotExist($this->root . '/my-app');
+    }
+
     public function testAPublishedStubWithAnUnknownPlaceholderStopsBeforeAnyWrite(): void
     {
         // project-front renders last. Without the render pass before the first
@@ -678,7 +775,7 @@ final class NewCommandTest extends TestCase
         $status = $this->runCommand(['my-app', '--template-engine', 'phtml'], true);
 
         $this->assertSame(1, $status);
-        $this->assertStringStartsWith('Flavor (mvc, adr) [mvc]: ', $this->readStderr());
+        $this->assertStringStartsWith('Flavor (mvc, adr, cli) [mvc]: ', $this->readStderr());
         $this->assertStringNotContainsString('Root namespace', $this->readStderr());
     }
 
@@ -744,9 +841,9 @@ final class NewCommandTest extends TestCase
         );
     }
 
-    public function testDefinitionDescribesBothFlavors(): void
+    public function testDefinitionDescribesEachFlavor(): void
     {
-        $this->assertSame('Create an ADR or MVC project', (new NewCommand())->define()->getDescription());
+        $this->assertSame('Create an ADR, CLI or MVC project', (new NewCommand())->define()->getDescription());
     }
 
     public function testDefinitionNamesItselfNew(): void
@@ -959,6 +1056,43 @@ final class NewCommandTest extends TestCase
         $this->assertSame(['psr-4' => ['Acme\\' => 'src/']], $this->composer()['autoload']);
     }
 
+    public function testTheClosingOutputOfACliProjectNamesItsService(): void
+    {
+        $this->runCommand(['my-app', '--flavor', 'cli', '--service', 'worker']);
+
+        $this->assertStringContainsString(
+            PHP_EOL . '    docker compose exec worker php cli.php main' . PHP_EOL,
+            $this->readStdout()
+        );
+    }
+
+    public function testTheClosingOutputOfACliProjectRunsTheMainTask(): void
+    {
+        $this->runCommand(['my-app', '--flavor', 'cli']);
+
+        $target = $this->root . '/my-app';
+
+        $this->assertSame(
+            'Created ' . $target . '/' . PHP_EOL
+            . PHP_EOL
+            . 'Nothing runs it yet. With docker:' . PHP_EOL
+            . PHP_EOL
+            . '    cd ' . $target . PHP_EOL
+            . '    ./crest up' . PHP_EOL
+            . '    ./crest install' . PHP_EOL
+            . '    docker compose exec app php cli.php main' . PHP_EOL
+            . PHP_EOL
+            . 'Or with PHP and composer on the host:' . PHP_EOL
+            . PHP_EOL
+            . '    cd ' . $target . PHP_EOL
+            . '    composer install' . PHP_EOL
+            . '    php cli.php main' . PHP_EOL
+            . PHP_EOL
+            . 'Then the task main runs from src/Tasks/MainTask.php' . PHP_EOL,
+            $this->readStdout()
+        );
+    }
+
     public function testTheClosingOutputShowsBothWaysToRunIt(): void
     {
         $this->runCommand(['my-app', '--flavor', 'adr']);
@@ -1112,7 +1246,7 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(0, $this->runCommand(['my-app'], true));
         $this->assertStringStartsWith(
-            'Flavor (mvc, adr) [mvc]: Template engine (phtml, volt, none) [phtml]: Root namespace [App]: ',
+            'Flavor (mvc, adr, cli) [mvc]: Template engine (phtml, volt, none) [phtml]: Root namespace [App]: ',
             $this->readStderr()
         );
         $this->assertStringContainsString("'flavor'    => 'mvc',", $this->read('crest.php'));
@@ -1451,7 +1585,7 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(0, $this->runCommand(['my-app'], true));
         $this->assertStringContainsString(
-            'Flavor (mvc, adr) [mvc]: Root namespace [App]: PHP version [8.4]: '
+            'Flavor (mvc, adr, cli) [mvc]: Root namespace [App]: PHP version [8.4]: '
             . 'Phalcon version (v5, v6) [v5]: Runtime (host, docker) [docker]: ',
             $this->readStderr()
         );
@@ -1758,5 +1892,29 @@ final class NewCommandTest extends TestCase
             new NewCommand($runner),
             ['my-app', '--directory', $this->root, ...$options]
         );
+    }
+
+    /**
+     * The files of the project, with '/' on each OS, sorted.
+     *
+     * @return list<string>
+     */
+    private function writtenFiles(): array
+    {
+        $prefix = $this->root . '/my-app/';
+        $files  = [];
+
+        /** @var SplFileInfo $file */
+        foreach (
+            new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($prefix, FilesystemIterator::SKIP_DOTS)
+            ) as $file
+        ) {
+            $files[] = str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($prefix)));
+        }
+
+        sort($files);
+
+        return $files;
     }
 }
