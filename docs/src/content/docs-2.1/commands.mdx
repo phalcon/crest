@@ -37,7 +37,7 @@ Shows the configuration that crest resolved for the project, and where each valu
 crest config:show
 ```
 
-Aliases: none. Flavors: ADR, MVC. See [Configuration](/2.1/configuration).
+Aliases: none. Flavors: ADR, CLI, MVC. See [Configuration](/2.1/configuration).
 
 ## `container:list`
 
@@ -128,7 +128,7 @@ It asks for the namespace, the flavor, the front controller, the folders, the ru
 
 Rules:
 
-- `--flavor: mvc or adr`
+- `--flavor: mvc, adr or cli`
 - `--database: none, mariadb, mysql, pgsql or sqlite`
 
 ```bash
@@ -229,7 +229,7 @@ Creates a command class for crest, and prints the extra block of composer.json t
 crest make:command Greet
 ```
 
-Aliases: none. Flavors: ADR, MVC. See [Adding Commands from a Package](/2.1/package-commands).
+Aliases: none. Flavors: ADR, CLI, MVC. See [Adding Commands from a Package](/2.1/package-commands).
 
 ## `make:controller`
 
@@ -496,17 +496,17 @@ Creates a task of a Phalcon CLI application with a mainAction(). The name must g
 crest make:task Cleanup
 ```
 
-Aliases: none. See [Generating Tasks](/2.1/tasks).
+Aliases: none. Flavors: CLI. See [Generating Tasks](/2.1/tasks).
 
 ## `new`
 
-Create an ADR or MVC project
+Create an ADR, CLI or MVC project
 
 ```text
 crest new <name> [options]
 ```
 
-Creates an MVC or an ADR project in the folder \<name\> of the working directory, or in `--directory`. In a terminal, it asks for each value that no option gives; `--no-interaction` takes the defaults.
+Creates an MVC, ADR or CLI project in the folder \<name\> of the working directory, or in `--directory`. In a terminal, it asks for each value that no option gives; `--no-interaction` takes the defaults.
 
 By default, new runs nothing: no composer, no docker, no network. It writes the files and prints the next steps.
 
@@ -516,7 +516,7 @@ By default, new runs nothing: no composer, no docker, no network. It writes the 
 
 | Option | Description |
 |---|---|
-| `--flavor=<value>` | Flavor: mvc or adr. Default: mvc |
+| `--flavor=<value>` | Flavor: mvc or adr or cli. Default: mvc |
 | `--template-engine=<value>` | The view engine of an MVC project: phtml, volt, or none for no views. An ADR project has no views, so new stops when you give it. Default: phtml |
 | `--namespace=<value>` | Root namespace for the generated code. Default: App |
 | `--php=<value>` | PHP version for composer.json and the Dockerfile, major.minor, 8.2 or later. Default: 8.4 |
@@ -530,7 +530,7 @@ By default, new runs nothing: no composer, no docker, no network. It writes the 
 
 Rules:
 
-- `--flavor: mvc or adr`
+- `--flavor: mvc, adr or cli`
 - `--phalcon: v5 or v6`
 - `--runtime: host or docker`
 - `--database: none, mariadb, mysql, pgsql or sqlite`
@@ -603,14 +603,14 @@ Copies the packaged stubs into resources/stubs of the project, where crest looks
 
 Rules:
 
-- `--flavor: mvc or adr`
+- `--flavor: mvc, adr or cli`
 
 ```bash
 crest stub:publish         # all the stubs
 crest stub:publish action
 ```
 
-Aliases: none. Flavors: ADR, MVC. See [Custom Stubs](/2.1/stubs).
+Aliases: none. Flavors: ADR, CLI, MVC. See [Custom Stubs](/2.1/stubs).
 
 ## `up`
 
