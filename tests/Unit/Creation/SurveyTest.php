@@ -13,12 +13,14 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Creation;
 
+use Crest\Creation\Skeletons;
 use Crest\Creation\Survey;
 use Crest\Flavor\Flavor;
 use Crest\Project\Exceptions\NoUsablePsr4Entry;
 use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 
+use function array_map;
 use function chmod;
 use function file_put_contents;
 use function is_readable;
@@ -56,6 +58,36 @@ final class SurveyTest extends TestCase
     protected function tearDown(): void
     {
         $this->removeScratchDirectory();
+    }
+
+    /**
+     * The folders of the project, and the flavor that `init` proposes: the
+     * flavors of `new`, in their order (#12).
+     *
+     * @return iterable<string, array{list<string>, Flavor}>
+     */
+    public static function cliFolders(): iterable
+    {
+        yield 'tasks and models' => [['src/Tasks', 'src/Models'], Flavor::CLI];
+        yield 'three against three' => [['src/Controllers', 'src/Models', 'src/Providers', 'src/Tasks'], Flavor::MVC];
+        yield 'models and providers' => [['src/Models', 'src/Providers'], Flavor::MVC];
+    }
+
+    /**
+     * @param list<string> $folders
+     *
+     * @dataProvider cliFolders
+     */
+    public function testACliProjectIsFoundByItsFolders(array $folders, Flavor $expected): void
+    {
+        foreach ($folders as $folder) {
+            mkdir($this->root . '/' . $folder);
+        }
+
+        $this->assertSame(
+            $expected,
+            Survey::flavor($this->root, 'src', array_map(Flavor::from(...), Skeletons::flavors()))
+        );
     }
 
     public function testAComposeFileWithoutAnAppServiceUsesTheFirstService(): void

@@ -87,6 +87,42 @@ final class InitCommandTest extends TestCase
         yield 'a view of a controller' => ['index/index.volt'];
     }
 
+    public function testACliAnswerWritesTheCliPaths(): void
+    {
+        // The scratch root has src/Action: the proposal is adr. A CLI project
+        // has models: camelCase false keeps their property names (#12).
+        file_put_contents($this->root . '/src/AppFront.php', "<?php\n");
+
+        $this->assertSame(0, $this->init(['--flavor', 'cli']));
+
+        $config = Config::discover(new ProjectSelector($this->root));
+
+        $this->assertSame(Flavor::CLI, $config->flavor());
+        $this->assertSame('App\\AppFront', $config->bootstrap());
+        $this->assertSame($this->root . '/src/Command', $config->path('command'));
+        $this->assertSame($this->root . '/src/Models', $config->path('model'));
+        $this->assertSame($this->root . '/src/Providers', $config->path('provider'));
+        $this->assertSame($this->root . '/src/Tasks', $config->path('task'));
+        $this->assertTrue($config->isDeclared('paths.task'));
+        $this->assertSame(['camelCase' => false, 'getSet' => false, 'classes' => []], $config->models());
+    }
+
+    public function testACliProjectFromNewGetsTheSameCrestPhp(): void
+    {
+        // new --flavor cli writes src/Providers and src/Tasks: init proposes
+        // cli and the front of the project.
+        $this->runThroughKernel('new', NewCommand::class, ['tool', '--flavor', 'cli', '--directory', $this->root]);
+
+        $written = (string) file_get_contents($this->root . '/tool/crest.php');
+
+        unlink($this->root . '/tool/crest.php');
+
+        $this->assertSame(0, $this->init(['--directory', $this->root . '/tool']));
+        $this->assertSame($written, (string) file_get_contents($this->root . '/tool/crest.php'));
+        $this->assertStringContainsString("'flavor'    => 'cli',", $written);
+        $this->assertStringContainsString("'bootstrap' => App\\AppFront::class,", $written);
+    }
+
     public function testAComposerJsonWithoutAUsablePsr4EntryStops(): void
     {
         $this->writeComposerJson(['Ghost\\' => 'missing/']);
@@ -402,6 +438,15 @@ final class InitCommandTest extends TestCase
         $this->init([]);
 
         $this->assertSame('Created ' . $this->root . '/crest.php' . PHP_EOL, $this->readStdout());
+    }
+
+    public function testAProjectWithATasksFolderGivesCli(): void
+    {
+        rmdir($this->root . '/src/Action');
+        mkdir($this->root . '/src/Tasks');
+
+        $this->assertSame(0, $this->init([]));
+        $this->assertSame(Flavor::CLI, Config::discover(new ProjectSelector($this->root))->flavor());
     }
 
     public function testAProjectWithNoFlavorFoldersGivesMvc(): void

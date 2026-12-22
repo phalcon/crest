@@ -26,6 +26,7 @@ use Crest\Command\Exceptions\NotAPhalconContainer;
 use Crest\Command\Exceptions\NotAStubName;
 use Crest\Command\Exceptions\ResponderNotChecked;
 use Crest\Command\Exceptions\RouterNotFound;
+use Crest\Command\Exceptions\ServeNeedsAWebFlavor;
 use Crest\Command\Exceptions\ServicesNotListable;
 use Crest\Command\Exceptions\StubNotPackaged;
 use Crest\Contracts\Command\Exceptions\CommandThrowable;
@@ -110,6 +111,12 @@ final class ErrorsTest extends TestCase
             static fn (): Throwable => new RouterNotFound('/app/.htrouter.php'),
             Exception::class,
             '/app/.htrouter.php was not found; serve uses the router script that crest new writes',
+        ];
+        yield 'serve needs a web flavor' => [
+            static fn (): Throwable => new ServeNeedsAWebFlavor('cli'),
+            Exception::class,
+            "serve does not support the 'cli' flavor of this project: it has no web server; "
+            . 'run a task with php cli.php main',
         ];
         yield 'services not listable' => [
             static fn (): Throwable => new ServicesNotListable('App\\Container'),
