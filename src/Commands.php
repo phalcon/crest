@@ -33,6 +33,7 @@ use Crest\Command\Make\ProviderCommand;
 use Crest\Command\Make\RepositoryCommand;
 use Crest\Command\Make\ResponderCommand;
 use Crest\Command\Make\ScaffoldCommand;
+use Crest\Command\Make\TaskCommand;
 use Crest\Command\NewCommand;
 use Crest\Command\Route\ListCommand as RouteListCommand;
 use Crest\Command\ServeCommand;
@@ -82,6 +83,7 @@ final class Commands
             ->add('make:repository', RepositoryCommand::class)
             ->add('make:responder', ResponderCommand::class)
             ->add('make:scaffold', ScaffoldCommand::class)
+            ->add('make:task', TaskCommand::class)
             ->add('new', NewCommand::class)
             ->add('route:list', RouteListCommand::class)
             ->add('serve', ServeCommand::class, 'server')

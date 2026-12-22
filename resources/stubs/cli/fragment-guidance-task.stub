@@ -1,0 +1,7 @@
+Run it with:
+
+    php {{ cliScript }} {{ task }}
+
+The dispatcher finds it only when its default namespace is this namespace:
+
+    $dispatcher->setDefaultNamespace('{{ namespace }}');
