@@ -21,7 +21,15 @@ return [
 ];
 ```
 
-Crest constructs the class with the project root. The constructor can take the root if the class needs it. The class must declare `boot()`. There is no class to extend and no interface to implement: `boot()` is the whole contract. In the MVC example, `boot()` returns a `FactoryDefault` (a `Phalcon\Di\DiInterface`). In the ADR example, `boot()` returns a `Phalcon\Container\Container`. Each one is a DI container (see [The MVC project](/2.1/creating-a-project#the-mvc-project)):
+**CLI**
+
+```php
+return [
+    'bootstrap' => App\AppFront::class,
+];
+```
+
+Crest constructs the class with the project root. The constructor can take the root if the class needs it. The class must declare `boot()`. There is no class to extend and no interface to implement: `boot()` is the whole contract. In the MVC example, `boot()` returns a `FactoryDefault` (a `Phalcon\Di\DiInterface`). In the ADR example, `boot()` returns a `Phalcon\Container\Container`. In a CLI project, `boot()` returns a `Phalcon\Di\FactoryDefault\Cli`, which is a `Phalcon\Di\DiInterface` too (see [The CLI project](/2.1/creating-a-project#the-cli-project)). Each one is a DI container (see [The MVC project](/2.1/creating-a-project#the-mvc-project)):
 
 **MVC**
 
@@ -74,7 +82,8 @@ final class ApiFront
 |---|---|---|
 | `container:list` | **ADR** | implement `Phalcon\Contracts\Container\Service\Collection` and `Phalcon\Contracts\Container\Service\Enumerable` |
 | `event:list` | **ADR** | implement `Collection`, and hold a registered `Phalcon\Events\Manager` |
-| `make:model`, `make:scaffold` | **MVC** | implement `Phalcon\Di\DiInterface`, and hold a `db` service that is a `Phalcon\Db\Adapter\AdapterInterface` |
+| `make:model` | **MVC**, **CLI** | implement `Phalcon\Di\DiInterface`, and hold a `db` service that is a `Phalcon\Db\Adapter\AdapterInterface` |
+| `make:scaffold` | **MVC** | implement `Phalcon\Di\DiInterface`, and hold a `db` service that is a `Phalcon\Db\Adapter\AdapterInterface` |
 
 `Phalcon\Container\Container` implements both contracts of the `container:list` row. Thus `boot()` can return a `Phalcon\Container\Container` for `container:list`.
 

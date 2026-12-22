@@ -15,7 +15,7 @@ A package adds commands to Crest in its `composer.json`:
 }
 ```
 
-Crest reads this block from each package that is installed with the Crest that runs, and from its root project. In a project, the global Crest passes the listing and the project commands to the project Crest (see [The global Crest and the project Crest](/2.1/how-crest-works#the-global-crest-and-the-project-crest)). Thus only the packages of the project count. Outside a project, the packages of the global Crest count. These commands cannot replace a command or an alias of Crest, and the root project replaces a package command with the same name. `crest make:command` writes a command and prints its block (see [Command reference](/2.1/commands)). A package command works in both flavors, and `make:command` gives the same output in both.
+Crest reads this block from each package that is installed with the Crest that runs, and from its root project. In a project, the global Crest passes the listing and the project commands to the project Crest (see [The global Crest and the project Crest](/2.1/how-crest-works#the-global-crest-and-the-project-crest)). Thus only the packages of the project count. Outside a project, the packages of the global Crest count. These commands cannot replace a command or an alias of Crest, and the root project replaces a package command with the same name. `crest make:command` writes a command and prints its block (see [Command reference](/2.1/commands)). A package command works in each flavor, and `make:command` gives the same output in each.
 
 An unknown command gives a hint when Crest knows the package that provides its prefix:
 

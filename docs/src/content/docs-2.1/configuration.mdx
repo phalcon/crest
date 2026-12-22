@@ -55,6 +55,34 @@ return [
 ];
 ```
 
+**CLI**
+
+```php
+return [
+    'flavor'    => 'cli',
+    'namespace' => 'App',
+    'bootstrap' => App\AppFront::class,
+    'models'    => [
+        // Property names in camelCase. A change renames the properties of
+        // each model, so choose before the first make:model.
+        'camelCase' => false,
+        // Protected properties with a getter and a setter for each, as
+        // devtools --get-set. A change changes the base of each model.
+        'getSet'    => false,
+        // The class name of a table, when the default name does not fit,
+        // e.g. 'user_logins' => 'Login'.
+        'classes'   => [],
+    ],
+    'paths'     => [
+        'command'  => 'src/Command',
+        'model'    => 'src/Models',
+        'provider' => 'src/Providers',
+        'task'     => 'src/Tasks',
+    ],
+    'runtime'   => ['type' => 'docker', 'service' => 'app'],
+];
+```
+
 A key that is not in the file takes its default: `flavor` `mvc`, `namespace` `App`, the default paths of the flavor (the paths in the examples above), and the host runtime. `crest new` writes the `runtime` key, with docker by default (see [Creating a project](/2.1/creating-a-project)). Thus the host default does not apply to a new project.
 
 `crest config:show` shows the keys of `crest.php` with their values and their origins, except `namespaces` and `new`. `declared`: `crest.php` sets the key. `default`: `crest.php` does not set the key, or sets it to `null`, and Crest uses its default value. Each key of `paths` has its own origin.
@@ -85,7 +113,7 @@ return [
 ];
 ```
 
-The `models` key changes the names that `make:model` gives in an MVC project. `classes` gives a class to a table, and `camelCase` gives camelCase property names. `getSet` gives protected properties with a getter and a setter for each. The option `--get-set` of phalcon-devtools (see [References](/2.1/introduction#references)) does the same. `crest new` and `crest init` write the key for an MVC project, with `'camelCase' => false` and `'getSet' => false`. `crest new --camel-case` and `--get-set` give `true`. `crest config:show` shows the key. See [Names](/2.1/models#names) and [Getters and setters](/2.1/models#getters-and-setters):
+The `models` key changes the names that `make:model` gives in an MVC or a CLI project. `classes` gives a class to a table, and `camelCase` gives camelCase property names. `getSet` gives protected properties with a getter and a setter for each. The option `--get-set` of phalcon-devtools (see [References](/2.1/introduction#references)) does the same. `crest new` and `crest init` write the key for an MVC or a CLI project, with `'camelCase' => false` and `'getSet' => false`. `crest new --camel-case` and `--get-set` give `true`. `crest config:show` shows the key. See [Names](/2.1/models#names) and [Getters and setters](/2.1/models#getters-and-setters):
 
 ```php
 return [

@@ -3,7 +3,7 @@ title: "Custom Stubs"
 description: "Change the templates that Crest fills in: copy a stub into your project with stub:publish."
 ---
 
-A stub is a template that Crest fills in (see [Stubs](/2.1/how-crest-works#stubs)). To change a stub, copy it into `resources/stubs/<flavor>/` in your project. Crest then uses your copy, not the packaged stub. A stub that all flavors use, for example `command.stub`, is in `resources/stubs/shared/`. The MVC stubs of models and providers are in the shared folder too, so that other flavors can use them: a publish puts them in `resources/stubs/shared/`. The same is true for the text that tells you how to register the database provider. The MVC stubs of the database provider stay in `resources/stubs/mvc/`. ADR keeps its own stubs of providers and the database. A copy in `resources/stubs/mvc/`, for example one that you published before 2.1, still wins for an MVC project, and a publish of the shared copy prints a note that names it. Crest looks for a stub in this order: your `resources/stubs/<flavor>/`, your `resources/stubs/shared/`, then the same two folders in the package. `crest stub:publish` copies each stub into the folder where Crest looks for it.
+A stub is a template that Crest fills in (see [Stubs](/2.1/how-crest-works#stubs)). To change a stub, copy it into `resources/stubs/<flavor>/` in your project. Crest then uses your copy, not the packaged stub. A stub that all flavors use, for example `command.stub`, is in `resources/stubs/shared/`. The MVC stubs of models and providers are in the shared folder too, so that other flavors can use them: a publish puts them in `resources/stubs/shared/`. The same is true for the text that tells you how to register the database provider. The MVC stubs of the database provider stay in `resources/stubs/mvc/`. ADR keeps its own stubs of providers and the database. A CLI project uses the shared stubs of models and providers. Its stubs of tasks, and its copies of the MVC stubs of the database provider, are in `resources/stubs/cli/`. A copy in `resources/stubs/mvc/`, for example one that you published before 2.1, still wins for an MVC project, and a publish of the shared copy prints a note that names it. Crest looks for a stub in this order: your `resources/stubs/<flavor>/`, your `resources/stubs/shared/`, then the same two folders in the package. `crest stub:publish` copies each stub into the folder where Crest looks for it.
 
 `stub:publish` copies a `project-*` stub, which `new` uses, only when you give its name. See [Project stubs](#project-stubs).
 
@@ -23,7 +23,25 @@ crest stub:publish project-front
 crest stub:publish project-front --flavor=adr
 ```
 
-The project stubs that are the same in both flavors are in `resources/stubs/shared/`, and a publish puts them there. A copy in `resources/stubs/<flavor>/` wins over the shared copy for that flavor, and a publish of the shared copy prints a note that names it. Crest looks for a project stub in the order of [Custom stubs](/2.1/stubs). When the flavor does not have the stub and another flavor does, the error names the option to use, for example `pass --flavor=mvc`.
+**CLI**
+
+```bash
+crest stub:publish project-front --flavor=cli
+```
+
+The project stubs that more than one flavor uses are in `resources/stubs/shared/`, and a publish puts them there. A copy in `resources/stubs/<flavor>/` wins over the shared copy for that flavor, and a publish of the shared copy prints a note that names it. Crest looks for a project stub in the order of [Custom stubs](/2.1/stubs). When the flavor does not have the stub and another flavor does, the error names the option to use, for example `pass --flavor=mvc`.
+
+A CLI project has no web server. Thus the CLI flavor has its own copies of `project-compose`, `project-env` and `project-dockerfile` in `resources/stubs/cli/`, with no port and no web root. A shared copy that you published, for example for an MVC project, comes before the packaged CLI copy, and it has the placeholders of the web flavors. Then `crest new --flavor=cli` stops before it writes a file:
+
+```text
+crest: /path/to/resources/stubs/shared/project-compose.stub has no value for {{ portVariable }}
+```
+
+To change a file of a CLI project, publish the CLI copy. A publish with `--flavor=cli` puts it in `resources/stubs/cli/`, and it wins over the shared copy:
+
+```bash
+crest stub:publish project-compose --flavor=cli
+```
 
 A publish with no name leaves the project stubs out, because they do nothing inside a project. It also leaves the fragment stubs (`fragment-*`) out. They hold pieces of the framework API and the guidance text that the generators print. A copy of a fragment does not get the changes of later releases. Publish a fragment by name to change it.
 
@@ -36,6 +54,9 @@ You can change each project stub on its own. The names that the stubs and Crest 
 - `{{ front }}`: the name of the front controller class, `AppFront`
 - `{{ source }}`: the source folder, `src`
 - `{{ autoloader }}`: the autoloader, `vendor/autoload.php`
+- `{{ cliScript }}`: the script that runs the tasks of a CLI project, `cli.php`
+
+The CLI stubs have no `{{ documentRoot }}`, `{{ router }}`, `{{ portVariable }}` and `{{ port }}`.
 
 Keep these placeholders where the packaged copy has them. Then `serve`, `init` and the generated files agree.
 
@@ -43,9 +64,11 @@ Keep these placeholders where the packaged copy has them. Then `serve`, `init` a
 
 In an MVC project, `{{ controllerNamespace }}`, `{{ controllerPath }}`, `{{ providerNamespace }}`, `{{ providerPath }}` and `{{ viewsPath }}` come from the default paths of the flavor. A stub that depends on the view engine has the engine name in its name: `project-phtml-provider`, `project-phtml-layout` and `project-phtml-index`, and `project-volt-provider`, `project-volt-layout` and `project-volt-index`.
 
+In a CLI project, `{{ providerNamespace }}`, `{{ providerPath }}`, `{{ taskNamespace }}` and `{{ taskPath }}` come from the default paths of the flavor. `project-cli` is the stub of `cli.php`, and `project-provider-dispatcher` is the stub of the dispatcher, with the default namespace of the tasks.
+
 Volt uses `{{ }}` itself. Thus the placeholders of a Volt view stub are `[[ name ]]`, for example `[[ project ]]` in `project-volt-layout`, and `[[ url ]]` in the views of `make:scaffold` (`scaffold-volt-view-index`, `scaffold-volt-view-new` and `scaffold-volt-view-edit`). Crest replaces only `[[ name ]]` in a `.volt` file, and keeps each `{{ }}` for Volt. The other stubs, also `project-volt-provider`, use `{{ name }}`.
 
-The service of the database and the database lines of `.env` (see [The database](/2.1/creating-a-project#the-database)) come from the project stubs `project-compose-mysql`, `project-compose-mariadb`, `project-compose-pgsql`, `project-env-database` and `project-env-sqlite`. These stubs are the same in both flavors. To change one, for example the image, publish it by name in the folder that the projects go into:
+The service of the database and the database lines of `.env` (see [The database](/2.1/creating-a-project#the-database)) come from the project stubs `project-compose-mysql`, `project-compose-mariadb`, `project-compose-pgsql`, `project-env-database` and `project-env-sqlite`. These stubs are the same in each flavor. To change one, for example the image, publish it by name in the folder that the projects go into:
 
 ```bash
 crest stub:publish project-compose-mysql
