@@ -8,6 +8,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 
 - Added the 2.1 documentation as a pre-release. [#12](https://github.com/phalcon/crest/issues/12)
 - Added the CLI flavor: `crest new --flavor cli` makes a Phalcon CLI project, `make:task` writes a task, `crest init` finds a CLI application, and `make:model`, `make:database` and `make:provider` run in a `cli` project. [#12](https://github.com/phalcon/crest/issues/12)
+- Added the skeleton package `phalcon/crest-skeleton-cli` for `composer create-project`: each crest release from 2.1.0 makes it from the `crest new --flavor=cli` output (Phalcon v6, PHP 8.2 or later), and CI tests it with `php cli.php main` in the container. [#185](https://github.com/phalcon/crest/issues/185)
 
 ### Changed
 
