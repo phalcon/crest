@@ -142,8 +142,6 @@ final class ProjectStubsTest extends TestCase
         'fragment-model-schema',
         'model',
         'model-base',
-        'project-provider-db',
-        'project-provider-db-sqlite',
         'provider',
     ];
 
@@ -177,8 +175,8 @@ final class ProjectStubsTest extends TestCase
         yield 'mvc/project-front' => ['mvc', 'project-front'];
         yield 'mvc/project-none-controller' => ['mvc', 'project-none-controller'];
         yield 'mvc/project-phtml-provider' => ['mvc', 'project-phtml-provider'];
-        yield 'shared/project-provider-db' => ['mvc', 'project-provider-db'];
-        yield 'shared/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
+        yield 'mvc/project-provider-db' => ['mvc', 'project-provider-db'];
+        yield 'mvc/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
         yield 'mvc/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
         yield 'mvc/project-provider-url' => ['mvc', 'project-provider-url'];
         yield 'mvc/project-volt-provider' => ['mvc', 'project-volt-provider'];
@@ -197,8 +195,8 @@ final class ProjectStubsTest extends TestCase
         yield 'mvc/project-phtml-index' => ['mvc', 'project-phtml-index'];
         yield 'mvc/project-phtml-layout' => ['mvc', 'project-phtml-layout'];
         yield 'mvc/project-phtml-provider' => ['mvc', 'project-phtml-provider'];
-        yield 'shared/project-provider-db' => ['mvc', 'project-provider-db'];
-        yield 'shared/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
+        yield 'mvc/project-provider-db' => ['mvc', 'project-provider-db'];
+        yield 'mvc/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
         yield 'mvc/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
         yield 'mvc/project-provider-url' => ['mvc', 'project-provider-url'];
         yield 'mvc/project-volt-provider' => ['mvc', 'project-volt-provider'];
@@ -463,14 +461,14 @@ final class ProjectStubsTest extends TestCase
                 'mvc/project-phtml-index',
                 'mvc/project-phtml-layout',
                 'mvc/project-phtml-provider',
+                'mvc/project-provider-db-sqlite',
+                'mvc/project-provider-db',
                 'mvc/project-provider-dispatcher',
                 'mvc/project-provider-url',
                 'mvc/project-readme',
                 'mvc/project-volt-index',
                 'mvc/project-volt-layout',
                 'mvc/project-volt-provider',
-                'shared/project-provider-db-sqlite',
-                'shared/project-provider-db',
             ],
             array_keys(self::packagedNames())
         );
