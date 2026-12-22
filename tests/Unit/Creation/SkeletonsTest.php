@@ -31,7 +31,7 @@ final class SkeletonsTest extends TestCase
     {
         // The rules of the command give the value as the list spells it.
         $this->expectException(FlavorWithoutSkeleton::class);
-        $this->expectExceptionMessage("unknown flavor 'ADR'; expected mvc or adr or cli");
+        $this->expectExceptionMessage("unknown flavor 'ADR'; expected mvc, adr or cli");
 
         Skeletons::for('ADR');
     }
@@ -39,7 +39,7 @@ final class SkeletonsTest extends TestCase
     public function testAnUnknownFlavorIsRefused(): void
     {
         $this->expectException(FlavorWithoutSkeleton::class);
-        $this->expectExceptionMessage("unknown flavor 'api'; expected mvc or adr or cli");
+        $this->expectExceptionMessage("unknown flavor 'api'; expected mvc, adr or cli");
 
         Skeletons::for('api');
     }

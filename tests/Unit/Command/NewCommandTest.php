@@ -1370,6 +1370,17 @@ final class NewCommandTest extends TestCase
         );
     }
 
+    public function testTheHelpListsTheFlavors(): void
+    {
+        $status = $this->runInWorkingDirectory(['--help']);
+
+        $this->assertSame(0, $status);
+        $this->assertMatchesRegularExpression(
+            '/--flavor=<value> +Flavor: mvc, adr or cli\. Default: mvc\R/',
+            $this->readStdout()
+        );
+    }
+
     public function testTheLauncherIsExecutable(): void
     {
         if ('Windows' === PHP_OS_FAMILY) {
