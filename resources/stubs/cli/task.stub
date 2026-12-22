@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Phalcon\Cli\Task;
+
+final class {{ class }} extends Task
+{
+    public function mainAction(): void
+    {
+        echo 'The task {{ task }} ran.' . PHP_EOL;
+    }
+}

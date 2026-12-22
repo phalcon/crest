@@ -1,16 +1,17 @@
 ---
 title: "Creating a Project"
-description: "How crest new writes an MVC or an ADR project, its options, composer create-project, and the setup script for a host with docker only."
+description: "How crest new writes an MVC, an ADR or a CLI project, its options, composer create-project, and the setup script for a host with docker only."
 ---
 
-`crest new` creates a project. It writes an MVC or an ADR project that runs:
+`crest new` creates a project. It writes an MVC, an ADR or a CLI project that runs:
 
 ```bash
 crest new my-app
 crest new my-app --flavor=adr
+crest new my-app --flavor=cli
 ```
 
-An MVC project has `public/index.php` (the web entry point) and the front controller `src/AppFront.php`. It also has `crest.php`, `composer.json`, the docker files, and `src/Controllers/IndexController.php`, which answers `GET /`. For more, see [The MVC project](#the-mvc-project). An ADR project has the same entry point, front controller and files, and `src/Action/Get.php`, which answers `GET /`.
+An MVC project has `public/index.php` (the web entry point) and the front controller `src/AppFront.php`. It also has `crest.php`, `composer.json`, the docker files, and `src/Controllers/IndexController.php`, which answers `GET /`. For more, see [The MVC project](#the-mvc-project). An ADR project has the same entry point, front controller and files, and `src/Action/Get.php`, which answers `GET /`. A CLI project has no web entry point: it has `cli.php`, the entry point of the command line, the same front controller and files, and `src/Tasks/MainTask.php`, the task that runs by default. For more, see [The CLI project](#the-cli-project).
 
 `new` takes the options in [`new`](/2.1/commands#new) of the Command reference. The view engine (`--template-engine`) renders the views of an MVC project: with `phtml`, the default, the views are PHP templates in `.phtml` files, and with `volt`, they are Volt templates in `.volt` files (see [Volt](#volt)). With `none`, the project has no views (see [The MVC project](#the-mvc-project)). `--camel-case` and `--get-set` change the models that `make:model` writes from the database tables (see [Generating models](/2.1/models)). They set the `models` key of `crest.php` (see [Configuration](/2.1/configuration), [Names](/2.1/models#names) and [Getters and setters](/2.1/models#getters-and-setters)). `--database` gives the project a database (see [The database](#the-database)).
 
@@ -25,7 +26,7 @@ In a terminal, `new` asks for each value that no option gives:
 - the service, for `docker`
 - the database
 
-For an MVC project with a database, `new` asks two more questions. First, it asks if the property names of the models are in camelCase. Then it asks if the properties are protected, with a getter and a setter.
+For an MVC or a CLI project with a database, `new` asks two more questions. First, it asks if the property names of the models are in camelCase. Then it asks if the properties are protected, with a getter and a setter.
 
 An empty answer takes the default. `--no-interaction` (see [Global options](/2.1/commands#global-options)), or a run without a terminal (CI, a pipe), asks nothing and takes the defaults. The options still give their values, for example in CI.
 
@@ -77,6 +78,46 @@ The project then changes in these files:
 
 `make:scaffold` then writes Volt views (see [Generating scaffolds](/2.1/scaffolds)).
 
+## The CLI project
+
+`crest new my-tool --flavor=cli` writes a Phalcon CLI application: tasks that run from the command line, with no web server. The table below uses these Phalcon terms:
+
+- `Phalcon\Di\FactoryDefault\Cli` is the Phalcon DI container with the default services of a CLI application.
+- `Phalcon\Cli\Console` handles each command line.
+- The dispatcher loads the task of a command line and calls its action.
+
+| Path | Contents |
+|---|---|
+| `cli.php` | the entry point: it runs the task and the action that the command line names |
+| `src/AppFront.php` | the front controller: `FactoryDefault\Cli`, the providers and `Phalcon\Cli\Console` |
+| `src/Providers/` | `DispatcherProvider` (the default namespace of the tasks) |
+| `src/Tasks/` | `MainTask`, which runs when the command line names no task. It prints `The task main ran.` |
+
+The project has no `public/` folder, no router script and no port. The docker service of the project runs no web server: it stays up, so that `docker compose exec` can run a task. `crest serve` stops in a CLI project (see [Running a Project](/2.1/running)).
+
+`crest.php` has `'flavor' => 'cli'` and the paths `command`, `model`, `provider` and `task` (see [Configuration](/2.1/configuration)). To add a task, run `crest make:task Cleanup` (see [Generating Tasks](/2.1/tasks)). To add a service, run `crest make:provider Mailer`, as in an MVC project. A CLI project can have models (see [Generating Models](/2.1/models)) and a database (see [The database](#the-database)).
+
+The output of `new` gives the commands that run the main task:
+
+```text
+Created my-tool/
+
+Nothing runs it yet. With docker:
+
+    cd my-tool
+    ./crest up
+    ./crest install
+    docker compose exec app php cli.php main
+
+Or with PHP and composer on the host:
+
+    cd my-tool
+    composer install
+    php cli.php main
+
+Then the task main runs from src/Tasks/MainTask.php
+```
+
 ## The database
 
 `--database` gives the project a database, in each flavor:
@@ -95,7 +136,7 @@ crest new my-app --flavor=mvc --database=mysql
 
 With a database, `new` also writes:
 
-- `DbProvider.php` in the provider folder (`src/Providers` for MVC, `src/Provider` for ADR). `DbProvider` registers the `db` service: the connection to the database (see [The MVC project](#the-mvc-project) for services). In an MVC project, `db` is a `Phalcon\Db` adapter, which the models use. In an ADR project, `db` is a `Phalcon\DataMapper\Pdo\Connection`, which the repositories use (see [Generating repositories](/2.1/repositories)). The MVC front controller adds `DbProvider` in `providers()`. The ADR front controller gets an override of `registerProviders()`, the method that registers the services. The override calls `DbProvider`.
+- `DbProvider.php` in the provider folder (`src/Providers` for MVC and CLI, `src/Provider` for ADR). `DbProvider` registers the `db` service: the connection to the database (see [The MVC project](#the-mvc-project) for services). In an MVC or a CLI project, `db` is a `Phalcon\Db` adapter, which the models use. In an ADR project, `db` is a `Phalcon\DataMapper\Pdo\Connection`, which the repositories use (see [Generating repositories](/2.1/repositories)). The MVC and CLI front controllers add `DbProvider` in `providers()`. The ADR front controller gets an override of `registerProviders()`, the method that registers the services. The override calls `DbProvider`.
 - The connection values at the end of `.env`:
 
   ```text
@@ -124,7 +165,7 @@ docker compose up -d database
 
 If the port is in use on the host, change `DB_PUBLISHED_PORT` in `.env`. Then PHP on the host needs `DB_PORT` with the same value in its environment. The MySQL and MariaDB images do not accept the user `root`. Thus a project with the name `root` needs another `DB_USERNAME`.
 
-The `db` service is shared. It connects when the project uses it for the first time, for example at the first query of a model. Thus the project answers `GET /` when the database does not run. A wrong value gives the connection error at the first use of `db`.
+The `db` service is shared. It connects when the project uses it for the first time, for example at the first query of a model. Thus the project answers `GET /`, and a CLI project runs a task that does not use `db`, when the database does not run. A wrong value gives the connection error at the first use of `db`.
 
 With `mysql`, `mariadb` or `pgsql`, the app service cannot have the name `database`:
 
@@ -140,7 +181,7 @@ To add a database to a project that exists, see [Adding a database](/2.1/databas
 
 ## Commands after `new`
 
-`new` can run commands after it writes the files, for example `crest up` and `crest install`. The `new` key of `crest.php` lists these commands. The key and the examples in this section are the same in both flavors. `new` writes `crest.php` from the `project-config` stub (see [Stubs](/2.1/how-crest-works#stubs)). Thus publish the `project-config` stub in the folder that the projects go into (see [Project stubs](/2.1/stubs#project-stubs)):
+`new` can run commands after it writes the files, for example `crest up` and `crest install`. The `new` key of `crest.php` lists these commands. The key and the examples in this section are the same in each flavor. `new` writes `crest.php` from the `project-config` stub (see [Stubs](/2.1/how-crest-works#stubs)). Thus publish the `project-config` stub in the folder that the projects go into (see [Project stubs](/2.1/stubs#project-stubs)):
 
 ```bash
 crest stub:publish project-config
@@ -185,7 +226,7 @@ The key stays in the `crest.php` of the project. No other command reads it. `con
 
 ## With composer create-project
 
-With PHP and composer on the host, `composer create-project` creates a project with no global Crest. There is one package for each flavor:
+With PHP and composer on the host, `composer create-project` creates a project with no global Crest. There is one package for the MVC flavor and one for the ADR flavor. There is no package for the CLI flavor: use `crest new --flavor=cli`.
 
 ```bash
 composer create-project phalcon/crest-skeleton-mvc my-app
@@ -248,7 +289,7 @@ crest-skeleton.php: 'composer update --lock --no-install --ignore-platform-reqs'
 
 ## The setup script
 
-The `crest-setup` script of [With Docker only](/2.1/quick-start#with-docker-only) runs `crest new <name>` in a one-off `composer:2` container. Each option after the name goes to `new` (see the options in [Creating a project](/2.1/creating-a-project)). The script and its examples are the same in both flavors, except the `Next:` hint at the end: it names a command for the flavor of the new project. `--flavor` goes to `new` as each other option. For example, for a project with Phalcon v6:
+The `crest-setup` script of [With Docker only](/2.1/quick-start#with-docker-only) runs `crest new <name>` in a one-off `composer:2` container. Each option after the name goes to `new` (see the options in [Creating a project](/2.1/creating-a-project)). The script and its examples are the same in each flavor, except the end. The `Next:` hint names a command for the flavor of the new project. For a CLI project, the script prints no URL: it prints `crest: <name> is ready; run a task with php cli.php main in its container`, and the hint is `./crest make:task Cleanup`. `--flavor` goes to `new` as each other option. For example, for a project with Phalcon v6:
 
 ```bash
 curl -fsSL https://phalcon.io/crest-setup | sh -s -- my-app --phalcon v6

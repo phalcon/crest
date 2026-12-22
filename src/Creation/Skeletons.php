@@ -25,12 +25,13 @@ use function array_keys;
 final class Skeletons
 {
     /**
-     * Flavor => the skeleton of its projects. CLI has no project yet. The
-     * keys are the values of Flavor.
+     * Flavor => the skeleton of its projects. The keys are the values of
+     * Flavor. mvc is first: it is the default, and it wins a tie in `init`.
      */
     private const SKELETONS = [
         'mvc' => MvcSkeleton::class,
         'adr' => AdrSkeleton::class,
+        'cli' => CliSkeleton::class,
     ];
 
     /**

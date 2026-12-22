@@ -15,6 +15,9 @@ namespace Crest\Creation;
 
 use Crest\Console\Output;
 use Crest\Contracts\Creation\Skeleton;
+use Crest\Contracts\Flavor\ServesHttp;
+use Crest\Flavor\Flavors;
+use Crest\Project\Layout;
 
 use function sprintf;
 
@@ -35,26 +38,44 @@ final class NewReport
     /**
      * Both ways to run the project, always. The generated files are the same
      * on every host. Only this text names the two ways, so nothing here
-     * examines the environment. The lines of the database come last.
+     * examines the environment. A web flavor (ServesHttp) runs with `serve`;
+     * a CLI project runs its main task in the compose service, or on the
+     * host (#12). The lines of the database come last.
      */
-    public static function next(Output $output, string $shown, Skeleton $skeleton, DatabaseChoice $database): void
-    {
+    public static function next(
+        Output $output,
+        string $shown,
+        Skeleton $skeleton,
+        DatabaseChoice $database,
+        string $service
+    ): void {
         // Quoted when the path has a space, so that the line works when pasted.
-        $cd = '    cd ' . PostCreateSteps::quote($shown);
+        $cd  = '    cd ' . PostCreateSteps::quote($shown);
+        $web = Flavors::of($skeleton->flavor()) instanceof ServesHttp;
+        $run = 'php ' . Layout::CLI_SCRIPT . ' main';
 
         $output->line('Nothing runs it yet. With docker:');
         $output->line();
         $output->line($cd);
         $output->line('    ./crest up');
         $output->line('    ./crest install');
+
+        if (false === $web) {
+            $output->line(sprintf('    docker compose exec %s %s', $service, $run));
+        }
+
         $output->line();
         $output->line('Or with PHP and composer on the host:');
         $output->line();
         $output->line($cd);
         $output->line('    composer install');
-        $output->line('    crest serve');
+        $output->line(true === $web ? '    crest serve' : '    ' . $run);
         $output->line();
-        $output->line(sprintf('Then GET / answers from %s', $skeleton->entry()));
+        $output->line(
+            true === $web
+                ? sprintf('Then GET / answers from %s', $skeleton->entry())
+                : sprintf('Then the task main runs from %s', $skeleton->entry())
+        );
 
         if (DatabaseChoice::NONE === $database) {
             return;

@@ -62,6 +62,7 @@ final class CommandsTest extends TestCase
                 'make:repository',
                 'make:responder',
                 'make:scaffold',
+                'make:task',
                 'new',
                 'route:list',
                 'serve',

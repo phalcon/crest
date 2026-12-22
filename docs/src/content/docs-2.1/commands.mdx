@@ -37,7 +37,7 @@ Shows the configuration that crest resolved for the project, and where each valu
 crest config:show
 ```
 
-Aliases: none. Flavors: ADR, MVC. See [Configuration](/2.1/configuration).
+Aliases: none. Flavors: ADR, CLI, MVC. See [Configuration](/2.1/configuration).
 
 ## `container:list`
 
@@ -128,7 +128,7 @@ It asks for the namespace, the flavor, the front controller, the folders, the ru
 
 Rules:
 
-- `--flavor: mvc or adr`
+- `--flavor: mvc, adr or cli`
 - `--database: none, mariadb, mysql, pgsql or sqlite`
 
 ```bash
@@ -215,7 +215,7 @@ Create a crest command
 crest make:command <name> [options]
 ```
 
-Creates a command class for crest, and prints the extra block of composer.json that registers it. A command from a package works in both flavors.
+Creates a command class for crest, and prints the extra block of composer.json that registers it. A command from a package works in each flavor.
 
 | Argument | Description |
 |---|---|
@@ -229,7 +229,7 @@ Creates a command class for crest, and prints the extra block of composer.json t
 crest make:command Greet
 ```
 
-Aliases: none. Flavors: ADR, MVC. See [Adding Commands from a Package](/2.1/package-commands).
+Aliases: none. Flavors: ADR, CLI, MVC. See [Adding Commands from a Package](/2.1/package-commands).
 
 ## `make:controller`
 
@@ -284,7 +284,7 @@ crest make:database mysql
 crest make:database sqlite --force  # overwrite DbProvider
 ```
 
-Aliases: none. Flavors: ADR, MVC. See [Adding a Database](/2.1/database).
+Aliases: none. Flavors: ADR, CLI, MVC. See [Adding a Database](/2.1/database).
 
 ## `make:middleware`
 
@@ -331,7 +331,7 @@ This command boots the project: it reads the db service through the front contro
 | `--all` | Create a model for each table of the database |
 | `--exclude=<value>` | The tables to skip, separated by commas |
 | `--force` | Overwrite an existing model |
-| `--module=<value>` | Write the models into a module, e.g. admin |
+| `--module=<value>` | Write the models into a module of an MVC project, e.g. admin |
 | `--property=<value>` | Property names, as column=name, separated by commas |
 | `--views` | Also create a model for each view |
 
@@ -348,7 +348,7 @@ crest make:model --all --exclude=migrations             # all the tables but mig
 crest make:model users --property=first_name=firstName
 ```
 
-Aliases: none. Flavors: MVC. See [Generating Models](/2.1/models).
+Aliases: none. Flavors: CLI, MVC. See [Generating Models](/2.1/models).
 
 ## `make:module`
 
@@ -396,7 +396,7 @@ Creates a service provider class. Then crest prints the line that registers it i
 crest make:provider Cache
 ```
 
-Aliases: none. Flavors: ADR, MVC.
+Aliases: none. Flavors: ADR, CLI, MVC.
 
 ## `make:repository`
 
@@ -474,15 +474,39 @@ crest make:scaffold users --module=admin
 
 Aliases: none. Flavors: MVC. See [Generating Scaffolds](/2.1/scaffolds).
 
+## `make:task`
+
+Create a task
+
+```text
+crest make:task <name> [options]
+```
+
+Creates a task of a Phalcon CLI application with a mainAction(). The name must give a class that the dispatcher can find from a task name: Cleanup gives CleanupTask, which runs with php cli.php cleanup. Then crest prints the default namespace of the dispatcher and the command that runs the task.
+
+| Argument | Description |
+|---|---|
+| `name` | Task name, e.g. Cleanup |
+
+| Option | Description |
+|---|---|
+| `--force` | Overwrite an existing task |
+
+```bash
+crest make:task Cleanup
+```
+
+Aliases: none. Flavors: CLI. See [Generating Tasks](/2.1/tasks).
+
 ## `new`
 
-Create an ADR or MVC project
+Create an ADR, CLI or MVC project
 
 ```text
 crest new <name> [options]
 ```
 
-Creates an MVC or an ADR project in the folder \<name\> of the working directory, or in `--directory`. In a terminal, it asks for each value that no option gives; `--no-interaction` takes the defaults.
+Creates an MVC, ADR or CLI project in the folder \<name\> of the working directory, or in `--directory`. In a terminal, it asks for each value that no option gives; `--no-interaction` takes the defaults.
 
 By default, new runs nothing: no composer, no docker, no network. It writes the files and prints the next steps.
 
@@ -492,21 +516,21 @@ By default, new runs nothing: no composer, no docker, no network. It writes the 
 
 | Option | Description |
 |---|---|
-| `--flavor=<value>` | Flavor: mvc or adr. Default: mvc |
-| `--template-engine=<value>` | The view engine of an MVC project: phtml, volt, or none for no views. An ADR project has no views, so new stops when you give it. Default: phtml |
+| `--flavor=<value>` | Flavor: mvc, adr or cli. Default: mvc |
+| `--template-engine=<value>` | The view engine of an MVC project: phtml, volt, or none for no views. An ADR or a CLI project has no views, so new stops when you give it. Default: phtml |
 | `--namespace=<value>` | Root namespace for the generated code. Default: App |
 | `--php=<value>` | PHP version for composer.json and the Dockerfile, major.minor, 8.2 or later. Default: 8.4 |
 | `--phalcon=<value>` | Phalcon: v5 (ext-phalcon ^5.24.1) or v6 (phalcon/phalcon ^6.0). Default: v5 |
 | `--runtime=<value>` | Where the project commands run (the runtime key of crest.php). Default: docker |
 | `--service=<value>` | The docker compose service, for docker. Default: app |
 | `--database=<value>` | The database. Default: none |
-| `--camel-case` | MVC: property names in camelCase (models.camelCase of crest.php) |
-| `--get-set` | MVC: protected properties with a getter and a setter (models.getSet of crest.php) |
+| `--camel-case` | MVC and CLI: property names in camelCase (models.camelCase of crest.php) |
+| `--get-set` | MVC and CLI: protected properties with a getter and a setter (models.getSet of crest.php) |
 | `--force` | Write into a directory that is not empty, and overwrite files with the same names |
 
 Rules:
 
-- `--flavor: mvc or adr`
+- `--flavor: mvc, adr or cli`
 - `--phalcon: v5 or v6`
 - `--runtime: host or docker`
 - `--database: none, mariadb, mysql, pgsql or sqlite`
@@ -514,6 +538,7 @@ Rules:
 ```bash
 crest new my-app                              # an MVC project
 crest new my-app --flavor=adr
+crest new my-app --flavor=cli
 crest new my-app --phalcon=v6 --runtime=host  # Phalcon v6, with the PHP of the host
 ```
 
@@ -579,14 +604,14 @@ Copies the packaged stubs into resources/stubs of the project, where crest looks
 
 Rules:
 
-- `--flavor: mvc or adr`
+- `--flavor: mvc, adr or cli`
 
 ```bash
 crest stub:publish         # all the stubs
 crest stub:publish action
 ```
 
-Aliases: none. Flavors: ADR, MVC. See [Custom Stubs](/2.1/stubs).
+Aliases: none. Flavors: ADR, CLI, MVC. See [Custom Stubs](/2.1/stubs).
 
 ## `up`
 

@@ -72,6 +72,6 @@ final class DatabaseCommand extends ProjectCommand
     protected function flavors(): array
     {
         // A DbProvider for each flavor, as `crest new --database`.
-        return [Flavor::ADR, Flavor::MVC];
+        return [Flavor::ADR, Flavor::CLI, Flavor::MVC];
     }
 }

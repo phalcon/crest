@@ -102,6 +102,7 @@ final class CommandReference
         'make:repository' => ['Generating Repositories', 'repositories'],
         'make:responder'  => null,
         'make:scaffold'   => ['Generating Scaffolds', 'scaffolds'],
+        'make:task'       => ['Generating Tasks', 'tasks'],
         'new'             => ['Creating a Project', 'creating-a-project'],
         'route:list'      => null,
         'serve'           => ['Running a Project', 'running'],

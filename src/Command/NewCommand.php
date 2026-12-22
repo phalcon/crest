@@ -78,13 +78,13 @@ final class NewCommand extends Command
             $phalcon[] = sprintf('%s (%s %s)', $version, $package, $constraint);
         }
 
-        return Definition::for('new', 'Create an ADR or MVC project')
+        return Definition::for('new', 'Create an ADR, CLI or MVC project')
             ->argument('name', true, 'Project directory, e.g. my-app')
-            ->option('flavor=s', 'Flavor: ' . implode(' or ', Skeletons::flavors()), Flavors::DEFAULT->value)
+            ->option('flavor=s', 'Flavor: ' . Choices::listed(Skeletons::flavors()), Flavors::DEFAULT->value)
             ->option(
                 'template-engine=s',
-                'The view engine of an MVC project: phtml, volt, or none for no views. An ADR project has no '
-                . 'views, so new stops when you give it. Default: phtml'
+                'The view engine of an MVC project: phtml, volt, or none for no views. An ADR or a CLI project '
+                . 'has no views, so new stops when you give it. Default: phtml'
             )
             ->option('namespace=s', 'Root namespace for the generated code', 'App')
             ->option('php=s', 'PHP version for composer.json and the Dockerfile, major.minor, 8.2 or later', '8.4')
@@ -95,11 +95,14 @@ final class NewCommand extends Command
             )
             ->option('service=s', 'The docker compose service, for docker. Default: app')
             ->option('database=s', 'The database', 'none')
-            ->option('camel-case', 'MVC: property names in camelCase (models.camelCase of crest.php)')
-            ->option('get-set', 'MVC: protected properties with a getter and a setter (models.getSet of crest.php)')
+            ->option('camel-case', 'MVC and CLI: property names in camelCase (models.camelCase of crest.php)')
+            ->option(
+                'get-set',
+                'MVC and CLI: protected properties with a getter and a setter (models.getSet of crest.php)'
+            )
             ->option('force', 'Write into a directory that is not empty, and overwrite files with the same names')
             ->help(
-                'Creates an MVC or an ADR project in the folder <name> of the working directory, or in --directory. '
+                'Creates an MVC, ADR or CLI project in the folder <name> of the working directory, or in --directory. '
                 . 'In a terminal, it asks for each value that no option gives; --no-interaction takes the defaults.'
                 . "\n\n"
                 . 'By default, new runs nothing: no composer, no docker, no network. It writes the files and prints '
@@ -107,6 +110,7 @@ final class NewCommand extends Command
             )
             ->example('new my-app', 'an MVC project')
             ->example('new my-app --flavor=adr')
+            ->example('new my-app --flavor=cli')
             ->example('new my-app --phalcon=v6 --runtime=host', 'Phalcon v6, with the PHP of the host');
     }
 
@@ -143,7 +147,13 @@ final class NewCommand extends Command
         $steps = $post->steps($target, $shown, $stub, $answers->flavor->value);
 
         if ([] === $steps) {
-            NewReport::next($output, $shown, Skeletons::for($answers->flavor->value), $answers->database);
+            NewReport::next(
+                $output,
+                $shown,
+                Skeletons::for($answers->flavor->value),
+                $answers->database,
+                $answers->runtime->service
+            );
 
             return 0;
         }

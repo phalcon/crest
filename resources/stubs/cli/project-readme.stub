@@ -1,0 +1,45 @@
+# {{ project }}
+
+A Phalcon CLI application.
+
+## Run it
+
+With docker:
+
+    ./crest up
+    ./crest install
+    docker compose exec {{ service }} php {{ cliScript }} main
+
+With rootless docker, set `UID=0` and `GID=0` in `.env` first.
+
+With PHP and composer on the host:
+
+    composer install
+    php {{ cliScript }} main
+
+`php {{ cliScript }} <task> <action> <params>` runs an action of a task. With no
+task or no action, it runs main.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `{{ cliScript }}` | The entry point. It runs the task that the command line names |
+| `{{ source }}/{{ front }}.php` | The front: container, providers, console. Add a provider in `providers()` |
+| `{{ providerPath }}/` | The providers of the services |
+| `{{ taskPath }}/` | The tasks. `php {{ cliScript }} main` runs `{{ taskPath }}/{{ seed }}.php` |
+| `crest.php` | The crest configuration |
+
+## Next steps
+
+These commands use the crest in `vendor/`, with the autoloader and the
+Phalcon of this project. On the host, a global crest passes them to it. With
+the docker runtime in `crest.php` (the default of `crest new`), it runs them
+in the `{{ service }}` container:
+
+    crest make:task Cleanup
+
+Without a global crest, use `./crest`. It needs docker only, and it runs them
+in the `{{ service }}` container:
+
+    ./crest make:task Cleanup

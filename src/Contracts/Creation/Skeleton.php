@@ -38,7 +38,7 @@ interface Skeleton
 
     /**
      * The file of the first handler of the project, relative to the project
-     * root: the handler of GET / for a web flavor.
+     * root: the handler of GET / for a web flavor, the main task for CLI.
      */
     public function entry(): string;
 

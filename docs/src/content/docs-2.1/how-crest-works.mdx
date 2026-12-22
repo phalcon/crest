@@ -17,7 +17,7 @@ Each project has a `crest.php` at its root. This is the project file. `crest new
 
 The `bootstrap` key names the front controller (see [Commands that boot the project](/2.1/booting)). [Configuration](/2.1/configuration) shows each key.
 
-Crest finds the project by its `crest.php`: the file that `--config` names, or the nearest `crest.php` in or above the working directory or `--directory` (see [Global options](/2.1/commands#global-options)). Without `crest.php`, Crest stops. This error is the same in both flavors:
+Crest finds the project by its `crest.php`: the file that `--config` names, or the nearest `crest.php` in or above the working directory or `--directory` (see [Global options](/2.1/commands#global-options)). Without `crest.php`, Crest stops. This error is the same in each flavor:
 
 ```text
 crest: no crest.php found; run 'crest init'
@@ -75,7 +75,7 @@ docker compose exec app vendor/bin/crest make:action GET /hello
 
 `new`, `init`, `up`, `down`, `install` and `--version` (see [Global options](/2.1/commands#global-options)) always run in the `crest` that you type, with no hand-off. `down` stops the containers (see [The launcher](#the-launcher)). `new`, `up`, `down` and `install` run before the project has a `vendor/`. Thus run them with a Crest outside the `vendor/` of the project, for example the global Crest (see [Installation](/2.1/installation)) or the launcher `./crest` (see [The launcher](#the-launcher)).
 
-`bin-dir` is a setting of composer (see [Configuration](/2.1/configuration)). If the project has no `<bin-dir>/crest` (by default `vendor/bin/crest`), Crest stops, as it does without `crest.php`. The messages are the same in both flavors:
+`bin-dir` is a setting of composer (see [Configuration](/2.1/configuration)). If the project has no `<bin-dir>/crest` (by default `vendor/bin/crest`), Crest stops, as it does without `crest.php`. The messages are the same in each flavor:
 
 ```text
 crest: /path/to/my-app has no vendor/bin/crest; run 'crest install' or 'composer install' first

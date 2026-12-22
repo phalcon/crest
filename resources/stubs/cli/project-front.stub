@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+{{ dbUse }}use {{ providerNamespace }}\DispatcherProvider;
+use Phalcon\Cli\Console;
+use Phalcon\Di\DiInterface;
+use Phalcon\Di\FactoryDefault\Cli;
+use Phalcon\Di\ServiceProviderInterface;
+
+/**
+ * The front of the application. {{ cliScript }} runs it for each command, and
+ * crest.php names it, so that crest can boot it.
+ *
+ * Add a service with a provider in providers(). `crest make:provider` writes
+ * the provider, and prints the line to add here.
+ */
+final class {{ front }}
+{
+    public function __construct(private readonly string $projectRoot)
+    {
+    }
+
+    /**
+     * The container with the services of the application.
+     */
+    public function boot(): DiInterface
+    {
+        $container = new Cli();
+
+        foreach ($this->providers() as $provider) {
+            $container->register($provider);
+        }
+
+        return $container;
+    }
+
+    /**
+     * Runs the task and the action that the command line names:
+     * `php {{ cliScript }} <task> <action> <params>`. With no task or no action,
+     * it runs main. The return value is the exit status of {{ cliScript }}: the
+     * int that the action returns, or 0.
+     *
+     * @param list<string> $argv
+     */
+    public function run(array $argv): int
+    {
+        $container = $this->boot();
+
+        (new Console($container))->handle([
+            'task'   => $argv[1] ?? 'main',
+            'action' => $argv[2] ?? 'main',
+            'params' => array_slice($argv, 3),
+        ]);
+
+        $status = $container->getShared('dispatcher')->getReturnedValue();
+
+        return true === is_int($status) ? $status : 0;
+    }
+
+    /**
+     * @return list<ServiceProviderInterface>
+     */
+    private function providers(): array
+    {
+        return [
+{{ dbProvider }}            new DispatcherProvider(),
+        ];
+    }
+}

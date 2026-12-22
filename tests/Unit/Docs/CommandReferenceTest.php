@@ -269,12 +269,15 @@ final class CommandReferenceTest extends TestCase
         $flavors = (new CommandReference('1.0'))->flavors();
         $lines   = explode("\n", $flavors);
 
-        $this->assertSame('| Command | ADR | MVC |', $lines[0]);
-        $this->assertSame('|---|---|---|', $lines[1]);
-        $this->assertContains('| `make:action` | ✓ | — |', $lines);
-        $this->assertContains('| `make:model` | — | ✓ |', $lines);
-        $this->assertContains('| `about` | ✓ | ✓ |', $lines);
-        $this->assertContains('| `config:show` | ✓ | ✓ |', $lines);
+        $this->assertSame('| Command | ADR | CLI | MVC |', $lines[0]);
+        $this->assertSame('|---|---|---|---|', $lines[1]);
+        $this->assertContains('| `make:action` | ✓ | — | — |', $lines);
+        $this->assertContains('| `make:controller` | — | — | ✓ |', $lines);
+        $this->assertContains('| `make:task` | — | ✓ | — |', $lines);
+        $this->assertContains('| `make:model` | — | ✓ | ✓ |', $lines);
+        $this->assertContains('| `make:provider` | ✓ | ✓ | ✓ |', $lines);
+        $this->assertContains('| `about` | ✓ | ✓ | ✓ |', $lines);
+        $this->assertContains('| `config:show` | ✓ | ✓ | ✓ |', $lines);
     }
 
     public function testTheGlobalOptionsTableHasTheVersionRow(): void

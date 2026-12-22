@@ -129,6 +129,29 @@ final class ServeCommandTest extends TestCase
         yield 'leading zeros' => ['0080', '127.0.0.1:80'];
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function webFlavors(): iterable
+    {
+        yield 'adr' => ['adr'];
+        yield 'mvc' => ['mvc'];
+    }
+
+    public function testACliProjectStopsBeforeTheRouterCheck(): void
+    {
+        // A CLI project has no web server (#12). It has no router either, so
+        // the check of the flavor must come first.
+        unlink($this->root . '/' . Layout::ROUTER);
+        $this->writeCrestPhp("['flavor' => 'cli']");
+
+        $this->assertSame(
+            "serve does not support the 'cli' flavor of this project: it has no web server; "
+            . 'run a task with php cli.php main',
+            $this->refusal(['--directory', $this->root])
+        );
+    }
+
     public function testACustomVendorDirHasTheAutoloader(): void
     {
         file_put_contents($this->root . '/composer.json', '{"config":{"vendor-dir":"lib"}}');
@@ -262,6 +285,21 @@ final class ServeCommandTest extends TestCase
             "'\${WEB_PORT}' is not a port (APP_PORT in " . $this->root . "/.env); expected an integer from 1 to 65535",
             $this->refusal(['--directory', $this->root])
         );
+    }
+
+    /**
+     * @dataProvider webFlavors
+     */
+    public function testEachWebFlavorServes(string $flavor): void
+    {
+        $this->writeCrestPhp("['flavor' => '" . $flavor . "']");
+
+        $runner = new FakeRunner();
+
+        $status = $this->handleDirectly(new ServeCommand($runner), ['--directory', $this->root]);
+
+        $this->assertSame(0, $status);
+        $this->assertSame([[$this->argv('127.0.0.1:8080'), $this->root]], $runner->calls);
     }
 
     public function testServeAgreesWithTheGeneratedContainer(): void

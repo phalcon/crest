@@ -17,11 +17,13 @@ use Crest\Command\Make\ControllerCommand;
 use Crest\Command\Make\MiddlewareCommand;
 use Crest\Command\Make\ModuleCommand;
 use Crest\Command\Make\ProviderCommand;
+use Crest\Command\Make\TaskCommand;
 use Crest\Console\PackageVersion;
 use Crest\Paths;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use Phalcon\ADR\Front\AbstractHttpFront;
 use Phalcon\ADR\Router\Router;
+use Phalcon\Cli\Dispatcher as CliDispatcher;
 use Phalcon\Container\Container;
 use Phalcon\Di\Di;
 use Phalcon\Di\ServiceProviderInterface;
@@ -37,6 +39,8 @@ use ReflectionNamedType;
 use function extension_loaded;
 use function file_get_contents;
 use function sprintf;
+
+use const PHP_EOL;
 
 /**
  * make:middleware, make:provider and make:controller print wiring the
@@ -78,6 +82,17 @@ final class GuidanceContractsTest extends TestCase
     {
         yield 'one word' => ['Users', 'users'];
         yield 'two words' => ['UserProfiles', 'user-profiles'];
+        yield 'an acronym' => ['APIKeys', 'a-p-i-keys'];
+        yield 'a name outside ASCII' => ['Ünits', 'Ünits'];
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function tasks(): iterable
+    {
+        yield 'one word' => ['Cleanup', 'cleanup'];
+        yield 'two words' => ['SendEmails', 'send-emails'];
         yield 'an acronym' => ['APIKeys', 'a-p-i-keys'];
         yield 'a name outside ASCII' => ['Ünits', 'Ünits'];
     }
@@ -189,6 +204,41 @@ final class GuidanceContractsTest extends TestCase
             "\$url->setBaseUri('/');",
             (string) file_get_contents(Paths::stubs() . '/mvc/project-provider-url.stub')
         );
+    }
+
+    public function testTaskGuidanceNamesADispatcherMethodThatExists(): void
+    {
+        $this->writeCrestPhp("['flavor' => 'cli']");
+
+        $this->runProjectCommand('make:task', TaskCommand::class, ['Cleanup']);
+
+        $this->assertStringContainsString(
+            "\$dispatcher->setDefaultNamespace('App\\Tasks');",
+            $this->readStdout()
+        );
+        $this->assertSame(['string'], $this->parameterTypes(CliDispatcher::class, 'setDefaultNamespace'));
+    }
+
+    /**
+     * crest makes the name of the task with its own copy of the rule of the
+     * dispatcher. The real CLI dispatcher must give the class of the task
+     * again from the name that the guidance prints.
+     *
+     * @dataProvider tasks
+     */
+    public function testTheNameOfTheTaskGuidanceGivesTheTaskAgain(string $name, string $task): void
+    {
+        $this->writeCrestPhp("['flavor' => 'cli']");
+
+        $this->runProjectCommand('make:task', TaskCommand::class, [$name]);
+
+        $this->assertStringContainsString('    php cli.php ' . $task . PHP_EOL, $this->readStdout());
+
+        $dispatcher = new CliDispatcher();
+        $dispatcher->setDefaultNamespace('App\\Tasks');
+        $dispatcher->setTaskName($task);
+
+        $this->assertSame('App\\Tasks\\' . $name . 'Task', $dispatcher->getHandlerClass());
     }
 
     public function testTheParentCallHasAnImplementationToReach(): void

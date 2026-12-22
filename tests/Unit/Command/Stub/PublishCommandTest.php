@@ -50,17 +50,21 @@ final class PublishCommandTest extends TestCase
         $this->endScratchProject();
     }
 
-    public function testACliProjectPublishesTheSharedStubs(): void
+    public function testACliProjectPublishesItsStubsAndTheSharedStubs(): void
     {
-        // cli has no stubs of its own yet. The shared folder still gives it
-        // command.stub.
+        // A fragment is published by name only, also the guidance of
+        // make:task.
         file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['flavor' => 'cli'];\n");
 
         $status = $this->runCommand([]);
 
         $this->assertSame(0, $status);
+        $this->assertFileExists(Stub::overridePath($this->root, 'cli', 'task'));
         $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'command'));
-        $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs/cli');
+        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'model'));
+        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'model-base'));
+        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'provider'));
+        $this->assertFileDoesNotExist(Stub::overridePath($this->root, 'cli', 'fragment-guidance-task'));
     }
 
     public function testAFlavorForAnArtifactStubIsRejected(): void
@@ -160,19 +164,19 @@ final class PublishCommandTest extends TestCase
     public function testAnUnknownFlavorForAnArtifactStubIsUnknown(): void
     {
         // The rules of the command check the value first.
-        $status = $this->runCommand(['action', '--flavor', 'cli']);
+        $status = $this->runCommand(['action', '--flavor', 'api']);
 
         $this->assertSame(1, $status);
-        $this->assertStringContainsString("unknown flavor 'cli'; expected mvc or adr", $this->readStderr());
+        $this->assertStringContainsString("unknown flavor 'api'; expected mvc, adr or cli", $this->readStderr());
         $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
     }
 
     public function testAnUnknownFlavorForAProjectStubIsRejected(): void
     {
-        $status = $this->runCommand(['project-front', '--flavor', 'cli']);
+        $status = $this->runCommand(['project-front', '--flavor', 'api']);
 
         $this->assertSame(1, $status);
-        $this->assertStringContainsString("unknown flavor 'cli'; expected mvc or adr", $this->readStderr());
+        $this->assertStringContainsString("unknown flavor 'api'; expected mvc, adr or cli", $this->readStderr());
         $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
     }
 
@@ -246,6 +250,20 @@ final class PublishCommandTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertFileExists(Stub::overridePath($this->root, 'mvc', 'project-front'));
+    }
+
+    public function testAProjectStubOfTheCliFlavorGoesIntoTheCliFolder(): void
+    {
+        // The CLI copy of a shared web stub: a shared copy would stop `new
+        // --flavor cli` (design 7.2).
+        $status = $this->runCommand(['project-compose', '--flavor', 'cli']);
+
+        $this->assertSame(0, $status);
+        $this->assertSame(
+            (string) file_get_contents(Stub::packagedPath(Paths::stubs(), 'cli', 'project-compose')),
+            (string) file_get_contents(Stub::overridePath($this->root, 'cli', 'project-compose'))
+        );
+        $this->assertFileDoesNotExist(Stub::overridePath($this->root, Stub::SHARED, 'project-compose'));
     }
 
     public function testAProjectStubOfTheMvcFlavorGoesIntoTheMvcFolder(): void

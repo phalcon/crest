@@ -1,0 +1,9 @@
+<?php
+
+declare(strict_types=1);
+
+use {{ namespace }}\{{ front }};
+
+require_once __DIR__ . '/{{ autoloader }}';
+
+exit((new {{ front }}(__DIR__))->run($argv));

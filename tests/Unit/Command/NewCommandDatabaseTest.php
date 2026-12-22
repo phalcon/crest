@@ -119,6 +119,45 @@ final class NewCommandDatabaseTest extends TestCase
         yield 'config models get-set' => ['shared', 'project-config', 'models', 'mvc', ['--get-set']];
     }
 
+    public function testACliProjectWithADatabaseAddsTheMvcProvider(): void
+    {
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'cli', '--database', 'mysql']));
+
+        $front = $this->read('src/AppFront.php');
+
+        $this->assertStringContainsString(
+            "use App\\Providers\\DbProvider;\n"
+            . "use App\\Providers\\DispatcherProvider;\n",
+            $front
+        );
+        $this->assertStringContainsString(
+            "        return [\n"
+            . "            new DbProvider(),\n"
+            . "            new DispatcherProvider(),\n"
+            . "        ];\n",
+            $front
+        );
+
+        $provider = $this->read('src/Providers/DbProvider.php');
+
+        $this->assertStringContainsString("use Phalcon\\Db\\Adapter\\Pdo\\Mysql;\n", $provider);
+        $this->assertStringContainsString("final class DbProvider implements ServiceProviderInterface\n", $provider);
+    }
+
+    public function testACliProjectWithSqliteGivesTheProjectRootToItsProvider(): void
+    {
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'cli', '--database', 'sqlite']));
+
+        $this->assertStringContainsString(
+            "            new DbProvider(\$this->projectRoot),\n",
+            $this->read('src/AppFront.php')
+        );
+        $this->assertStringContainsString(
+            "    public function __construct(private readonly string \$projectRoot)\n",
+            $this->read('src/Providers/DbProvider.php')
+        );
+    }
+
     public function testAMariadbProjectGetsTheMariadbService(): void
     {
         $this->assertSame(0, $this->runCommand(['my-app', '--database', 'mariadb']));
@@ -562,6 +601,22 @@ final class NewCommandDatabaseTest extends TestCase
         $this->assertStringContainsString("\nDB_PORT=5432\n", $this->read('.env'));
     }
 
+    public function testAProviderStubPublishedForMvcDoesNotReachACliProject(): void
+    {
+        // CLI has its own copy of the MVC provider (design 7.8). A copy that
+        // a team published for MVC stays in MVC.
+        $override = Stub::overridePath($this->root, 'mvc', 'project-provider-db');
+
+        mkdir(dirname($override), 0o775, true);
+        file_put_contents($override, "<?php\n\n// the MVC copy of the team\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'cli', '--database', 'mysql']));
+        $this->assertStringContainsString(
+            "final class DbProvider implements ServiceProviderInterface\n",
+            $this->read('src/Providers/DbProvider.php')
+        );
+    }
+
     public function testAProviderStubPublishedForMvcDoesNotReachAnAdrProject(): void
     {
         // stub:publish with no --flavor publishes the MVC copy. ADR has its
@@ -683,6 +738,22 @@ final class NewCommandDatabaseTest extends TestCase
         $this->assertGreaterThan(0, $scanned);
     }
 
+    public function testTheCamelCaseQuestionIsForACliProjectWithADatabase(): void
+    {
+        // Flavor, namespace, PHP version, Phalcon version, runtime, service,
+        // database, camelCase, getSet. A CLI project has models (#12).
+        $this->answers("cli\n\n\n\n\n\nmysql\nyes\nyes\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app'], true));
+        $this->assertStringEndsWith(
+            'Database (none, mariadb, mysql, pgsql, sqlite) [none]: Property names in camelCase (no, yes) [no]: '
+            . 'Protected properties with a getter and a setter (no, yes) [no]: ',
+            $this->readStderr()
+        );
+        $this->assertStringContainsString("        'camelCase' => true,\n", $this->read('crest.php'));
+        $this->assertStringContainsString("        'getSet'    => true,\n", $this->read('crest.php'));
+    }
+
     public function testTheCamelCaseQuestionIsOnlyForAnMvcProjectWithADatabase(): void
     {
         // Flavor, template engine, namespace, PHP version, Phalcon version,
@@ -700,6 +771,21 @@ final class NewCommandDatabaseTest extends TestCase
         $this->assertStringContainsString("        'getSet'    => true,\n", $this->read('crest.php'));
     }
 
+    public function testTheCliReportNamesMakeModel(): void
+    {
+        $this->runCommand(['my-app', '--flavor', 'cli', '--database', 'mysql']);
+
+        $this->assertStringEndsWith(
+            'Then the task main runs from src/Tasks/MainTask.php' . PHP_EOL
+            . PHP_EOL
+            . "The database: mysql, in the docker service 'database'. The values are in .env." . PHP_EOL
+            . 'On the host, start it with: docker compose up -d database' . PHP_EOL
+            . 'PHP on the host also needs pdo_mysql.' . PHP_EOL
+            . 'Then crest make:model <table> reads it.' . PHP_EOL,
+            $this->readStdout()
+        );
+    }
+
     public function testTheDatabaseIsCaseInsensitive(): void
     {
         $this->assertSame(0, $this->runCommand(['my-app', '--database', 'MySQL']));
@@ -712,7 +798,7 @@ final class NewCommandDatabaseTest extends TestCase
 
         $this->assertSame(0, $this->runCommand(['my-app'], true));
         $this->assertSame(
-            'Flavor (mvc, adr) [mvc]: Root namespace [App]: PHP version [8.4]: Phalcon version (v5, v6) [v5]: '
+            'Flavor (mvc, adr, cli) [mvc]: Root namespace [App]: PHP version [8.4]: Phalcon version (v5, v6) [v5]: '
             . 'Runtime (host, docker) [docker]: Docker compose service [app]: '
             . 'Database (none, mariadb, mysql, pgsql, sqlite) [none]: ',
             $this->readStderr()
@@ -759,13 +845,20 @@ final class NewCommandDatabaseTest extends TestCase
             $this->readStdout()
         );
         $this->assertMatchesRegularExpression(
-            '/--camel-case +MVC: property names in camelCase \(models\.camelCase of crest\.php\)\R/',
+            '/--camel-case +MVC and CLI: property names in camelCase \(models\.camelCase of crest\.php\)\R/',
             $this->readStdout()
         );
         $this->assertMatchesRegularExpression(
-            '/--get-set +MVC: protected properties with a getter and a setter \(models\.getSet of crest\.php\)\R/',
+            '/--get-set +MVC and CLI: protected properties with a getter and a setter '
+            . '\(models\.getSet of crest\.php\)\R/',
             $this->readStdout()
         );
+        $this->assertMatchesRegularExpression(
+            '/--template-engine=<value> +The view engine of an MVC project: phtml, volt, or none for no views\. '
+            . 'An ADR or a CLI project has no views, so new stops when you give it\. Default: phtml\R/',
+            $this->readStdout()
+        );
+        $this->assertMatchesRegularExpression('/^ +crest new my-app --flavor=cli\R/m', $this->readStdout());
     }
 
     public function testTheMvcReportNamesMakeModel(): void

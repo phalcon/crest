@@ -9,7 +9,7 @@ description: "Add a database to a new project or to a project that exists, with 
 crest make:database sqlite
 ```
 
-Crest changes no file that exists. It writes the new files, and prints the lines to add to the files that exist. For SQLite, in an MVC project:
+Crest changes no file that exists. It writes the new files, and prints the lines to add to the files that exist. For SQLite, in an MVC or a CLI project:
 
 ```text
 Created src/Providers/DbProvider.php
@@ -37,7 +37,7 @@ Then crest make:model <table> reads it.
 
 | File | What Crest does |
 |---|---|
-| `DbProvider.php` in the `provider` path | writes it, from the stub that `new` uses: for MVC a `Phalcon\Db` adapter, for ADR a DataMapper `Connection` with the alias `db` |
+| `DbProvider.php` in the `provider` path | writes it, from the stub that `new` uses: for MVC and CLI a `Phalcon\Db` adapter, for ADR a DataMapper `Connection` with the alias `db` |
 | `storage/database.sqlite` and `storage/.gitkeep` (SQLite) | writes each file that does not exist. A database file that exists stays, also with `--force` |
 | the front controller | prints the line that registers `DbProvider`. In an ADR project, it prints the `registerProviders()` override, or only the line to add when the front has the override (as `make:provider` does). With no front controller (no `bootstrap` key), it prints the line for the container of the project |
 | the compose file (server database) | prints the service `database` with its volume, and `depends_on` for the app service. When the compose file has a `database` service, Crest prints a note in place of the service |

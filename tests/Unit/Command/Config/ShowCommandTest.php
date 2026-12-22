@@ -59,7 +59,7 @@ final class ShowCommandTest extends TestCase
     }
 
     /**
-     * An ADR or CLI project shows no models, also with a wrong key.
+     * An ADR project shows no models, also with a wrong key.
      *
      * @return iterable<string, array{string, string}>
      */
@@ -67,8 +67,6 @@ final class ShowCommandTest extends TestCase
     {
         yield 'adr' => ['adr', "['camelCase' => true, 'classes' => ['users' => 'User']]"];
         yield 'adr, a wrong key' => ['adr', "['camelCase' => 'yes']"];
-        yield 'cli' => ['cli', "['camelCase' => true, 'classes' => ['users' => 'User']]"];
-        yield 'cli, a wrong key' => ['cli', "['camelCase' => 'yes']"];
     }
 
     /**
@@ -123,6 +121,19 @@ final class ShowCommandTest extends TestCase
         ];
     }
 
+    public function testACliProjectShowsItsModels(): void
+    {
+        // CLI has models (#12): the rows are the same as for MVC.
+        $this->writeModels("['getSet' => true]", 'cli');
+
+        $this->runCommand();
+
+        $this->assertStringContainsString(
+            'camelCase false default' . PHP_EOL . 'getSet true declared' . PHP_EOL . 'schema none default' . PHP_EOL,
+            $this->normalized()
+        );
+    }
+
     public function testADeclaredGetSetIsShown(): void
     {
         // The getSet row comes after the camelCase row (#70).
@@ -168,21 +179,6 @@ final class ShowCommandTest extends TestCase
     }
 
     /**
-     * @dataProvider otherFlavors
-     */
-    public function testAnAdrOrCliProjectShowsNoModels(string $flavor, string $models): void
-    {
-        $this->writeModels($models, $flavor);
-
-        $status = $this->runCommand();
-        $output = $this->readStdout();
-
-        $this->assertSame(0, $status);
-        $this->assertDoesNotMatchRegularExpression('/^(camelCase|getSet|models|schema|TABLE) /m', $output);
-        $this->assertSame('', $this->readStderr());
-    }
-
-    /**
      * @dataProvider flavorsWithNoViews
      */
     public function testAnAdrOrCliProjectShowsNoViewsAndNoTemplateEngine(string $flavor): void
@@ -196,6 +192,21 @@ final class ShowCommandTest extends TestCase
 
         $this->assertSame(0, $this->runCommand());
         $this->assertDoesNotMatchRegularExpression('/^(templateEngine|views) /m', $this->readStdout());
+    }
+
+    /**
+     * @dataProvider otherFlavors
+     */
+    public function testAnAdrProjectShowsNoModels(string $flavor, string $models): void
+    {
+        $this->writeModels($models, $flavor);
+
+        $status = $this->runCommand();
+        $output = $this->readStdout();
+
+        $this->assertSame(0, $status);
+        $this->assertDoesNotMatchRegularExpression('/^(camelCase|getSet|models|schema|TABLE) /m', $output);
+        $this->assertSame('', $this->readStderr());
     }
 
     public function testAnEmptyClassesKeyGivesNoClassTable(): void

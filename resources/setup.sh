@@ -143,15 +143,21 @@ main() {
     printf 'crest: installing %s\n' "$name"
     ./crest install </dev/null || failed $? "$name" './crest install' './crest install'
 
-    printf 'crest: %s runs on http://localhost:%s/\n' "$name" "${APP_PORT:-8080}"
+    # A CLI project has no web server: it runs tasks. make:action is for ADR
+    # projects. The new project is MVC by default.
+    if grep -q "'flavor'[[:space:]]*=>[[:space:]]*'cli'" crest.php; then
+        printf 'crest: %s is ready; run a task with php cli.php main in its container\n' "$name"
+        next='./crest make:task Cleanup'
+    elif grep -q "'flavor'[[:space:]]*=>[[:space:]]*'adr'" crest.php; then
+        printf 'crest: %s runs on http://localhost:%s/\n' "$name" "${APP_PORT:-8080}"
+        next='./crest make:action GET /hello'
+    else
+        printf 'crest: %s runs on http://localhost:%s/\n' "$name" "${APP_PORT:-8080}"
+        next='./crest make:controller Hello'
+    fi
     echo 'Next:'
     printf '    cd %s\n' "$name"
-    # make:action is for ADR projects. The new project is MVC by default.
-    if grep -q "'flavor'[[:space:]]*=>[[:space:]]*'adr'" crest.php; then
-        echo '    ./crest make:action GET /hello'
-    else
-        echo '    ./crest make:controller Hello'
-    fi
+    printf '    %s\n' "$next"
 }
 
 # The last line. The shell reads all of the script before the first command

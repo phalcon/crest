@@ -112,13 +112,25 @@ final class ModelCommandTest extends TestCase
         $this->assertStops(['users'], "no psr-4 autoload entry covers 'models'");
     }
 
+    public function testAModuleInACliProjectStopsBeforeTheBoot(): void
+    {
+        // A CLI project has no modules. FailingFront fails to boot, so this
+        // check comes first, also before the module check.
+        $this->writeCrestPhp("['flavor' => 'cli', 'bootstrap' => \\" . FailingFront::class . '::class]');
+
+        $this->assertStops(
+            ['users', '--module=admin'],
+            "make:model --module needs the 'mvc' flavor; this project has the 'cli' flavor"
+        );
+    }
+
     public function testAnAdrProjectStops(): void
     {
         $this->writeCrestPhp("['flavor' => 'adr']");
 
         $this->assertStops(
             ['users'],
-            "make:model does not support the 'adr' flavor of this project; it supports: mvc"
+            "make:model does not support the 'adr' flavor of this project; it supports: cli, mvc"
         );
     }
 
@@ -266,7 +278,7 @@ final class ModelCommandTest extends TestCase
         $option = (new ModelCommand())->define()->findOption('module');
 
         $this->assertNotNull($option);
-        $this->assertSame('Write the models into a module, e.g. admin', $option->description);
+        $this->assertSame('Write the models into a module of an MVC project, e.g. admin', $option->description);
     }
 
     public function testThePropertyOptionHasItsHelp(): void

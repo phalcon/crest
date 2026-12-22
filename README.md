@@ -15,7 +15,7 @@
 [![OpenCollective Backers][oc-backers-badge]][oc-backers-link]
 [![OpenCollective Sponsors][oc-sponsors-badge]][oc-sponsors-link]
 
-Crest is a command line application for Phalcon. It generates code, shows information about a project, and creates and runs projects. For the two flavors of project that Crest works with, MVC (Model-View-Controller) and ADR (Action-Domain-Responder), see [Introduction](https://crest.phalcon.io/latest/introduction). The documentation is at <https://crest.phalcon.io>.
+Crest is a command line application for Phalcon. It generates code, shows information about a project, and creates and runs projects. For the three flavors of project that Crest works with, MVC (Model-View-Controller), ADR (Action-Domain-Responder) and CLI (a Phalcon command line application), see [Introduction](https://crest.phalcon.io/latest/introduction). The documentation is at <https://crest.phalcon.io>.
 
 ## Requirements
 

@@ -1,11 +1,11 @@
 ---
 title: "Generating Models"
-description: "Generate the models of an MVC project from the tables of the database with make:model."
+description: "Generate the models of an MVC or a CLI project from the tables of the database with make:model."
 ---
 
-**MVC** For MVC projects (see the flavor table in [Overview](/2.1/introduction)).
+**MVC** **CLI** For MVC and CLI projects (see the flavor table in [Overview](/2.1/introduction)).
 
-In an MVC project, `make:model` reads a table from the database of the project, and writes a model and a base class. The model extends the base (see [Generated bases](/2.1/controllers#generated-bases)). Crest writes relations only from FOREIGN KEY constraints (see [Relations](#relations)):
+In an MVC or a CLI project, `make:model` reads a table from the database of the project, and writes a model and a base class. The model extends the base (see [Generated bases](/2.1/controllers#generated-bases)). Crest writes relations only from FOREIGN KEY constraints (see [Relations](#relations)):
 
 ```bash
 crest make:model users
@@ -17,7 +17,7 @@ No relations for users: the table has no foreign keys, and no foreign keys point
 Created src/Models/Users.php
 ```
 
-Crest reads the table through the `db` service of your project. Thus it starts your front controller: `crest.php` must name it in `bootstrap` (see [Commands that boot the project](/2.1/booting)). A project from `crest new --flavor=mvc` with a database has the `db` service (see [The database](/2.1/creating-a-project#the-database)). For a project without one, add a provider that registers it (`crest make:provider Db`).
+Crest reads the table through the `db` service of your project. Thus it starts your front controller: `crest.php` must name it in `bootstrap` (see [Commands that boot the project](/2.1/booting)). A project from `crest new --flavor=mvc` or `crest new --flavor=cli` with a database has the `db` service (see [The database](/2.1/creating-a-project#the-database)). For a project without one, add a provider that registers it (`crest make:provider Db`).
 
 A model finds rows with PHQL. The extension (Phalcon v5) has PHQL, and the `phalcon/phalcon` package (Phalcon v6) requires `phalcon/phql`, the package for PHQL. Thus a model needs no other package.
 
@@ -53,9 +53,9 @@ The rules of [Generated bases](/2.1/controllers#generated-bases) apply to the ba
 
 For the errors that stop `make:model` before it writes a file, see [When `make:model` stops](#when-makemodel-stops).
 
-`make:model` is for MVC projects. An ADR project uses repositories, not Active Record models, so the command stops there.
+`make:model` is for MVC and CLI projects. An ADR project uses repositories, not Active Record models, so the command stops there.
 
-To write the models into a module, add `--module` (see [Generating modules](/2.1/modules)):
+To write the models into a module of an MVC project, add `--module` (see [Generating modules](/2.1/modules)):
 
 ```bash
 crest make:model users --module=admin
@@ -68,6 +68,12 @@ Created src/Modules/Admin/Models/Users.php
 ```
 
 The models and their bases go into the `Models` folder of the module, in its namespace (`App\Modules\Admin\Models`). `--module` works with one table and with `--all` (see [All the tables](#all-the-tables)). A relation names a model in the same module, so write the related tables into the same module. The lines that tell you to run `make:model` again name the option, for example `Run make:model --module=admin for customers too: ...`. Crest reads the tables through the `db` service of the project, also when the module sets its own `db`.
+
+A CLI project has no modules. There, `--module` stops before Crest boots the project:
+
+```text
+crest: make:model --module needs the 'mvc' flavor; this project has the 'cli' flavor
+```
 
 ## Names
 
@@ -86,7 +92,7 @@ return [
 
 The `models` key has two more settings, `getSet` and `schema`, which do not change the names (see [Getters and setters](#getters-and-setters) and [The schema](#the-schema)).
 
-In an MVC project, `crest config:show` shows the key (see [Configuration](/2.1/configuration)): the rows `camelCase`, `getSet` and `schema`, each with its origin, and a table with each line of `classes`, sorted by table:
+In an MVC or a CLI project, `crest config:show` shows the key (see [Configuration](/2.1/configuration)): the rows `camelCase`, `getSet` and `schema`, each with its origin, and a table with each line of `classes`, sorted by table:
 
 ```text
 ITEM       VALUE          ORIGIN

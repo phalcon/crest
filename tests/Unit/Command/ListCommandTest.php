@@ -42,12 +42,6 @@ final class ListCommandTest extends TestCase
     use ScratchDirectory;
 
     /**
-     * The commands that have an ADR and an MVC version, but no CLI version
-     * yet.
-     */
-    private const ADR_AND_MVC = ['make:provider'];
-
-    /**
      * The commands that have no MVC or CLI version yet.
      */
     private const ADR_ONLY = [
@@ -60,9 +54,24 @@ final class ListCommandTest extends TestCase
     ];
 
     /**
+     * The commands that have a CLI and an MVC version, but no ADR version.
+     */
+    private const CLI_AND_MVC = ['make:model'];
+
+    /**
+     * The commands of the CLI flavor only.
+     */
+    private const CLI_ONLY = ['make:task'];
+
+    /**
+     * The project commands of each flavor.
+     */
+    private const EACH_FLAVOR = ['config:show', 'make:command', 'make:database', 'make:provider', 'stub:publish'];
+
+    /**
      * The commands that have no ADR or CLI version.
      */
-    private const MVC_ONLY = ['make:controller', 'make:model', 'make:module', 'make:scaffold'];
+    private const MVC_ONLY = ['make:controller', 'make:module', 'make:scaffold'];
 
     protected function setUp(): void
     {
@@ -78,7 +87,7 @@ final class ListCommandTest extends TestCase
         $this->removeScratchDirectory();
     }
 
-    public function testACliProjectHidesTheAdrAndMvcCommands(): void
+    public function testACliProjectListsItsCommandsAndHidesTheAdrAndMvcOnes(): void
     {
         $this->writeCrestPhp("['flavor' => 'cli']");
 
@@ -86,11 +95,13 @@ final class ListCommandTest extends TestCase
 
         $output = $this->readStdout();
 
-        foreach ([...self::ADR_ONLY, ...self::ADR_AND_MVC, ...self::MVC_ONLY] as $name) {
+        foreach ([...self::ADR_ONLY, ...self::MVC_ONLY] as $name) {
             $this->assertDoesNotMatchRegularExpression($this->row($name), $output);
         }
 
-        $this->assertMatchesRegularExpression($this->row('config:show'), $output);
+        foreach ([...self::EACH_FLAVOR, ...self::CLI_AND_MVC, ...self::CLI_ONLY] as $name) {
+            $this->assertMatchesRegularExpression($this->row($name), $output);
+        }
     }
 
     public function testAMissingConfigFileIsAnError(): void
@@ -101,7 +112,7 @@ final class ListCommandTest extends TestCase
         $this->listCommands(['--config', $this->root . '/missing.php']);
     }
 
-    public function testAnAdrProjectListsEveryCommandButTheMvcOnes(): void
+    public function testAnAdrProjectListsEveryCommandButTheCliAndMvcOnes(): void
     {
         $this->writeCrestPhp("['flavor' => 'adr']");
 
@@ -110,7 +121,7 @@ final class ListCommandTest extends TestCase
         $output = $this->readStdout();
 
         foreach (array_keys(Commands::registry()->all()) as $name) {
-            if (true === in_array($name, self::MVC_ONLY, true)) {
+            if (true === in_array($name, [...self::CLI_AND_MVC, ...self::CLI_ONLY, ...self::MVC_ONLY], true)) {
                 $this->assertDoesNotMatchRegularExpression($this->row($name), $output);
 
                 continue;
@@ -130,7 +141,7 @@ final class ListCommandTest extends TestCase
         $this->listCommands();
     }
 
-    public function testAnMvcProjectHidesTheAdrOnlyCommands(): void
+    public function testAnMvcProjectHidesTheAdrAndCliOnlyCommands(): void
     {
         $this->contribute('aaa:first', FakeCommand::class);
         $this->writeCrestPhp("['flavor' => 'mvc']");
@@ -139,22 +150,20 @@ final class ListCommandTest extends TestCase
 
         $output = $this->readStdout();
 
-        foreach (self::ADR_ONLY as $name) {
+        foreach ([...self::ADR_ONLY, ...self::CLI_ONLY] as $name) {
             $this->assertDoesNotMatchRegularExpression($this->row($name), $output);
         }
 
         // A command that is not a project command, a package command, the
-        // project commands for all flavors, the commands for ADR and MVC, and
+        // project commands for all flavors, the commands for CLI and MVC, and
         // the MVC commands.
         $shown = [
             'aaa:first',
             'about',
-            'config:show',
             'list',
-            'make:command',
             'new',
-            'stub:publish',
-            ...self::ADR_AND_MVC,
+            ...self::EACH_FLAVOR,
+            ...self::CLI_AND_MVC,
             ...self::MVC_ONLY,
         ];
 

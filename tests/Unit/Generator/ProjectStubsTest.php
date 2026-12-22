@@ -24,13 +24,16 @@ use PHPUnit\Framework\TestCase;
 use function array_keys;
 use function class_exists;
 use function extension_loaded;
+use function file_get_contents;
 use function in_array;
 use function interface_exists;
 use function json_decode;
 use function preg_match_all;
 use function sprintf;
 use function str_contains;
+use function str_replace;
 use function str_starts_with;
+use function substr_count;
 use function token_get_all;
 
 use const JSON_THROW_ON_ERROR;
@@ -60,7 +63,7 @@ final class ProjectStubsTest extends TestCase
      * The flavors that `new` creates. Each one also finds the shared project
      * stubs.
      */
-    private const FLAVORS = ['adr', 'mvc'];
+    private const FLAVORS = ['adr', 'cli', 'mvc'];
 
     /**
      * Every placeholder that the project stubs use, as one superset.
@@ -77,6 +80,7 @@ final class ProjectStubsTest extends TestCase
         'bootstrap'           => "    'bootstrap' => App\\AppFront::class,\n",
         'charset'             => "            'charset'  => 'utf8mb4',\n",
         'class'               => 'IndexController',
+        'cliScript'           => 'cli.php',
         'controllerNamespace' => 'App\\Controllers',
         'controllerPath'      => 'src/Controllers',
         'crestConstraint'     => '^1.0',
@@ -117,6 +121,8 @@ final class ProjectStubsTest extends TestCase
         'seed'                => 'Get',
         'service'             => 'app',
         'source'              => 'src',
+        'taskNamespace'       => 'App\\Tasks',
+        'taskPath'            => 'src/Tasks',
         'templateEngine'      => '',
         'v5'                  => '',
         'viewProvider'        => "            new ViewProvider(\$this->projectRoot . '/themes/default'),\n",
@@ -163,6 +169,33 @@ final class ProjectStubsTest extends TestCase
     }
 
     /**
+     * The CLI copies of the shared docker stubs (#12): the text of the shared
+     * stub that the copy does not have, and the text in its place. A CLI
+     * project has no web server, so it has no port.
+     *
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function cliCopies(): iterable
+    {
+        yield 'project-compose' => [
+            'project-compose',
+            "    ports:\n" . '      - "${{{ portVariable }}:-{{ port }}}:8080"' . "\n",
+            '',
+        ];
+        yield 'project-dockerfile' => [
+            'project-dockerfile',
+            "# mounts the project at /srv, and `crest install` runs composer there.\n"
+            . "EXPOSE 8080\n"
+            . "\n"
+            . 'CMD ["php", "-S", "0.0.0.0:8080", "-t", "{{ documentRoot }}", "{{ router }}"]' . "\n",
+            "# mounts the project at /srv, and `crest install` runs composer there. The\n"
+            . "# container stays up, so that `docker compose exec` can run a task.\n"
+            . 'CMD ["sleep", "infinity"]' . "\n",
+        ];
+        yield 'project-env' => ['project-env', "{{ portVariable }}={{ port }}\n", ''];
+    }
+
+    /**
      * The project stubs that import classes.
      *
      * @return iterable<string, array{string, string}>
@@ -172,6 +205,10 @@ final class ProjectStubsTest extends TestCase
         yield 'adr/project-front' => ['adr', 'project-front'];
         yield 'adr/project-provider-db' => ['adr', 'project-provider-db'];
         yield 'adr/project-provider-db-sqlite' => ['adr', 'project-provider-db-sqlite'];
+        yield 'cli/project-front' => ['cli', 'project-front'];
+        yield 'cli/project-provider-db' => ['cli', 'project-provider-db'];
+        yield 'cli/project-provider-db-sqlite' => ['cli', 'project-provider-db-sqlite'];
+        yield 'cli/project-provider-dispatcher' => ['cli', 'project-provider-dispatcher'];
         yield 'mvc/project-front' => ['mvc', 'project-front'];
         yield 'mvc/project-none-controller' => ['mvc', 'project-none-controller'];
         yield 'mvc/project-phtml-provider' => ['mvc', 'project-phtml-provider'];
@@ -190,6 +227,11 @@ final class ProjectStubsTest extends TestCase
         yield 'adr/project-front' => ['adr', 'project-front'];
         yield 'adr/project-provider-db' => ['adr', 'project-provider-db'];
         yield 'adr/project-provider-db-sqlite' => ['adr', 'project-provider-db-sqlite'];
+        yield 'cli/project-cli' => ['cli', 'project-cli'];
+        yield 'cli/project-front' => ['cli', 'project-front'];
+        yield 'cli/project-provider-db' => ['cli', 'project-provider-db'];
+        yield 'cli/project-provider-db-sqlite' => ['cli', 'project-provider-db-sqlite'];
+        yield 'cli/project-provider-dispatcher' => ['cli', 'project-provider-dispatcher'];
         yield 'mvc/project-front' => ['mvc', 'project-front'];
         yield 'mvc/project-none-controller' => ['mvc', 'project-none-controller'];
         yield 'mvc/project-phtml-index' => ['mvc', 'project-phtml-index'];
@@ -345,6 +387,32 @@ final class ProjectStubsTest extends TestCase
         }
     }
 
+    /**
+     * @dataProvider cliCopies
+     */
+    public function testTheCliCopiesAreTheSharedStubsWithoutTheWebLines(string $name, string $web, string $cli): void
+    {
+        $shared = (string) file_get_contents(Stub::packagedPath(Paths::stubs(), Stub::SHARED, $name));
+
+        $this->assertSame(1, substr_count($shared, $web));
+        $this->assertSame(
+            str_replace($web, $cli, $shared),
+            (string) file_get_contents(Stub::packagedPath(Paths::stubs(), 'cli', $name))
+        );
+    }
+
+    public function testTheCliProviderStubsAreTheMvcStubs(): void
+    {
+        // Copies, not moves (design 7.8): a provider that a team published
+        // for MVC does not reach a CLI project.
+        foreach (['project-provider-db', 'project-provider-db-sqlite'] as $name) {
+            $this->assertFileEquals(
+                Stub::packagedPath(Paths::stubs(), 'mvc', $name),
+                Stub::packagedPath(Paths::stubs(), 'cli', $name)
+            );
+        }
+    }
+
     public function testTheComposerStubRendersToValidJson(): void
     {
         $this->assertSame(
@@ -385,6 +453,7 @@ final class ProjectStubsTest extends TestCase
         $layout = [
             'autoloader'   => 'deps/autoload.php',
             'bootstrap'    => "    'bootstrap' => App\\SiteFront::class,\n",
+            'cliScript'    => 'run.php',
             'documentRoot' => 'web',
             'front'        => 'SiteFront',
             'port'         => '9090',
@@ -401,6 +470,7 @@ final class ProjectStubsTest extends TestCase
             'public/',
             '.htrouter.php',
             'APP_PORT',
+            'cli.php',
             'AppFront',
             'vendor/autoload.php',
             '"src/"',
@@ -456,6 +526,15 @@ final class ProjectStubsTest extends TestCase
                 'shared/project-htrouter',
                 'shared/project-index',
                 'shared/project-launcher',
+                'cli/project-cli',
+                'cli/project-compose',
+                'cli/project-dockerfile',
+                'cli/project-env',
+                'cli/project-front',
+                'cli/project-provider-db-sqlite',
+                'cli/project-provider-db',
+                'cli/project-provider-dispatcher',
+                'cli/project-readme',
                 'mvc/project-front',
                 'mvc/project-none-controller',
                 'mvc/project-phtml-index',

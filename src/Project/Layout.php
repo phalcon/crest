@@ -28,6 +28,12 @@ final class Layout
     public const AUTOLOADER = 'vendor/autoload.php';
 
     /**
+     * The entry script of a CLI project, relative to the project root.
+     * make:task names it in the command that runs a task.
+     */
+    public const CLI_SCRIPT = 'cli.php';
+
+    /**
      * The document root of the web server, relative to the project root.
      */
     public const DOCUMENT_ROOT = 'public';

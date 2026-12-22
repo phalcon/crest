@@ -57,6 +57,25 @@ final class ModelCommandSqliteTest extends AbstractDatabaseTestCase
         parent::tearDown();
     }
 
+    public function testACliProjectGetsItsModel(): void
+    {
+        // A CLI project has models, as an MVC project (#12).
+        $this->writeCrestPhp("['flavor' => 'cli', 'bootstrap' => \\" . DatabaseFront::class . '::class]');
+        $this->createTables(UsersMigration::class);
+
+        $status = $this->runCommand(['users']);
+
+        $this->assertSame(0, $status);
+        $this->assertStringContainsString(
+            "namespace App\\Models;\n",
+            (string) file_get_contents($this->root . '/src/Models/Users.php')
+        );
+        $this->assertStringContainsString(
+            "namespace App\\Models\\Base;\n",
+            (string) file_get_contents($this->root . '/src/Models/Base/UsersBase.php')
+        );
+    }
+
     public function testAColumnThatIsNotAPropertyNameStopsBeforeTheKeys(): void
     {
         $this->front(NoKeyReadFront::class);

@@ -30,9 +30,10 @@ final class LayoutTest extends TestCase
     public function testTheLayoutOfANewProject(): void
     {
         $this->assertSame(
-            ['vendor/autoload.php', 'public', '.env', 'AppFront', 8080, 'APP_PORT', '.htrouter.php', 'src'],
+            ['vendor/autoload.php', 'cli.php', 'public', '.env', 'AppFront', 8080, 'APP_PORT', '.htrouter.php', 'src'],
             [
                 Layout::AUTOLOADER,
+                Layout::CLI_SCRIPT,
                 Layout::DOCUMENT_ROOT,
                 Layout::ENV_FILE,
                 Layout::FRONT,
