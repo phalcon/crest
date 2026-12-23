@@ -21,6 +21,7 @@ use Crest\Tests\Support\ScratchDirectory;
 use PHPUnit\Framework\TestCase;
 
 use function file_put_contents;
+use function unlink;
 
 /**
  * The catalog reads the flavors.php of a stubs folder that the test makes.
@@ -145,6 +146,18 @@ final class CatalogTest extends TestCase
         $this->expectExceptionMessage('stub lists not found: ' . $this->root . '/flavors.php');
 
         (new Catalog($this->root))->list('mvc');
+    }
+
+    public function testTheFileIsReadOneTime(): void
+    {
+        $this->writeFlavors("return ['mvc' => ['mvc/controller']];");
+
+        $catalog = new Catalog($this->root);
+        $catalog->list('mvc');
+
+        unlink($this->root . '/flavors.php');
+
+        $this->assertSame(['mvc'], $catalog->flavors());
     }
 
     public function testTheFlavorsAreTheKeysInByteOrder(): void
