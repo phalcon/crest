@@ -3,7 +3,7 @@ title: "Custom Stubs"
 description: "Change the templates that Crest fills in: copy a stub into your project with stub:publish."
 ---
 
-A stub is a template that Crest fills in (see [Stubs](/2.1/how-crest-works#stubs)). To change a stub, copy it into `resources/stubs/<flavor>/` in your project. Crest then uses your copy, not the packaged stub. A stub that all flavors use, for example `command.stub`, is in `resources/stubs/shared/`. The MVC stubs of models and providers are in the shared folder too, so that other flavors can use them: a publish puts them in `resources/stubs/shared/`. The same is true for the text that tells you how to register the database provider. The MVC stubs of the database provider stay in `resources/stubs/mvc/`. ADR keeps its own stubs of providers and the database. A CLI project uses the shared stubs of models and providers. Its stubs of tasks, and its copies of the MVC stubs of the database provider, are in `resources/stubs/cli/`. A copy in `resources/stubs/mvc/`, for example one that you published before 2.1, still wins for an MVC project, and a publish of the shared copy prints a note that names it. Crest looks for a stub in this order: your `resources/stubs/<flavor>/`, your `resources/stubs/shared/`, then the same two folders in the package. `crest stub:publish` copies each stub into the folder where Crest looks for it.
+A stub is a template that Crest fills in (see [Stubs](/2.1/how-crest-works#stubs)). To change a stub, copy it into `resources/stubs/<flavor>/` in your project. Crest then uses your copy, not the packaged stub. A stub that all flavors use, for example `command.stub`, is in `resources/stubs/shared/`. The MVC stubs of models and providers are in the shared folder too, so that other flavors can use them: a publish puts them in `resources/stubs/shared/`. The same is true for the text that tells you how to register the database provider. The MVC stubs of the database provider stay in `resources/stubs/mvc/`. ADR keeps its own stubs of providers and the database. A CLI project uses the shared stubs of models and providers. Its stubs of tasks, and its copies of the MVC stubs of the database provider, are in `resources/stubs/cli/`. A copy in `resources/stubs/mvc/`, for example one that you published before 2.1, still wins for an MVC project, and a publish of the shared copy prints a note that names it. Each flavor has a list of the stubs that it uses, in `resources/stubs/flavors.php` of the package. The list gives the file of each stub, for example `shared/model`. Crest looks for a stub in this order: your `resources/stubs/<flavor>/`, your copy of the file of the list (for example `resources/stubs/shared/model.stub`), then the file in the package. Thus a shared copy changes only the flavors whose list names the shared file. A stub that no list names, for example a guidance text that you add for `make:responder` (`fragment-guidance-responder.stub`), works only in your `resources/stubs/<flavor>/`. `crest stub:publish` copies each stub into the folder where Crest looks for it.
 
 `stub:publish` copies a `project-*` stub, which `new` uses, only when you give its name. See [Project stubs](#project-stubs).
 
@@ -31,13 +31,9 @@ crest stub:publish project-front --flavor=cli
 
 The project stubs that more than one flavor uses are in `resources/stubs/shared/`, and a publish puts them there. A copy in `resources/stubs/<flavor>/` wins over the shared copy for that flavor, and a publish of the shared copy prints a note that names it. Crest looks for a project stub in the order of [Custom stubs](/2.1/stubs). When the flavor does not have the stub and another flavor does, the error names the option to use, for example `pass --flavor=mvc`.
 
-A CLI project has no web server. Thus the CLI flavor has its own copies of `project-compose`, `project-env` and `project-dockerfile` in `resources/stubs/cli/`, with no port and no web root. A shared copy that you published, for example for an MVC project, comes before the packaged CLI copy, and it has the placeholders of the web flavors. Then `crest new --flavor=cli` stops before it writes a file:
+A CLI project has no web server. Thus the CLI flavor has its own copies of `project-compose`, `project-env` and `project-dockerfile` in `resources/stubs/cli/`, with no port and no web root. The list of the CLI flavor names these copies, so a shared copy that you published, for example for an MVC project, does not change a CLI project.
 
-```text
-crest: /path/to/resources/stubs/shared/project-compose.stub has no value for {{ portVariable }}
-```
-
-To change a file of a CLI project, publish the CLI copy. A publish with `--flavor=cli` puts it in `resources/stubs/cli/`, and it wins over the shared copy:
+To change a file of a CLI project, publish the CLI copy. A publish with `--flavor=cli` puts it in `resources/stubs/cli/`:
 
 ```bash
 crest stub:publish project-compose --flavor=cli
