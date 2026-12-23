@@ -14,6 +14,7 @@
 
     <!-- Files to scan -->
     <file>../resources/skeleton</file>
+    <file>../resources/stubs/flavors.php</file>
     <file>../src</file>
     <file>../tests</file>
 

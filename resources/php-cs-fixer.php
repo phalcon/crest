@@ -18,6 +18,7 @@ $root = dirname(__DIR__);
 return ConfigFactory::create(
     [
         $root . '/resources/skeleton',
+        $root . '/resources/stubs',
         $root . '/src',
         $root . '/tests',
     ],
