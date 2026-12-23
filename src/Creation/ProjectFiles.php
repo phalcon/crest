@@ -142,8 +142,8 @@ final class ProjectFiles
     /**
      * The values of a web flavor: the skeleton of a web flavor adds them, as
      * it adds the files of WEB. The stubs of the other flavors have no web
-     * placeholder. Thus a web stub that a team published in the shared folder
-     * stops such a project before the first write.
+     * placeholder. The list of such a flavor names its own copies, so a web
+     * stub that a team published in the shared folder does not reach it.
      *
      * @return array<string, string>
      */
