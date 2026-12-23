@@ -13,12 +13,11 @@ declare(strict_types=1);
 
 namespace Crest\Stub;
 
-use Crest\Catalog\StubPaths;
+use Crest\Catalog\Locator;
 use Crest\Stub\Exceptions\PlaceholderWithoutValue;
 use Crest\Stub\Exceptions\StubNotFound;
 
 use function file_get_contents;
-use function is_file;
 use function preg_match_all;
 use function preg_quote;
 use function sprintf;
@@ -28,13 +27,8 @@ use function strtr;
  * Loads a stub and substitutes placeholders. Plain string replacement,
  * deliberately not a template engine.
  *
- * The lookup checks four files and takes the first that exists: the project
- * flavor folder, the project shared folder, the packaged flavor folder, the
- * packaged shared folder. A copy that the project published always wins over
- * a packaged one; on one level, a flavor stub wins over a shared stub.
- *
- * StubPaths makes each path of the lookup, so that stub:publish writes
- * exactly where resolve() reads.
+ * The Locator finds the file of a stub: the list of the flavor names the
+ * file, and a copy of the project wins (Crest\Catalog\Locator).
  *
  * The flavor is bound in the constructor: each lookup of one generator is
  * for the flavor of its project.
@@ -69,26 +63,21 @@ final class Stub
 
     private string $flavor;
 
-    private string $packagedRoot;
-
-    private ?string $projectRoot;
+    private Locator $locator;
 
     /**
-     * Roots are stored as given. Normalizing a trailing slash is the job of
-     * StubPaths, and doing it here as well would mean two places could be
-     * changed independently while the tests still passed.
+     * The Locator gets the roots as given. StubPaths removes a trailing slash
+     * of a root.
      */
     public function __construct(string $packagedRoot, string $flavor, ?string $projectRoot = null)
     {
-        $this->flavor       = $flavor;
-        $this->packagedRoot = $packagedRoot;
-        $this->projectRoot  = $projectRoot;
+        $this->flavor  = $flavor;
+        $this->locator = new Locator($packagedRoot, $flavor, $projectRoot);
     }
 
     /**
-     * The folders of one level of the lookup, in their order: the flavor
-     * folder, then the shared folder. The project level and the packaged
-     * level (PackagedStubs) both use this order.
+     * The folders of the package, in their order: the flavor folder, then the
+     * shared folder. Only PackagedStubs uses this order, for stub:publish.
      *
      * @return list<string>
      */
@@ -103,11 +92,11 @@ final class Stub
     }
 
     /**
-     * Whether the project or the package has the stub.
+     * Whether the Locator finds the stub.
      */
     public function has(string $name): bool
     {
-        return null !== $this->find($name);
+        return null !== $this->locator->find($name);
     }
 
     /**
@@ -150,28 +139,7 @@ final class Stub
 
     public function resolve(string $name): string
     {
-        return $this->find($name)
+        return $this->locator->find($name)
             ?? throw new StubNotFound($this->flavor, $name);
-    }
-
-    /**
-     * The project flavor folder, the project shared folder, then the package
-     * (PackagedStubs::folderOf()). Null when no folder has the stub.
-     */
-    private function find(string $name): ?string
-    {
-        if (null !== $this->projectRoot) {
-            foreach (self::folders($this->flavor) as $folder) {
-                $override = StubPaths::overridePath($this->projectRoot, $folder . '/' . $name);
-
-                if (true === is_file($override)) {
-                    return $override;
-                }
-            }
-        }
-
-        $folder = (new PackagedStubs($this->packagedRoot))->folderOf($this->flavor, $name);
-
-        return null === $folder ? null : StubPaths::packagedPath($this->packagedRoot, $folder . '/' . $name);
     }
 }

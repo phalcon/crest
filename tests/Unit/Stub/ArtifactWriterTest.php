@@ -21,6 +21,7 @@ use Crest\Stub\Exceptions\FileNotWritten;
 use Crest\Stub\Outcome;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
+use Crest\Tests\Support\WritesStubLists;
 use PHPUnit\Framework\TestCase;
 
 use function chmod;
@@ -32,12 +33,14 @@ use function mkdir;
 final class ArtifactWriterTest extends TestCase
 {
     use ScratchDirectory;
+    use WritesStubLists;
 
     protected function setUp(): void
     {
         $this->makeScratchDirectory('artifact-writer', 'packaged/adr');
 
         file_put_contents($this->root . '/packaged/adr/thing.stub', 'hello {{ class }}');
+        $this->writeStubLists($this->root . '/packaged', ['adr' => ['adr/thing', 'adr/view']]);
     }
 
     protected function tearDown(): void

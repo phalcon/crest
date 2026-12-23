@@ -34,7 +34,8 @@ use function ucfirst;
  *
  * What the developer must do to make the class run is in the stub
  * `fragment-guidance-<key>`: guidance() prints it after "Created" when the
- * project or the package has it.
+ * list of the flavor names it, or when the project has it in the folder of
+ * its flavor.
  *
  * @internal
  */
@@ -85,8 +86,8 @@ abstract class NamedArtifactCommand extends ProjectCommand
 
     /**
      * Prints the stub `fragment-guidance-<key>` with the values of the class.
-     * A generator with nothing to say has no fragment. A project can add one,
-     * or change the packaged one.
+     * A generator with nothing to say has no fragment. A project can add one
+     * in the folder of its flavor, or change the packaged one.
      *
      * A variant gives the stub `fragment-guidance-<key>-<variant>`: for
      * example, make:controller --module prints `-module` (#55).

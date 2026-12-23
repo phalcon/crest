@@ -80,16 +80,16 @@ final class NewCommandTest extends TestCase
     }
 
     /**
-     * A shared web stub that a team published, and the first placeholder
-     * that a CLI project has no value for. The CLI copy has no web lines.
+     * A shared web stub that a team can publish for a web flavor. The CLI
+     * flavor has its own copy, with no web lines.
      *
-     * @return iterable<string, array{string, string}>
+     * @return iterable<string, array{string}>
      */
     public static function sharedWebStubs(): iterable
     {
-        yield 'compose' => ['project-compose', 'portVariable'];
-        yield 'dockerfile' => ['project-dockerfile', 'documentRoot'];
-        yield 'env' => ['project-env', 'portVariable'];
+        yield 'compose' => ['project-compose'];
+        yield 'dockerfile' => ['project-dockerfile'];
+        yield 'env' => ['project-env'];
     }
 
     /**
@@ -663,8 +663,8 @@ final class NewCommandTest extends TestCase
 
     public function testAPublishedCliStubWinsOverAPublishedSharedWebStub(): void
     {
-        // The shared web copies alone stop new --flavor cli. The CLI copies
-        // in resources/stubs/cli/ come first, so new writes them.
+        // The CLI copies in resources/stubs/cli/ come first, so new writes
+        // them.
         mkdir(dirname(StubPaths::overridePath($this->root, 'shared/project-compose')), 0o775, true);
         mkdir(dirname(StubPaths::overridePath($this->root, 'cli/project-compose')), 0o775, true);
 
@@ -722,21 +722,22 @@ final class NewCommandTest extends TestCase
     /**
      * @dataProvider sharedWebStubs
      */
-    public function testAPublishedSharedWebStubStopsACliProjectBeforeAnyWrite(string $name, string $placeholder): void
+    public function testAPublishedSharedWebStubDoesNotReachACliProject(string $name): void
     {
+        // The list of cli names its own copy of these stubs, so a shared copy
+        // that a team published for a web flavor is not the text of cli.
         $override = StubPaths::overridePath($this->root, 'shared/' . $name);
 
         mkdir(dirname($override), 0o775, true);
-        copy(StubPaths::packagedPath(Paths::stubs(), 'shared/' . $name), $override);
+        file_put_contents(
+            $override,
+            file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/' . $name)) . "# the shared copy\n"
+        );
 
         $status = $this->runCommand(['my-app', '--flavor', 'cli']);
 
-        $this->assertSame(1, $status);
-        $this->assertStringContainsString(
-            $override . ' has no value for {{ ' . $placeholder . ' }}',
-            $this->readStderr()
-        );
-        $this->assertDirectoryDoesNotExist($this->root . '/my-app');
+        $this->assertSame(0, $status, $this->readStderr());
+        $this->assertStringNotContainsString('# the shared copy', $this->read(ProjectFiles::FILES[$name]));
     }
 
     public function testAPublishedStubWithAnUnknownPlaceholderStopsBeforeAnyWrite(): void

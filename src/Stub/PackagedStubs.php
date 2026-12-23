@@ -21,9 +21,8 @@ use function is_file;
 use function sort;
 
 /**
- * The stubs that the package has, for stub:publish and for the last level
- * of the lookup of Stub. Each call names its flavor: stub:publish asks one
- * object for each flavor.
+ * The stubs that the package has, for stub:publish. Each call names its
+ * flavor: stub:publish asks one object for each flavor.
  */
 final class PackagedStubs
 {

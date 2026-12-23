@@ -20,6 +20,7 @@ use Crest\Stub\PackagedStubs;
 use Crest\Stub\PlaceholderCheck;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
+use Crest\Tests\Support\WritesStubLists;
 use PHPUnit\Framework\TestCase;
 
 use function array_keys;
@@ -31,6 +32,7 @@ use const LC_COLLATE;
 final class StubTest extends TestCase
 {
     use ScratchDirectory;
+    use WritesStubLists;
 
     protected function setUp(): void
     {
@@ -41,30 +43,16 @@ final class StubTest extends TestCase
             'project/resources/stubs/adr',
             'project/resources/stubs/shared'
         );
+
+        $this->writeStubLists($this->root . '/packaged', [
+            'adr' => ['adr/action', 'adr/view', 'shared/command'],
+            'mvc' => ['shared/command'],
+        ]);
     }
 
     protected function tearDown(): void
     {
         $this->removeScratchDirectory();
-    }
-
-    public function testAPackagedFlavorStubWinsOverAPackagedSharedStub(): void
-    {
-        file_put_contents($this->root . '/packaged/adr/command.stub', 'packaged flavor');
-        file_put_contents($this->root . '/packaged/shared/command.stub', 'packaged shared');
-
-        $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
-
-        $this->assertSame($this->root . '/packaged/adr/command.stub', $stub->resolve('command'));
-    }
-
-    public function testAPackagedSharedStubIsTheLastLevel(): void
-    {
-        file_put_contents($this->root . '/packaged/shared/command.stub', 'packaged shared');
-
-        $stub = new Stub($this->root . '/packaged', 'mvc', $this->root . '/project');
-
-        $this->assertSame($this->root . '/packaged/shared/command.stub', $stub->resolve('command'));
     }
 
     public function testAPlaceholderWithNoValueThrows(): void
@@ -79,34 +67,6 @@ final class StubTest extends TestCase
         $this->expectExceptionMessage($this->root . '/packaged/adr/action.stub has no value for {{ b }}');
 
         $stub->render('action', ['a' => 'X']);
-    }
-
-    public function testAProjectFlavorStubWinsOverAProjectSharedStub(): void
-    {
-        file_put_contents($this->root . '/project/resources/stubs/adr/command.stub', 'project flavor');
-        file_put_contents($this->root . '/project/resources/stubs/shared/command.stub', 'project shared');
-
-        $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
-
-        $this->assertSame(
-            $this->root . '/project/resources/stubs/adr/command.stub',
-            $stub->resolve('command')
-        );
-    }
-
-    public function testAProjectSharedStubWinsOverAPackagedFlavorStub(): void
-    {
-        // A copy that the project published always wins over a packaged one,
-        // also when a later crest packages a flavor stub with the same name.
-        file_put_contents($this->root . '/project/resources/stubs/shared/command.stub', 'project shared');
-        file_put_contents($this->root . '/packaged/adr/command.stub', 'packaged flavor');
-
-        $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
-
-        $this->assertSame(
-            $this->root . '/project/resources/stubs/shared/command.stub',
-            $stub->resolve('command')
-        );
     }
 
     public function testAValueIsNotScannedForTheNextKeys(): void
@@ -148,18 +108,22 @@ final class StubTest extends TestCase
         $this->assertTrue($stub->has('only-here'));
     }
 
-    public function testHasFindsAStubThatOnlyTheSharedFolderHas(): void
-    {
-        file_put_contents($this->root . '/packaged/shared/command.stub', 'packaged shared');
-
-        $this->assertTrue((new Stub($this->root . '/packaged', 'mvc'))->has('command'));
-    }
-
     public function testHasIsFalseForAStubThatNobodyHas(): void
     {
         $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
 
         $this->assertFalse($stub->has('nope'));
+    }
+
+    public function testHasIsFalseForAStubThatTheListDoesNotName(): void
+    {
+        // The package has the file, but the list of adr does not name it:
+        // adr does not use the stub.
+        file_put_contents($this->root . '/packaged/shared/model.stub', 'packaged shared');
+
+        $stub = new Stub($this->root . '/packaged', 'adr', $this->root . '/project');
+
+        $this->assertFalse($stub->has('model'));
     }
 
     public function testHasPlaceholderNeedsTheWholePlaceholder(): void
@@ -266,18 +230,6 @@ final class StubTest extends TestCase
         );
     }
 
-    public function testPackagedRootIsAlsoStrippedOfATrailingSlash(): void
-    {
-        file_put_contents($this->root . '/packaged/adr/action.stub', 'packaged');
-
-        $stub = new Stub($this->root . '/packaged/', 'adr');
-
-        $this->assertSame(
-            $this->root . '/packaged/adr/action.stub',
-            $stub->resolve('action')
-        );
-    }
-
     public function testPackagedRootIsUsedWhenNoProjectRootIsGivenAtAll(): void
     {
         file_put_contents($this->root . '/packaged/adr/action.stub', 'packaged {{ class }}');
@@ -338,22 +290,6 @@ final class StubTest extends TestCase
             $this->assertStringNotContainsString('readonly class', $rendered);
             $this->assertStringNotContainsString('{{', $rendered);
         }
-    }
-
-    public function testTrailingSlashesOnEitherRootAreIgnored(): void
-    {
-        file_put_contents($this->root . '/packaged/adr/action.stub', 'packaged');
-        file_put_contents($this->root . '/project/resources/stubs/adr/action.stub', 'project');
-
-        $stub = new Stub($this->root . '/packaged/', 'adr', $this->root . '/project/');
-
-        // Asserted on the resolved path, not the contents: a doubled separator
-        // still opens the right file, so only the path itself shows the rtrim
-        // is doing its job.
-        $this->assertSame(
-            $this->root . '/project/resources/stubs/adr/action.stub',
-            $stub->resolve('action')
-        );
     }
 
     public function testUnknownStubThrows(): void
