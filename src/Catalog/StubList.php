@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace Crest\Catalog;
 
 use function array_keys;
+use function array_map;
 use function sort;
+use function strval;
 
 use const SORT_STRING;
 
@@ -49,13 +51,14 @@ final class StubList
 
     /**
      * The names of the list, in byte order. sort() with SORT_STRING does not
-     * use the locale, so the order is the same on each machine.
+     * use the locale, so the order is the same on each machine. PHP makes a
+     * key of digits an int, so each name becomes a string again.
      *
      * @return list<string>
      */
     public function names(): array
     {
-        $names = array_keys($this->entries);
+        $names = array_map(strval(...), array_keys($this->entries));
 
         sort($names, SORT_STRING);
 

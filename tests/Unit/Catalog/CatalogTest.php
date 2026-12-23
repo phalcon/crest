@@ -148,6 +148,19 @@ final class CatalogTest extends TestCase
         (new Catalog($this->root))->list('mvc');
     }
 
+    /**
+     * PHP makes a key of digits an int. The name must stay a string.
+     */
+    public function testANameOfDigitsIsAString(): void
+    {
+        $this->writeFlavors("return ['mvc' => ['shared/404']];");
+
+        $list = (new Catalog($this->root))->list('mvc');
+
+        $this->assertSame(['404'], $list->names());
+        $this->assertSame('shared/404', $list->entry('404'));
+    }
+
     public function testTheFileIsReadOneTime(): void
     {
         $this->writeFlavors("return ['mvc' => ['mvc/controller']];");
