@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Stub;
 
+use Crest\Catalog\StubPaths;
+
 use function basename;
 use function glob;
 use function is_file;
@@ -44,7 +46,7 @@ final class PackagedStubs
         $folders = [];
 
         foreach (Stub::folders($flavor) as $folder) {
-            $paths = glob(Stub::packagedDirectory($this->packagedRoot, $folder) . '/*.stub') ?: [];
+            $paths = glob(StubPaths::packagedDirectory($this->packagedRoot, $folder) . '/*.stub') ?: [];
 
             sort($paths);
 
@@ -63,7 +65,7 @@ final class PackagedStubs
     public function folderOf(string $flavor, string $name): ?string
     {
         foreach (Stub::folders($flavor) as $folder) {
-            if (true === is_file(Stub::packagedPath($this->packagedRoot, $folder, $name))) {
+            if (true === is_file(StubPaths::packagedPath($this->packagedRoot, $folder . '/' . $name))) {
                 return $folder;
             }
         }

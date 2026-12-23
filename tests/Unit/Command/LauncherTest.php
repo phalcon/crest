@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Command;
 
+use Crest\Catalog\StubPaths;
 use Crest\Command\ComposeCommand;
 use Crest\Command\DownCommand;
 use Crest\Command\InstallCommand;
@@ -269,7 +270,7 @@ final class LauncherTest extends TestCase
         preg_match_all(
             '/^\s+(\w+)\)/m',
             (string) file_get_contents(
-                Stub::packagedPath(Paths::stubs(), Stub::SHARED, Stub::PROJECT_PREFIX . 'launcher')
+                StubPaths::packagedPath(Paths::stubs(), 'shared/' . Stub::PROJECT_PREFIX . 'launcher')
             ),
             $matches
         );

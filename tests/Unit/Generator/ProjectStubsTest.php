@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Generator;
 
+use Crest\Catalog\StubPaths;
 use Crest\Console\PackageVersion;
 use Crest\Paths;
 use Crest\Stub\PackagedStubs;
@@ -392,12 +393,12 @@ final class ProjectStubsTest extends TestCase
      */
     public function testTheCliCopiesAreTheSharedStubsWithoutTheWebLines(string $name, string $web, string $cli): void
     {
-        $shared = (string) file_get_contents(Stub::packagedPath(Paths::stubs(), Stub::SHARED, $name));
+        $shared = (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/' . $name));
 
         $this->assertSame(1, substr_count($shared, $web));
         $this->assertSame(
             str_replace($web, $cli, $shared),
-            (string) file_get_contents(Stub::packagedPath(Paths::stubs(), 'cli', $name))
+            (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'cli/' . $name))
         );
     }
 
@@ -407,8 +408,8 @@ final class ProjectStubsTest extends TestCase
         // for MVC does not reach a CLI project.
         foreach (['project-provider-db', 'project-provider-db-sqlite'] as $name) {
             $this->assertFileEquals(
-                Stub::packagedPath(Paths::stubs(), 'mvc', $name),
-                Stub::packagedPath(Paths::stubs(), 'cli', $name)
+                StubPaths::packagedPath(Paths::stubs(), 'mvc/' . $name),
+                StubPaths::packagedPath(Paths::stubs(), 'cli/' . $name)
             );
         }
     }

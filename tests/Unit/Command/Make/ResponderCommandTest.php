@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Command\Make;
 
+use Crest\Catalog\StubPaths;
 use Crest\Command\Make\ResponderCommand;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\NamedArtifactCommandTestCase;
@@ -30,7 +31,7 @@ final class ResponderCommandTest extends NamedArtifactCommandTestCase
     {
         // The packaged responder has no guidance fragment. A project that
         // publishes one gets it printed after "Created".
-        $path = Stub::overridePath($this->root, 'adr', Stub::FRAGMENT_PREFIX . 'guidance-responder');
+        $path = StubPaths::overridePath($this->root, 'adr/' . Stub::FRAGMENT_PREFIX . 'guidance-responder');
 
         mkdir(dirname($path), 0o775, true);
         file_put_contents($path, "Wire {{ class }} in {{ namespace }}.\n");

@@ -13,9 +13,9 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Command\Make;
 
+use Crest\Catalog\StubPaths;
 use Crest\Command\Make\ControllerCommand;
 use Crest\Stub\ArtifactWriter;
-use Crest\Stub\Stub;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use PHPUnit\Framework\TestCase;
 
@@ -309,7 +309,7 @@ final class ControllerCommandTest extends TestCase
         // nothing to say about it.
         mkdir($this->root . '/resources/stubs/mvc', 0o775, true);
         file_put_contents(
-            Stub::overridePath($this->root, 'mvc', 'controller-base'),
+            StubPaths::overridePath($this->root, 'mvc/controller-base'),
             "<?php\n\nnamespace {{ namespace }};\n\n"
             . "abstract class {{ class }} extends \\Phalcon\\Mvc\\Controller\n{\n}\n"
         );
