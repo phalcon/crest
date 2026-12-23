@@ -65,7 +65,7 @@ jobs:
       # what proves the ^8.2 constraint holds - a newer runtime would accept
       # syntax the floor rejects.
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.2'
           extensions: ${{ env.EXTENSIONS }}
@@ -127,7 +127,7 @@ jobs:
           token: ${{ github.token }}
 
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: ${{ matrix.php }}
           extensions: ${{ env.EXTENSIONS }}
@@ -198,7 +198,7 @@ jobs:
       # PHP for Windows does not turn on fileinfo (phalcon/phalcon needs it)
       # or the PDO drivers (the unit suite needs them, as on Linux).
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.4'
           extensions: ${{ env.EXTENSIONS }}, ${{ env.DB_EXTENSIONS }}, fileinfo
@@ -290,7 +290,7 @@ jobs:
           token: ${{ github.token }}
 
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.2'
           extensions: ${{ env.EXTENSIONS }}, ${{ env.DB_EXTENSIONS }}
@@ -360,7 +360,7 @@ jobs:
           token: ${{ github.token }}
 
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.2'
           extensions: ${{ env.EXTENSIONS }}, ${{ env.DB_EXTENSIONS }}
@@ -436,7 +436,7 @@ jobs:
           token: ${{ github.token }}
 
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.2'
           extensions: ${{ env.EXTENSIONS }}, ${{ env.DB_EXTENSIONS }}
@@ -511,7 +511,7 @@ jobs:
           token: ${{ github.token }}
 
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.2'
           extensions: ${{ env.EXTENSIONS }}, ${{ env.DB_EXTENSIONS }}
@@ -569,7 +569,7 @@ jobs:
           token: ${{ github.token }}
 
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.4'
           extensions: ${{ env.EXTENSIONS }}
@@ -609,7 +609,7 @@ jobs:
           token: ${{ github.token }}
 
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.2'
           extensions: ${{ env.EXTENSIONS }}
