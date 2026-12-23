@@ -129,6 +129,39 @@ final class PackagedListsTest extends TestCase
         $this->assertSame([], array_values(array_diff($files, array_merge(...array_values($this->entries())))));
     }
 
+    /**
+     * The other way: each stub that the lookup of today gives the flavor is in
+     * its list, but the stubs that the design takes out of the flavor (#187):
+     * the model stubs of ADR and the web files of CLI.
+     */
+    public function testEachStubOfTodaysLookupIsInTheListOrTakenOut(): void
+    {
+        $catalog  = new Catalog(Paths::stubs());
+        $packaged = new PackagedStubs(Paths::stubs());
+        $takenOut = [
+            'adr' => [
+                'fragment-model-belongs-to',
+                'fragment-model-column-map',
+                'fragment-model-get-set',
+                'fragment-model-has-many',
+                'fragment-model-property',
+                'fragment-model-schema',
+                'model',
+                'model-base',
+            ],
+            'cli' => ['project-htrouter', 'project-index'],
+            'mvc' => [],
+        ];
+
+        foreach ($takenOut as $flavor => $names) {
+            $missing = array_values(
+                array_diff(array_keys($packaged->all($flavor)), $catalog->list($flavor)->names())
+            );
+
+            $this->assertSame($names, $this->sorted($missing), $flavor);
+        }
+    }
+
     public function testTheAdrListHasNoModelStub(): void
     {
         $names = (new Catalog(Paths::stubs()))->list('adr')->names();
