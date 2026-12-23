@@ -28,18 +28,20 @@ use function rtrim;
 final class StubPaths
 {
     /**
-     * Where a project keeps the stubs it has taken over, relative to its root.
+     * The folder of a project that keeps the copies of its stubs, relative to
+     * the root of the project.
      *
-     * Private: callers ask for a path rather than assembling one, so the layout
-     * lives here alone. Two copies of the convention that drifted would put
-     * published stubs somewhere resolution never looks - silent, and maddening
-     * to diagnose.
+     * This constant is private. Callers get a full path from this class, and
+     * they do not make the path. If two copies of this folder name are not the
+     * same, stub:publish writes a stub to a folder that the lookup does not
+     * read, and no error shows.
      */
     private const OVERRIDE_DIRECTORY = 'resources/stubs';
 
     /**
-     * Where a project's own copy of a stub lives - the path stub:publish writes
-     * and the lookup prefers. Returned whether or not it exists.
+     * The path of the copy of a stub in a project. stub:publish writes to this
+     * path, and the lookup reads it before the stub of the package. The file
+     * at this path can be missing.
      */
     public static function overridePath(string $projectRoot, string $entry): string
     {
@@ -47,8 +49,8 @@ final class StubPaths
     }
 
     /**
-     * A folder of a package. The whole-folder answer, for callers that
-     * enumerate rather than name one stub.
+     * The path of a folder of stubs in a package. Use it to find all the stubs
+     * of the folder, not one stub.
      */
     public static function packagedDirectory(string $packagedRoot, string $folder): string
     {
