@@ -163,8 +163,8 @@ final class PublishCommand extends ProjectCommand
 
     /**
      * The packaged stubs this run will copy, name => packaged folder. A stub
-     * goes into the project folder with the same name, where the lookup finds
-     * it.
+     * goes into the project folder with the same name. The lookup reads the
+     * copy only when the list of the flavor names the stub (Locator).
      *
      * Reads the package rather than going through Stub::resolve():
      * resolution prefers a project override, and publishing an already-published
