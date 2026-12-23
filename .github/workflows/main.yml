@@ -650,7 +650,7 @@ jobs:
           config: ${{ github.event_name == 'pull_request' && 'resources/octocov.pr.yml' || 'resources/octocov.yml' }}
 
   # The skeleton packages of composer create-project (#31): build and test
-  # both, with no push. release.yml publishes them.
+  # each, with no push. release.yml publishes them.
   skeletons:
     name: "Skeletons"
 

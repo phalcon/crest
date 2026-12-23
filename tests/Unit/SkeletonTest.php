@@ -119,6 +119,7 @@ final class SkeletonTest extends TestCase
     {
         yield 'mvc' => ['mvc', 'MVC'];
         yield 'adr' => ['adr', 'ADR'];
+        yield 'cli' => ['cli', 'CLI'];
     }
 
     public function testADockerThatFailsKeepsTheHostIds(): void
@@ -227,19 +228,19 @@ final class SkeletonTest extends TestCase
         );
 
         $this->assertSame(1, $status);
-        $this->assertSame('usage: build.php <mvc|adr> <directory>' . PHP_EOL, $stderr);
+        $this->assertSame('usage: build.php <mvc|adr|cli> <directory>' . PHP_EOL, $stderr);
     }
 
     public function testBuildRefusesAnotherFlavor(): void
     {
         [$status, , $stderr] = $this->process(
-            [PHP_BINARY, Paths::root() . '/resources/skeleton/build.php', 'cli', $this->root . '/build'],
+            [PHP_BINARY, Paths::root() . '/resources/skeleton/build.php', 'api', $this->root . '/build'],
             $this->root
         );
 
         $this->assertSame(1, $status);
-        $this->assertSame('build.php: the flavor must be mvc or adr' . PHP_EOL, $stderr);
-        $this->assertDirectoryDoesNotExist($this->root . '/build/crest-skeleton-cli');
+        $this->assertSame('build.php: the flavor must be mvc, adr or cli' . PHP_EOL, $stderr);
+        $this->assertDirectoryDoesNotExist($this->root . '/build/crest-skeleton-api');
     }
 
     public function testNoComposerLockMeansNoLockRefresh(): void

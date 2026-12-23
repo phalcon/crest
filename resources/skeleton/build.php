@@ -12,9 +12,9 @@
 declare(strict_types=1);
 
 /**
- * Makes the skeleton of a flavor for `composer create-project` (#31):
+ * Makes the skeleton of a flavor for `composer create-project` (#31, #185):
  *
- *     php resources/skeleton/build.php <mvc|adr> <directory>
+ *     php resources/skeleton/build.php <mvc|adr|cli> <directory>
  *
  * The skeleton is the output of the `crest new` of this checkout, in
  * <directory>/crest-skeleton-<flavor>. It gets the keys of a package in
@@ -23,17 +23,17 @@ declare(strict_types=1);
  * script. Nobody edits a skeleton by hand.
  */
 
-$labels = ['adr' => 'ADR', 'mvc' => 'MVC'];
+$labels = ['adr' => 'ADR', 'cli' => 'CLI', 'mvc' => 'MVC'];
 
 if (3 !== count($argv)) {
-    fwrite(STDERR, 'usage: build.php <mvc|adr> <directory>' . PHP_EOL);
+    fwrite(STDERR, 'usage: build.php <mvc|adr|cli> <directory>' . PHP_EOL);
     exit(1);
 }
 
 [, $flavor, $directory] = $argv;
 
 if (false === isset($labels[$flavor])) {
-    fwrite(STDERR, 'build.php: the flavor must be mvc or adr' . PHP_EOL);
+    fwrite(STDERR, 'build.php: the flavor must be mvc, adr or cli' . PHP_EOL);
     exit(1);
 }
 

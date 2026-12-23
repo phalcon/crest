@@ -7,9 +7,10 @@
 
 name: "Skeletons"
 
-# The skeleton packages of `composer create-project` (#31). For each flavor,
-# this workflow builds the skeleton from the `crest new` of `ref`, and tests
-# it as a user gets it: `composer create-project`, `./crest up`, GET /.
+# The skeleton packages of `composer create-project` (#31, #185). For each
+# flavor, this workflow builds the skeleton from the `crest new` of `ref`,
+# and tests it as a user gets it: `composer create-project`, `./crest up`,
+# then GET / (mvc, adr) or `php cli.php main` in the container (cli).
 #
 # main.yml calls it on each push and pull request, so a change that breaks a
 # skeleton fails CI before a release. release.yml calls it with `publish`:
@@ -32,6 +33,8 @@ on:
         required: false
       SKELETON_ADR_DEPLOY_KEY:
         required: false
+      SKELETON_CLI_DEPLOY_KEY:
+        required: false
 
 permissions: { }
 
@@ -52,6 +55,8 @@ jobs:
             secret: SKELETON_MVC_DEPLOY_KEY
           - flavor: adr
             secret: SKELETON_ADR_DEPLOY_KEY
+          - flavor: cli
+            secret: SKELETON_CLI_DEPLOY_KEY
 
     env:
       FLAVOR: ${{ matrix.flavor }}
@@ -107,13 +112,29 @@ jobs:
             exit 1
           fi
 
-      - name: "Start the project and request GET /"
+      - name: "Start the project and check it"
         working-directory: ${{ runner.temp }}/my-app
         run: |
           ./crest up
-          port=$(sed -n 's/^APP_PORT=//p' .env)
-          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors \
-            "http://localhost:$port/" > /dev/null
+          if [ "$FLAVOR" = cli ]; then
+            # A CLI project has no web server: run the task of the skeleton.
+            # When the task fails, print its output before the step stops.
+            status=0
+            output=$(docker compose exec -T app php cli.php main) || status=$?
+            printf '%s\n' "$output"
+            if [ "$status" -ne 0 ]; then
+              echo "php cli.php main failed with exit status $status" >&2
+              exit "$status"
+            fi
+            case $output in
+              *'The task main ran.'*) ;;
+              *) echo 'php cli.php main did not run the task main' >&2; exit 1 ;;
+            esac
+          else
+            port=$(sed -n 's/^APP_PORT=//p' .env)
+            curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors \
+              "http://localhost:$port/" > /dev/null
+          fi
 
       - name: "Stop the project"
         if: always()

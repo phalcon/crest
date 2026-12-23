@@ -226,20 +226,21 @@ The key stays in the `crest.php` of the project. No other command reads it. `con
 
 ## With composer create-project
 
-With PHP and composer on the host, `composer create-project` creates a project with no global Crest. There is one package for the MVC flavor and one for the ADR flavor. There is no package for the CLI flavor: use `crest new --flavor=cli`.
+With PHP and composer on the host, `composer create-project` creates a project with no global Crest. There is one package for each flavor: MVC, ADR and CLI.
 
 ```bash
 composer create-project phalcon/crest-skeleton-mvc my-app
 composer create-project phalcon/crest-skeleton-adr my-app
+composer create-project phalcon/crest-skeleton-cli my-app
 ```
 
-Each Crest release from 1.0.2 makes the two packages. A package is the project that the `new` of that release writes with these options (see [`new`](/2.1/commands#new)):
+Each Crest release from 1.0.2 makes the MVC and ADR packages, and each release from 2.1.0 also makes the CLI package. A package is the project that the `new` of that release writes with these options (see [`new`](/2.1/commands#new)):
 
 ```bash
 crest new my-app --flavor=mvc --phalcon=v6 --php=8.2 --no-interaction
 ```
 
-For another project, for example with Phalcon v5, a database or Volt, use `crest new` with its options.
+The ADR and CLI packages use `--flavor=adr` and `--flavor=cli`. For another project, for example with Phalcon v5, a database or Volt, use `crest new` with its options.
 
 `create-project` installs the dependencies with the PHP of the host. Thus the host needs PHP 8.2 or later, with the extensions `ctype`, `fileinfo`, `mbstring`, `pdo`, `tokenizer` and `xml`. Then the script of the package, `crest-skeleton.php`, sets the values of the new project:
 
@@ -257,7 +258,7 @@ cd my-app
 ./crest up
 ```
 
-`create-project` installed `vendor/`, so `./crest install` is not necessary. `GET /` answers on http://localhost:8080/. `./crest up` needs docker with the `compose` and `buildx` plugins (see [Requirements](/2.1/installation#requirements)).
+`create-project` installed `vendor/`, so `./crest install` is not necessary. In an MVC or an ADR project, `GET /` answers on http://localhost:8080/. A CLI project has no web server: run a task in its container (see [A CLI project](/2.1/running#a-cli-project)). `./crest up` needs docker with the `compose` and `buildx` plugins (see [Requirements](/2.1/installation#requirements)).
 
 With `--no-install`, composer installs nothing and writes no `composer.lock`. The script sets the values and does not run the lock command. Then run `./crest up` and `./crest install`.
 
