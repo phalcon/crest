@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Creation;
 
+use Crest\Catalog\StubPaths;
 use Crest\Creation\DatabaseChoice;
 use Crest\Creation\DatabaseFiles;
 use Crest\Paths;
@@ -93,7 +94,7 @@ final class DatabaseFilesTest extends TestCase
     {
         // A team publishes the stub of the service, for example to change the
         // image. The lookup finds the copy first.
-        $copy = Stub::overridePath($this->root, Stub::SHARED, 'project-compose-mysql');
+        $copy = StubPaths::overridePath($this->root, 'shared/project-compose-mysql');
 
         mkdir(dirname($copy), 0o775, true);
         file_put_contents($copy, "  database:\n    image: mysql:9.1\n");

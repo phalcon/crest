@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Command\Make;
 
+use Crest\Catalog\StubPaths;
 use Crest\Command\Make\ActionCommand;
 use Crest\Console\GlobalOptions;
 use Crest\Console\Input;
@@ -506,7 +507,7 @@ final class ActionCommandTest extends TestCase
      */
     private function publishStub(string $name, string $contents): void
     {
-        $path = Stub::overridePath($this->root, 'adr', $name);
+        $path = StubPaths::overridePath($this->root, 'adr/' . $name);
 
         mkdir(dirname($path), 0o775, true);
         file_put_contents($path, $contents);

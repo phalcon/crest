@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Stub;
 
+use Crest\Catalog\StubPaths;
 use Crest\Stub\Exceptions\PlaceholderWithoutValue;
 use Crest\Stub\Exceptions\StubNotFound;
 
@@ -20,7 +21,6 @@ use function file_get_contents;
 use function is_file;
 use function preg_match_all;
 use function preg_quote;
-use function rtrim;
 use function sprintf;
 use function strtr;
 
@@ -33,8 +33,8 @@ use function strtr;
  * packaged shared folder. A copy that the project published always wins over
  * a packaged one; on one level, a flavor stub wins over a shared stub.
  *
- * The static path builders exist so that stub:publish writes exactly where
- * resolve() reads. Nothing outside this class assembles a stub path.
+ * StubPaths makes each path of the lookup, so that stub:publish writes
+ * exactly where resolve() reads.
  *
  * The flavor is bound in the constructor: each lookup of one generator is
  * for the flavor of its project.
@@ -62,16 +62,6 @@ final class Stub
     public const SHARED = 'shared';
 
     /**
-     * Where a project keeps the stubs it has taken over, relative to its root.
-     *
-     * Private: callers ask for a path rather than assembling one, so the layout
-     * lives here alone. Two copies of the convention that drifted would put
-     * published stubs somewhere resolution never looks - silent, and maddening
-     * to diagnose.
-     */
-    private const OVERRIDE_DIRECTORY = 'resources/stubs';
-
-    /**
      * A placeholder: a name between two delimiters, by default `{{ ` and
      * ` }}`. A Volt view has `[[ ` and ` ]]` (#85).
      */
@@ -84,8 +74,8 @@ final class Stub
     private ?string $projectRoot;
 
     /**
-     * Roots are stored as given. Normalizing a trailing slash is the path
-     * builders' job, and doing it here as well would mean two places could be
+     * Roots are stored as given. Normalizing a trailing slash is the job of
+     * StubPaths, and doing it here as well would mean two places could be
      * changed independently while the tests still passed.
      */
     public function __construct(string $packagedRoot, string $flavor, ?string $projectRoot = null)
@@ -105,36 +95,6 @@ final class Stub
     public static function folders(string $flavor): array
     {
         return [$flavor, self::SHARED];
-    }
-
-    /**
-     * Where a project's own copy of a stub lives - the path stub:publish writes
-     * and resolve() prefers. Returned whether or not it exists.
-     */
-    public static function overridePath(string $projectRoot, string $flavor, string $name): string
-    {
-        return self::packagedPath(
-            rtrim($projectRoot, '/') . '/' . self::OVERRIDE_DIRECTORY,
-            $flavor,
-            $name
-        );
-    }
-
-    /**
-     * The directory a package keeps a flavor's stubs in. The whole-directory
-     * answer, for callers that enumerate rather than name one stub.
-     */
-    public static function packagedDirectory(string $packagedRoot, string $flavor): string
-    {
-        return rtrim($packagedRoot, '/') . '/' . $flavor;
-    }
-
-    /**
-     * A stub's location as shipped in a package.
-     */
-    public static function packagedPath(string $packagedRoot, string $flavor, string $name): string
-    {
-        return self::packagedDirectory($packagedRoot, $flavor) . '/' . $name . '.stub';
     }
 
     public function flavor(): string
@@ -202,7 +162,7 @@ final class Stub
     {
         if (null !== $this->projectRoot) {
             foreach (self::folders($this->flavor) as $folder) {
-                $override = self::overridePath($this->projectRoot, $folder, $name);
+                $override = StubPaths::overridePath($this->projectRoot, $folder . '/' . $name);
 
                 if (true === is_file($override)) {
                     return $override;
@@ -212,6 +172,6 @@ final class Stub
 
         $folder = (new PackagedStubs($this->packagedRoot))->folderOf($this->flavor, $name);
 
-        return null === $folder ? null : self::packagedPath($this->packagedRoot, $folder, $name);
+        return null === $folder ? null : StubPaths::packagedPath($this->packagedRoot, $folder . '/' . $name);
     }
 }

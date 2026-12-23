@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Command;
 
+use Crest\Catalog\StubPaths;
 use Crest\Command\Config\ShowCommand;
 use Crest\Command\Container\ListCommand as ContainerListCommand;
 use Crest\Command\Event\ListCommand as EventListCommand;
@@ -27,7 +28,6 @@ use Crest\Console\Input;
 use Crest\Console\Output;
 use Crest\Console\Parsing\Definition;
 use Crest\Flavor\Flavor;
-use Crest\Stub\Stub;
 use Crest\Tests\Support\Command\FlavoredCommand;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use FilesystemIterator;
@@ -188,8 +188,8 @@ final class ProjectCommandTest extends TestCase
         $status = $this->runProjectCommand('stub:publish', PublishCommand::class, []);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(Stub::overridePath($this->root, 'mvc', 'controller'));
-        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'command'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'mvc/controller'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/command'));
         $this->assertSame('', $this->readStderr());
     }
 

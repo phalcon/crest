@@ -13,10 +13,10 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Command;
 
+use Crest\Catalog\StubPaths;
 use Crest\Command\NewCommand;
 use Crest\Command\Stub\PublishCommand;
 use Crest\Paths;
-use Crest\Stub\Stub;
 use Crest\Tests\Support\GeneratesInAScratchProject;
 use FilesystemIterator;
 use PHPUnit\Framework\TestCase;
@@ -605,7 +605,7 @@ final class NewCommandDatabaseTest extends TestCase
     {
         // CLI has its own copy of the MVC provider (design 7.8). A copy that
         // a team published for MVC stays in MVC.
-        $override = Stub::overridePath($this->root, 'mvc', 'project-provider-db');
+        $override = StubPaths::overridePath($this->root, 'mvc/project-provider-db');
 
         mkdir(dirname($override), 0o775, true);
         file_put_contents($override, "<?php\n\n// the MVC copy of the team\n");
@@ -980,7 +980,7 @@ final class NewCommandDatabaseTest extends TestCase
      */
     private function publishWithout(string $folder, string $name, string $placeholder): string
     {
-        $copy = Stub::overridePath($this->root, $folder, $name);
+        $copy = StubPaths::overridePath($this->root, $folder . '/' . $name);
 
         mkdir(dirname($copy), 0o775, true);
         file_put_contents(
@@ -988,7 +988,7 @@ final class NewCommandDatabaseTest extends TestCase
             str_replace(
                 '{{ ' . $placeholder . ' }}',
                 '',
-                (string) file_get_contents(Stub::packagedPath(Paths::stubs(), $folder, $name))
+                (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), $folder . '/' . $name))
             )
         );
 

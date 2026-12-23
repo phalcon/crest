@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Command\Stub;
 
+use Crest\Catalog\StubPaths;
 use Crest\Command\Exceptions\FlavorOnlyForProjectStubs;
 use Crest\Command\Exceptions\NotAStubName;
 use Crest\Command\Exceptions\StubNotPackaged;
@@ -101,7 +102,7 @@ final class PublishCommand extends ProjectCommand
         }
 
         foreach ($this->sources($flavor, $name) as $stub => $folder) {
-            $target = Stub::overridePath($root, $folder, $stub);
+            $target = StubPaths::overridePath($root, $folder . '/' . $stub);
 
             if (true === is_file($target) && false === $force) {
                 $output->line(
@@ -110,7 +111,7 @@ final class PublishCommand extends ProjectCommand
             } else {
                 ArtifactWriter::write(
                     $target,
-                    (string) file_get_contents(Stub::packagedPath(Paths::stubs(), $folder, $stub))
+                    (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), $folder . '/' . $stub))
                 );
 
                 $output->success(sprintf('Published %s', $target));
@@ -118,7 +119,7 @@ final class PublishCommand extends ProjectCommand
 
             // A copy in the flavor folder of the project wins over the shared
             // copy, so an edit of the shared copy has no effect.
-            $winner = Stub::overridePath($root, $flavor, $stub);
+            $winner = StubPaths::overridePath($root, $flavor . '/' . $stub);
 
             if (Stub::SHARED === $folder && true === is_file($winner)) {
                 $output->line(sprintf('Note: crest uses %s, because the flavor folder comes first', $winner));

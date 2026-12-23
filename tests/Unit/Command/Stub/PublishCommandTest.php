@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Command\Stub;
 
+use Crest\Catalog\StubPaths;
 use Crest\Command\Make\CommandCommand;
 use Crest\Command\Stub\PublishCommand;
 use Crest\Paths;
@@ -59,12 +60,12 @@ final class PublishCommandTest extends TestCase
         $status = $this->runCommand([]);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(Stub::overridePath($this->root, 'cli', 'task'));
-        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'command'));
-        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'model'));
-        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'model-base'));
-        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'provider'));
-        $this->assertFileDoesNotExist(Stub::overridePath($this->root, 'cli', 'fragment-guidance-task'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'cli/task'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/command'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/model'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/model-base'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/provider'));
+        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'cli/fragment-guidance-task'));
     }
 
     public function testAFlavorForAnArtifactStubIsRejected(): void
@@ -98,7 +99,7 @@ final class PublishCommandTest extends TestCase
         // user.
         file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['flavor' => 'mvc'];\n");
         mkdir($this->root . '/resources/stubs/mvc', 0o775, true);
-        file_put_contents(Stub::overridePath($this->root, 'mvc', 'model'), 'old copy');
+        file_put_contents(StubPaths::overridePath($this->root, 'mvc/model'), 'old copy');
 
         $status = $this->runCommand(['model']);
 
@@ -106,11 +107,11 @@ final class PublishCommandTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertStringContainsString(
-            'Published ' . Stub::overridePath($this->root, Stub::SHARED, 'model'),
+            'Published ' . StubPaths::overridePath($this->root, 'shared/model'),
             $stdout
         );
         $this->assertStringContainsString(
-            'Note: crest uses ' . Stub::overridePath($this->root, 'mvc', 'model')
+            'Note: crest uses ' . StubPaths::overridePath($this->root, 'mvc/model')
             . ', because the flavor folder comes first',
             $stdout
         );
@@ -120,7 +121,7 @@ final class PublishCommandTest extends TestCase
     {
         $this->runCommand(['action']);
 
-        $published = Stub::overridePath($this->root, 'adr', 'action');
+        $published = StubPaths::overridePath($this->root, 'adr/action');
         file_put_contents($published, 'edited');
 
         $status = $this->runCommand(['action']);
@@ -147,17 +148,17 @@ final class PublishCommandTest extends TestCase
         $status = $this->runCommand([]);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(Stub::overridePath($this->root, 'mvc', 'controller'));
-        $this->assertFileExists(Stub::overridePath($this->root, 'mvc', 'controller-base'));
-        $this->assertFileExists(Stub::overridePath($this->root, 'mvc', 'scaffold-controller'));
-        $this->assertFileExists(Stub::overridePath($this->root, 'mvc', 'scaffold-form-base'));
-        $this->assertFileExists(Stub::overridePath($this->root, 'mvc', 'scaffold-view-index'));
-        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'command'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'mvc/controller'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'mvc/controller-base'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'mvc/scaffold-controller'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'mvc/scaffold-form-base'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'mvc/scaffold-view-index'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/command'));
         $this->assertFileDoesNotExist(
-            Stub::overridePath($this->root, 'mvc', 'fragment-guidance-controller')
+            StubPaths::overridePath($this->root, 'mvc/fragment-guidance-controller')
         );
         $this->assertFileDoesNotExist(
-            Stub::overridePath($this->root, 'mvc', 'fragment-guidance-scaffold')
+            StubPaths::overridePath($this->root, 'mvc/fragment-guidance-scaffold')
         );
     }
 
@@ -202,8 +203,8 @@ final class PublishCommandTest extends TestCase
         );
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(Stub::overridePath($this->root . '/work', 'mvc', 'project-front'));
-        $this->assertFileDoesNotExist(Stub::overridePath($this->root, 'mvc', 'project-front'));
+        $this->assertFileExists(StubPaths::overridePath($this->root . '/work', 'mvc/project-front'));
+        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'mvc/project-front'));
     }
 
     public function testAProjectStubGoesIntoTheWorkingDirectoryAndNotAParentProject(): void
@@ -217,8 +218,8 @@ final class PublishCommandTest extends TestCase
         $status = $this->runThroughKernel('stub:publish', PublishCommand::class, ['project-front']);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(Stub::overridePath($this->root . '/work', 'mvc', 'project-front'));
-        $this->assertFileDoesNotExist(Stub::overridePath($this->root, 'mvc', 'project-front'));
+        $this->assertFileExists(StubPaths::overridePath($this->root . '/work', 'mvc/project-front'));
+        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'mvc/project-front'));
     }
 
     public function testAProjectStubIgnoresTheConfiguredFlavor(): void
@@ -230,7 +231,7 @@ final class PublishCommandTest extends TestCase
         $status = $this->runCommand(['project-front']);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(Stub::overridePath($this->root, 'mvc', 'project-front'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'mvc/project-front'));
     }
 
     public function testAProjectStubMayBePublishedByName(): void
@@ -238,7 +239,7 @@ final class PublishCommandTest extends TestCase
         $status = $this->runCommand(['project-front']);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(Stub::overridePath($this->root, 'mvc', 'project-front'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'mvc/project-front'));
     }
 
     public function testAProjectStubNeedsNoProjectConfiguration(): void
@@ -249,7 +250,7 @@ final class PublishCommandTest extends TestCase
         $status = $this->runCommand(['project-front']);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(Stub::overridePath($this->root, 'mvc', 'project-front'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'mvc/project-front'));
     }
 
     public function testAProjectStubOfTheCliFlavorGoesIntoTheCliFolder(): void
@@ -260,10 +261,10 @@ final class PublishCommandTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertSame(
-            (string) file_get_contents(Stub::packagedPath(Paths::stubs(), 'cli', 'project-compose')),
-            (string) file_get_contents(Stub::overridePath($this->root, 'cli', 'project-compose'))
+            (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'cli/project-compose')),
+            (string) file_get_contents(StubPaths::overridePath($this->root, 'cli/project-compose'))
         );
-        $this->assertFileDoesNotExist(Stub::overridePath($this->root, Stub::SHARED, 'project-compose'));
+        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'shared/project-compose'));
     }
 
     public function testAProjectStubOfTheMvcFlavorGoesIntoTheMvcFolder(): void
@@ -272,10 +273,10 @@ final class PublishCommandTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertSame(
-            (string) file_get_contents(Stub::packagedPath(Paths::stubs(), 'mvc', 'project-front')),
-            (string) file_get_contents(Stub::overridePath($this->root, 'mvc', 'project-front'))
+            (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'mvc/project-front')),
+            (string) file_get_contents(StubPaths::overridePath($this->root, 'mvc/project-front'))
         );
-        $this->assertFileDoesNotExist(Stub::overridePath($this->root, 'adr', 'project-front'));
+        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'adr/project-front'));
     }
 
     public function testAProjectStubThatNoFlavorHasGetsNoHint(): void
@@ -313,7 +314,7 @@ final class PublishCommandTest extends TestCase
         $this->runCommand(['command']);
 
         file_put_contents(
-            Stub::overridePath($this->root, Stub::SHARED, 'command'),
+            StubPaths::overridePath($this->root, 'shared/command'),
             "<?php\n// edited {{ class }}\n"
         );
 
@@ -333,7 +334,7 @@ final class PublishCommandTest extends TestCase
         $this->assertSame(
             (string) file_get_contents(Paths::stubs() . '/adr/action.stub'),
             (string) file_get_contents(
-                Stub::overridePath($this->root, 'adr', 'action')
+                StubPaths::overridePath($this->root, 'adr/action')
             )
         );
     }
@@ -345,7 +346,7 @@ final class PublishCommandTest extends TestCase
         // checks while doing nothing useful.
         $this->runCommand(['action']);
 
-        $published = Stub::overridePath($this->root, 'adr', 'action');
+        $published = StubPaths::overridePath($this->root, 'adr/action');
         file_put_contents($published, 'edited');
 
         $stub = new Stub(Paths::stubs(), 'adr', $this->root);
@@ -360,7 +361,7 @@ final class PublishCommandTest extends TestCase
         // folder has a copy in adr/. That copy wins, so an edit of the new
         // shared copy has no effect. The note tells the user.
         mkdir($this->root . '/resources/stubs/adr', 0o775, true);
-        file_put_contents(Stub::overridePath($this->root, 'adr', 'command'), 'old copy');
+        file_put_contents(StubPaths::overridePath($this->root, 'adr/command'), 'old copy');
 
         $status = $this->runCommand(['command']);
 
@@ -368,11 +369,11 @@ final class PublishCommandTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertStringContainsString(
-            'Published ' . Stub::overridePath($this->root, Stub::SHARED, 'command'),
+            'Published ' . StubPaths::overridePath($this->root, 'shared/command'),
             $stdout
         );
         $this->assertStringContainsString(
-            'Note: crest uses ' . Stub::overridePath($this->root, 'adr', 'command')
+            'Note: crest uses ' . StubPaths::overridePath($this->root, 'adr/command')
             . ', because the flavor folder comes first',
             $stdout
         );
@@ -383,7 +384,7 @@ final class PublishCommandTest extends TestCase
         $status = $this->runCommand(['fragment-guidance-command']);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'fragment-guidance-command'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/fragment-guidance-command'));
     }
 
     public function testASharedProjectStubGoesIntoTheSharedFolder(): void
@@ -392,8 +393,8 @@ final class PublishCommandTest extends TestCase
         $status = $this->runCommand(['project-compose']);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'project-compose'));
-        $this->assertFileDoesNotExist(Stub::overridePath($this->root, 'adr', 'project-compose'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/project-compose'));
+        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'adr/project-compose'));
     }
 
     public function testASharedStubIsPublishedByNameIntoTheSharedFolder(): void
@@ -401,8 +402,8 @@ final class PublishCommandTest extends TestCase
         $status = $this->runCommand(['command']);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'command'));
-        $this->assertFileDoesNotExist(Stub::overridePath($this->root, 'adr', 'command'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/command'));
+        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'adr/command'));
         $this->assertStringNotContainsString('Note:', $this->readStdout());
     }
 
@@ -412,7 +413,7 @@ final class PublishCommandTest extends TestCase
 
         $this->runCommand([]);
 
-        $published = Stub::overridePath($this->root, Stub::SHARED, 'command');
+        $published = StubPaths::overridePath($this->root, 'shared/command');
         file_put_contents($published, 'edited');
 
         $status = $this->runCommand([]);
@@ -430,16 +431,16 @@ final class PublishCommandTest extends TestCase
         $status = $this->runCommand(['action']);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(Stub::overridePath($this->root, 'adr', 'action'));
-        $this->assertFileDoesNotExist(Stub::overridePath($this->root, 'adr', 'responder'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'adr/action'));
+        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'adr/responder'));
     }
 
     public function testASkippedSharedCopyAlsoNamesTheFlavorCopyThatWins(): void
     {
         mkdir($this->root . '/resources/stubs/adr', 0o775, true);
         mkdir($this->root . '/resources/stubs/shared', 0o775, true);
-        file_put_contents(Stub::overridePath($this->root, 'adr', 'command'), 'old copy');
-        file_put_contents(Stub::overridePath($this->root, Stub::SHARED, 'command'), 'shared copy');
+        file_put_contents(StubPaths::overridePath($this->root, 'adr/command'), 'old copy');
+        file_put_contents(StubPaths::overridePath($this->root, 'shared/command'), 'shared copy');
 
         $status = $this->runCommand(['command']);
 
@@ -447,11 +448,11 @@ final class PublishCommandTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertStringContainsString(
-            'Skipped ' . Stub::overridePath($this->root, Stub::SHARED, 'command'),
+            'Skipped ' . StubPaths::overridePath($this->root, 'shared/command'),
             $stdout
         );
         $this->assertStringContainsString(
-            'Note: crest uses ' . Stub::overridePath($this->root, 'adr', 'command')
+            'Note: crest uses ' . StubPaths::overridePath($this->root, 'adr/command')
             . ', because the flavor folder comes first',
             $stdout
         );
@@ -516,7 +517,7 @@ final class PublishCommandTest extends TestCase
 
         foreach ($this->packagedStubs() as $name => $folder) {
             $this->assertFileExists(
-                Stub::overridePath($this->root, $folder, $name)
+                StubPaths::overridePath($this->root, $folder . '/' . $name)
             );
         }
     }
@@ -525,7 +526,7 @@ final class PublishCommandTest extends TestCase
     {
         $this->runCommand(['action']);
 
-        $published = Stub::overridePath($this->root, 'adr', 'action');
+        $published = StubPaths::overridePath($this->root, 'adr/action');
         file_put_contents($published, 'edited');
 
         $status = $this->runCommand(['action', '--force']);
@@ -555,7 +556,7 @@ final class PublishCommandTest extends TestCase
         $this->runCommand([]);
 
         foreach ($fragments as $name => $folder) {
-            $this->assertFileDoesNotExist(Stub::overridePath($this->root, $folder, $name));
+            $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, $folder . '/' . $name));
         }
     }
 
@@ -576,7 +577,7 @@ final class PublishCommandTest extends TestCase
         $this->runCommand([]);
 
         foreach ($projectStubs as $name => $folder) {
-            $this->assertFileDoesNotExist(Stub::overridePath($this->root, $folder, $name));
+            $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, $folder . '/' . $name));
         }
     }
 
@@ -585,7 +586,7 @@ final class PublishCommandTest extends TestCase
         $this->runCommand(['action']);
 
         $this->assertStringContainsString(
-            'Published ' . Stub::overridePath($this->root, 'adr', 'action'),
+            'Published ' . StubPaths::overridePath($this->root, 'adr/action'),
             $this->readStdout()
         );
     }
@@ -595,9 +596,9 @@ final class PublishCommandTest extends TestCase
         $status = $this->runCommand([]);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'model'));
-        $this->assertFileExists(Stub::overridePath($this->root, Stub::SHARED, 'model-base'));
-        $this->assertFileExists(Stub::overridePath($this->root, 'adr', 'provider'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/model'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/model-base'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'adr/provider'));
     }
 
     public function testPublishingContinuesPastAStubTheProjectAlreadyHas(): void
@@ -611,7 +612,7 @@ final class PublishCommandTest extends TestCase
 
         foreach ($this->packagedStubs() as $name => $folder) {
             $this->assertFileExists(
-                Stub::overridePath($this->root, $folder, $name)
+                StubPaths::overridePath($this->root, $folder . '/' . $name)
             );
         }
     }
@@ -650,7 +651,7 @@ final class PublishCommandTest extends TestCase
     {
         // For an MVC project, a copy in the mvc folder wins over the shared
         // copy, so the note names it.
-        $winner = Stub::overridePath($this->root, 'mvc', 'project-compose');
+        $winner = StubPaths::overridePath($this->root, 'mvc/project-compose');
 
         mkdir(dirname($winner), 0o775, true);
         file_put_contents($winner, 'old copy');

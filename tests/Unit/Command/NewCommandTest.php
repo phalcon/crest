@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command;
 
 use Closure;
+use Crest\Catalog\StubPaths;
 use Crest\Command\NewCommand;
 use Crest\Command\Stub\PublishCommand;
 use Crest\Contracts\Process\Runner;
@@ -122,7 +123,7 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(1, $status);
         $this->assertStringContainsString(
-            'fix ' . Stub::overridePath($this->root, Stub::SHARED, 'project-config') . ' and run new again',
+            'fix ' . StubPaths::overridePath($this->root, 'shared/project-config') . ' and run new again',
             $this->readStderr()
         );
     }
@@ -143,7 +144,7 @@ final class NewCommandTest extends TestCase
         $this->assertSame(
             'crest: ' . $target . "/crest.php: 'new' entry 2 in crest.php must be a list of strings, "
             . "e.g. ['crest', 'up']; the files in " . $target . '/ stay; fix '
-            . Stub::overridePath($this->root, 'mvc', 'project-config') . ' and run new again with --force'
+            . StubPaths::overridePath($this->root, 'mvc/project-config') . ' and run new again with --force'
             . PHP_EOL,
             $this->readStderr()
         );
@@ -253,7 +254,7 @@ final class NewCommandTest extends TestCase
     {
         // new reads crest.php back for its `new` key. A published copy that
         // PHP cannot parse stops new here, not in a later command.
-        $override = Stub::overridePath($this->root, 'adr', 'project-config');
+        $override = StubPaths::overridePath($this->root, 'adr/project-config');
 
         mkdir(dirname($override), 0o775, true);
         file_put_contents($override, "<?php\n\nreturn [\n");
@@ -387,7 +388,7 @@ final class NewCommandTest extends TestCase
     {
         // A copy from before the runtime key. Without the stop, crest.php
         // has no runtime, and the runtime answer is lost.
-        $override = Stub::overridePath($this->root, 'adr', 'project-config');
+        $override = StubPaths::overridePath($this->root, 'adr/project-config');
 
         mkdir(dirname($override), 0o775, true);
         file_put_contents(
@@ -652,7 +653,7 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(0, $published);
 
-        file_put_contents(Stub::overridePath($directory, 'mvc', 'project-readme'), "custom {{ project }}\n");
+        file_put_contents(StubPaths::overridePath($directory, 'mvc/project-readme'), "custom {{ project }}\n");
 
         $status = $this->runThroughKernel('new', NewCommand::class, ['my-app', '--directory', $directory]);
 
@@ -664,17 +665,17 @@ final class NewCommandTest extends TestCase
     {
         // The shared web copies alone stop new --flavor cli. The CLI copies
         // in resources/stubs/cli/ come first, so new writes them.
-        mkdir(dirname(Stub::overridePath($this->root, Stub::SHARED, 'project-compose')), 0o775, true);
-        mkdir(dirname(Stub::overridePath($this->root, 'cli', 'project-compose')), 0o775, true);
+        mkdir(dirname(StubPaths::overridePath($this->root, 'shared/project-compose')), 0o775, true);
+        mkdir(dirname(StubPaths::overridePath($this->root, 'cli/project-compose')), 0o775, true);
 
         foreach (self::sharedWebStubs() as [$name]) {
             copy(
-                Stub::packagedPath(Paths::stubs(), Stub::SHARED, $name),
-                Stub::overridePath($this->root, Stub::SHARED, $name)
+                StubPaths::packagedPath(Paths::stubs(), 'shared/' . $name),
+                StubPaths::overridePath($this->root, 'shared/' . $name)
             );
             file_put_contents(
-                Stub::overridePath($this->root, 'cli', $name),
-                file_get_contents(Stub::packagedPath(Paths::stubs(), 'cli', $name)) . "# the cli copy\n"
+                StubPaths::overridePath($this->root, 'cli/' . $name),
+                file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'cli/' . $name)) . "# the cli copy\n"
             );
         }
 
@@ -693,7 +694,7 @@ final class NewCommandTest extends TestCase
             $this->markTestSkipped('Windows has no executable mode');
         }
 
-        $override = Stub::overridePath($this->root, 'adr', 'project-launcher');
+        $override = StubPaths::overridePath($this->root, 'adr/project-launcher');
 
         mkdir(dirname($override), 0o775, true);
         file_put_contents($override, "#!/bin/sh\n\necho {{ service }}\n");
@@ -707,7 +708,7 @@ final class NewCommandTest extends TestCase
 
     public function testAPublishedProjectStubInTheParentDirectoryIsUsed(): void
     {
-        $override = Stub::overridePath($this->root, 'adr', 'project-readme');
+        $override = StubPaths::overridePath($this->root, 'adr/project-readme');
 
         mkdir(dirname($override), 0o775, true);
         file_put_contents($override, "custom {{ project }}\n");
@@ -723,10 +724,10 @@ final class NewCommandTest extends TestCase
      */
     public function testAPublishedSharedWebStubStopsACliProjectBeforeAnyWrite(string $name, string $placeholder): void
     {
-        $override = Stub::overridePath($this->root, Stub::SHARED, $name);
+        $override = StubPaths::overridePath($this->root, 'shared/' . $name);
 
         mkdir(dirname($override), 0o775, true);
-        copy(Stub::packagedPath(Paths::stubs(), Stub::SHARED, $name), $override);
+        copy(StubPaths::packagedPath(Paths::stubs(), 'shared/' . $name), $override);
 
         $status = $this->runCommand(['my-app', '--flavor', 'cli']);
 
@@ -742,7 +743,7 @@ final class NewCommandTest extends TestCase
     {
         // project-front renders last. Without the render pass before the first
         // write, the files before it are already on disk when it fails.
-        $override = Stub::overridePath($this->root, 'adr', 'project-front');
+        $override = StubPaths::overridePath($this->root, 'adr/project-front');
 
         mkdir(dirname($override), 0o775, true);
         file_put_contents($override, "{{ old }}\n");
@@ -758,7 +759,7 @@ final class NewCommandTest extends TestCase
     {
         // A copy published before the layout placeholders existed. `new`
         // reads overrides from the directory that the project goes into.
-        $path = Stub::overridePath($this->root, 'adr', Stub::PROJECT_PREFIX . 'env');
+        $path = StubPaths::overridePath($this->root, 'adr/' . Stub::PROJECT_PREFIX . 'env');
 
         mkdir(dirname($path), 0o775, true);
         file_put_contents($path, "APP_PORT=8080\n");
@@ -1841,7 +1842,7 @@ final class NewCommandTest extends TestCase
      */
     private function publishConfig(string $folder, string $search, string $replace): string
     {
-        $override = Stub::overridePath($this->root, $folder, 'project-config');
+        $override = StubPaths::overridePath($this->root, $folder . '/project-config');
 
         mkdir(dirname($override), 0o775, true);
         file_put_contents(
@@ -1849,7 +1850,7 @@ final class NewCommandTest extends TestCase
             str_replace(
                 $search,
                 $replace,
-                (string) file_get_contents(Stub::packagedPath(Paths::stubs(), Stub::SHARED, 'project-config'))
+                (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/project-config'))
             )
         );
 
@@ -1863,7 +1864,7 @@ final class NewCommandTest extends TestCase
      */
     private function publishSteps(mixed $steps, string $folder = 'mvc'): void
     {
-        $override = Stub::overridePath($this->root, $folder, 'project-config');
+        $override = StubPaths::overridePath($this->root, $folder . '/project-config');
 
         mkdir(dirname($override), 0o775, true);
         file_put_contents(
@@ -1871,7 +1872,7 @@ final class NewCommandTest extends TestCase
             str_replace(
                 "\n];\n",
                 "\n    'new'       => " . var_export($steps, true) . ",\n];\n",
-                (string) file_get_contents(Stub::packagedPath(Paths::stubs(), Stub::SHARED, 'project-config'))
+                (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/project-config'))
             )
         );
     }
@@ -1882,7 +1883,7 @@ final class NewCommandTest extends TestCase
      */
     private function publishWithout(string $folder, string $name, string $placeholder): string
     {
-        $copy = Stub::overridePath($this->root, $folder, $name);
+        $copy = StubPaths::overridePath($this->root, $folder . '/' . $name);
 
         mkdir(dirname($copy), 0o775, true);
         file_put_contents(
@@ -1890,7 +1891,7 @@ final class NewCommandTest extends TestCase
             str_replace(
                 '{{ ' . $placeholder . ' }}',
                 '',
-                (string) file_get_contents(Stub::packagedPath(Paths::stubs(), $folder, $name))
+                (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), $folder . '/' . $name))
             )
         );
 

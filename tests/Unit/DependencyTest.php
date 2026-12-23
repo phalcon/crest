@@ -82,7 +82,7 @@ final class DependencyTest extends TestCase
         'Crest\\Identity'              => [],
         'Crest\\Process'               => [],
         'Crest\\Project'               => ['Crest\\Flavor', 'Crest\\Identity', 'Crest\\Process'],
-        'Crest\\Stub'                  => ['Crest\\Paths'],
+        'Crest\\Stub'                  => ['Crest\\Catalog', 'Crest\\Paths'],
     ];
 
     /**
