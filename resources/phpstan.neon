@@ -2,6 +2,7 @@ parameters:
     level: max
     paths:
         - %currentWorkingDirectory%/resources/skeleton
+        - %currentWorkingDirectory%/resources/stubs/flavors.php
         - %currentWorkingDirectory%/src
         - %currentWorkingDirectory%/tests
     excludePaths:

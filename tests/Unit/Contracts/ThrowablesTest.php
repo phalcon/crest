@@ -15,6 +15,7 @@ namespace Crest\Tests\Unit\Contracts;
 
 use Crest\Console\Exceptions\Exception;
 use Crest\Console\Parsing\Exceptions\Exception as ParsingException;
+use Crest\Contracts\Catalog\Exceptions\CatalogThrowable;
 use Crest\Contracts\Command\Exceptions\CommandThrowable;
 use Crest\Contracts\Console\Exceptions\ConsoleThrowable;
 use Crest\Contracts\Console\Parsing\Exceptions\ParsingThrowable;
@@ -46,6 +47,11 @@ final class ThrowablesTest extends TestCase
     public function testTheActionThrowableIsACrestThrowable(): void
     {
         $this->assertTrue((new ReflectionClass(ActionThrowable::class))->implementsInterface(CrestThrowable::class));
+    }
+
+    public function testTheCatalogThrowableIsACrestThrowable(): void
+    {
+        $this->assertTrue((new ReflectionClass(CatalogThrowable::class))->implementsInterface(CrestThrowable::class));
     }
 
     public function testTheCommandThrowableIsACrestThrowable(): void

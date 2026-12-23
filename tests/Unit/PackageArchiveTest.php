@@ -50,7 +50,9 @@ final class PackageArchiveTest extends TestCase
     public function testThePackageKeepsTheStubs(): void
     {
         foreach ($this->ignored() as $path) {
+            // A folder above the stubs, or a path in the stubs folder.
             $this->assertFalse(str_starts_with('/resources/stubs/', $path . '/'), $path);
+            $this->assertFalse(str_starts_with($path, '/resources/stubs/'), $path);
         }
     }
 
