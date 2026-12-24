@@ -23,6 +23,7 @@ use Crest\Stub\PlaceholderCheck;
 use Crest\Stub\Stub;
 use FilesystemIterator;
 
+use function array_diff_key;
 use function array_filter;
 use function chmod;
 use function file_exists;
@@ -90,6 +91,18 @@ final class ProjectFiles
     private const LAUNCHER = 'crest';
 
     /**
+     * Placeholder => the part and the main stub, each with no prefix: the
+     * lines of the shared project stubs that are not the same for each
+     * flavor (#187). The list of each flavor names the file of each part, so
+     * no code picks the text.
+     */
+    private const PARTS = [
+        'composePorts'      => ['compose-ports', 'compose'],
+        'dockerfileCommand' => ['dockerfile-command', 'dockerfile'],
+        'envPort'           => ['env-port', 'env'],
+    ];
+
+    /**
      * The placeholders of #54, and the project stub of each. A copy of a stub
      * that a team published before #54 does not have them (spec 3.5). From
      * #83, implicitView: a project with no views needs it. The other values
@@ -141,9 +154,8 @@ final class ProjectFiles
 
     /**
      * The values of a web flavor: the skeleton of a web flavor adds them, as
-     * it adds the files of WEB. The stubs of the other flavors have no web
-     * placeholder. The list of such a flavor names its own copies, so a web
-     * stub that a team published in the shared folder does not reach it.
+     * it adds the files of WEB. The other flavors use the shared main stubs
+     * with their own parts (#187), so their stubs have no web placeholder.
      *
      * @return array<string, string>
      */
@@ -218,6 +230,12 @@ final class ProjectFiles
             ...$skeleton->values($this->answers),
         ];
 
+        // A web part needs the web values, so the parts render after the
+        // values of the skeleton.
+        foreach (self::PARTS as $placeholder => [$part]) {
+            $replacements[$placeholder] = $this->stub->render(Stub::PROJECT_PREFIX . $part, $replacements);
+        }
+
         // A published copy from before #54 stops here, before the first
         // write, when the project needs one of its new placeholders.
         $this->checkPlaceholders($replacements, $camelCase, $getSet);
@@ -269,7 +287,8 @@ final class ProjectFiles
      * no message. An empty value is not lost, so an old copy works for a
      * project without a database. The models key with camelCase and getSet
      * false says what make:model does with no key, so only true needs the
-     * placeholder (#70).
+     * placeholder (#70). A project with no web values needs the placeholder
+     * of each part in its main stub (#187).
      *
      * @param array<string, string> $replacements
      */
@@ -284,6 +303,15 @@ final class ProjectFiles
 
             if (true === $needed) {
                 $check->check(Stub::PROJECT_PREFIX . $file, $placeholder);
+            }
+        }
+
+        // A copy from 2.0 of a main stub has the web lines where the part is
+        // now. A project with the web values renders them as in 2.0. A
+        // project without them (CLI) needs the placeholder of the part.
+        if ([] !== array_diff_key(self::webValues(), $replacements)) {
+            foreach (self::PARTS as $placeholder => [, $main]) {
+                $check->check(Stub::PROJECT_PREFIX . $main, $placeholder);
             }
         }
     }

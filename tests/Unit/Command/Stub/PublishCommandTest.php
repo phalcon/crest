@@ -302,16 +302,15 @@ final class PublishCommandTest extends TestCase
 
     public function testAProjectStubOfTheCliFlavorGoesIntoTheCliFolder(): void
     {
-        // The CLI copy of a shared web stub: a shared copy would stop `new
-        // --flavor cli` (design 7.2).
-        $status = $this->runCommand(['project-compose', '--flavor', 'cli']);
+        // The CLI part of a shared stub: only the list of CLI names it.
+        $status = $this->runCommand(['project-compose-ports', '--flavor', 'cli']);
 
         $this->assertSame(0, $status);
         $this->assertSame(
-            (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'cli/project-compose')),
-            (string) file_get_contents(StubPaths::overridePath($this->root, 'cli/project-compose'))
+            (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'cli/project-compose-ports')),
+            (string) file_get_contents(StubPaths::overridePath($this->root, 'cli/project-compose-ports'))
         );
-        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'shared/project-compose'));
+        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'shared/project-compose-ports'));
     }
 
     public function testAProjectStubOfTheMvcFlavorGoesIntoTheMvcFolder(): void
@@ -442,6 +441,18 @@ final class PublishCommandTest extends TestCase
         $this->assertSame(0, $status);
         $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/project-compose'));
         $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'adr/project-compose'));
+    }
+
+    public function testASharedProjectStubOfTheCliFlavorGoesIntoTheSharedFolder(): void
+    {
+        $status = $this->runCommand(['project-compose', '--flavor', 'cli']);
+
+        $this->assertSame(0, $status);
+        $this->assertSame(
+            (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/project-compose')),
+            (string) file_get_contents(StubPaths::overridePath($this->root, 'shared/project-compose'))
+        );
+        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'cli/project-compose'));
     }
 
     public function testASharedStubIsPublishedByNameIntoTheSharedFolder(): void

@@ -1,0 +1,2 @@
+    ports:
+      - "${{{ portVariable }}:-{{ port }}}:8080"
