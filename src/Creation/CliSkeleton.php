@@ -25,8 +25,9 @@ use Crest\Stub\Stub;
  * the default namespace of the tasks. With a database, DbProvider sets the
  * db service that make:model reads, as in MVC.
  *
- * The project has no web file and no web value. Thus a web stub that a team
- * published in the shared folder stops `new` before the first write.
+ * The project has no web file and no web value. The list of the CLI flavor
+ * names its own copies, so a web stub that a team published in the shared
+ * folder does not reach the project.
  */
 final class CliSkeleton implements Skeleton
 {

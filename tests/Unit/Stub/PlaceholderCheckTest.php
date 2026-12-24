@@ -17,6 +17,7 @@ use Crest\Stub\Exceptions\PlaceholderMissing;
 use Crest\Stub\PlaceholderCheck;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
+use Crest\Tests\Support\WritesStubLists;
 use PHPUnit\Framework\TestCase;
 
 use function file_put_contents;
@@ -28,11 +29,13 @@ use function file_put_contents;
 final class PlaceholderCheckTest extends TestCase
 {
     use ScratchDirectory;
+    use WritesStubLists;
 
     protected function setUp(): void
     {
         $this->makeScratchDirectory('placeholders', 'packaged/adr');
         file_put_contents($this->root . '/packaged/adr/model-base.stub', '{{ old }}');
+        $this->writeStubLists($this->root . '/packaged', ['adr' => ['adr/model-base']]);
     }
 
     protected function tearDown(): void
