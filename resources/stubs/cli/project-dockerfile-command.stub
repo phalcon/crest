@@ -1,0 +1,2 @@
+# The container stays up, so that `docker compose exec` can run a task.
+CMD ["sleep", "infinity"]

@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Generator;
 
 use Crest\Catalog\Catalog;
-use Crest\Catalog\StubPaths;
 use Crest\Console\PackageVersion;
 use Crest\Paths;
 use Crest\Stub\Stub;
@@ -26,16 +25,13 @@ use function array_keys;
 use function basename;
 use function class_exists;
 use function extension_loaded;
-use function file_get_contents;
 use function in_array;
 use function interface_exists;
 use function json_decode;
 use function preg_match_all;
 use function sprintf;
 use function str_contains;
-use function str_replace;
 use function str_starts_with;
-use function substr_count;
 use function token_get_all;
 
 use const JSON_THROW_ON_ERROR;
@@ -83,6 +79,7 @@ final class ProjectStubsTest extends TestCase
         'charset'             => "            'charset'  => 'utf8mb4',\n",
         'class'               => 'IndexController',
         'cliScript'           => 'cli.php',
+        'composePorts'        => '',
         'controllerNamespace' => 'App\\Controllers',
         'controllerPath'      => 'src/Controllers',
         'crestConstraint'     => '^1.0',
@@ -97,9 +94,11 @@ final class ProjectStubsTest extends TestCase
         'dbProvider'          => '',
         'dbUse'               => '',
         'dependsOn'           => '',
+        'dockerfileCommand'   => '',
         'documentRoot'        => 'public',
         'dsnCharset'          => ';charset=utf8mb4',
         'dsnDriver'           => 'mysql',
+        'envPort'             => '',
         'extensionConstraint' => '^5.18',
         'flavor'              => 'adr',
         'front'               => 'AppFront',
@@ -171,33 +170,6 @@ final class ProjectStubsTest extends TestCase
     }
 
     /**
-     * The CLI copies of the shared docker stubs (#12): the text of the shared
-     * stub that the copy does not have, and the text in its place. A CLI
-     * project has no web server, so it has no port.
-     *
-     * @return iterable<string, array{string, string, string}>
-     */
-    public static function cliCopies(): iterable
-    {
-        yield 'project-compose' => [
-            'project-compose',
-            "    ports:\n" . '      - "${{{ portVariable }}:-{{ port }}}:8080"' . "\n",
-            '',
-        ];
-        yield 'project-dockerfile' => [
-            'project-dockerfile',
-            "# mounts the project at /srv, and `crest install` runs composer there.\n"
-            . "EXPOSE 8080\n"
-            . "\n"
-            . 'CMD ["php", "-S", "0.0.0.0:8080", "-t", "{{ documentRoot }}", "{{ router }}"]' . "\n",
-            "# mounts the project at /srv, and `crest install` runs composer there. The\n"
-            . "# container stays up, so that `docker compose exec` can run a task.\n"
-            . 'CMD ["sleep", "infinity"]' . "\n",
-        ];
-        yield 'project-env' => ['project-env', "{{ portVariable }}={{ port }}\n", ''];
-    }
-
-    /**
      * The stubs of the database provider that MVC and CLI share.
      *
      * @return iterable<string, array{string}>
@@ -228,6 +200,19 @@ final class ProjectStubsTest extends TestCase
         yield 'mvc/project-volt-provider' => ['mvc', 'project-volt-provider'];
         yield 'shared/project-provider-db' => ['mvc', 'project-provider-db'];
         yield 'shared/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
+    }
+
+    /**
+     * The project stubs that all flavors share (#187), and the part of each
+     * that the list of the flavor names.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function parts(): iterable
+    {
+        yield 'project-compose' => ['project-compose', 'project-compose-ports'];
+        yield 'project-dockerfile' => ['project-dockerfile', 'project-dockerfile-command'];
+        yield 'project-env' => ['project-env', 'project-env-port'];
     }
 
     /**
@@ -337,6 +322,25 @@ final class ProjectStubsTest extends TestCase
     }
 
     /**
+     * A CLI project has no web server, so the list of CLI names its own part.
+     *
+     * @dataProvider parts
+     */
+    public function testEachFlavorHasItsPartOfASharedStub(string $main, string $part): void
+    {
+        $catalog = new Catalog(Paths::stubs());
+
+        foreach (self::FLAVORS as $flavor) {
+            $this->assertSame('shared/' . $main, $catalog->list($flavor)->entry($main), $flavor);
+            $this->assertSame(
+                ('cli' === $flavor ? 'cli/' : 'shared/') . $part,
+                $catalog->list($flavor)->entry($part),
+                $flavor
+            );
+        }
+    }
+
+    /**
      * An import in the root namespace names a class of the generated
      * project, which does not exist here. GeneratedMvcProjectTest loads
      * those.
@@ -404,20 +408,6 @@ final class ProjectStubsTest extends TestCase
                 sprintf("stub '%s' does not render to valid PHP: %s", $name, $error->getMessage())
             );
         }
-    }
-
-    /**
-     * @dataProvider cliCopies
-     */
-    public function testTheCliCopiesAreTheSharedStubsWithoutTheWebLines(string $name, string $web, string $cli): void
-    {
-        $shared = (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/' . $name));
-
-        $this->assertSame(1, substr_count($shared, $web));
-        $this->assertSame(
-            str_replace($web, $cli, $shared),
-            (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'cli/' . $name))
-        );
     }
 
     public function testTheComposerStubRendersToValidJson(): void
@@ -523,11 +513,14 @@ final class ProjectStubsTest extends TestCase
                 'shared/project-compose-mariadb',
                 'shared/project-compose-mysql',
                 'shared/project-compose-pgsql',
+                'shared/project-compose-ports',
                 'shared/project-compose',
                 'shared/project-composer',
                 'shared/project-config',
+                'shared/project-dockerfile-command',
                 'shared/project-dockerfile',
                 'shared/project-env-database',
+                'shared/project-env-port',
                 'shared/project-env-sqlite',
                 'shared/project-env',
                 'shared/project-gitignore',
@@ -537,9 +530,9 @@ final class ProjectStubsTest extends TestCase
                 'shared/project-provider-db-sqlite',
                 'shared/project-provider-db',
                 'cli/project-cli',
-                'cli/project-compose',
-                'cli/project-dockerfile',
-                'cli/project-env',
+                'cli/project-compose-ports',
+                'cli/project-dockerfile-command',
+                'cli/project-env-port',
                 'cli/project-front',
                 'cli/project-provider-dispatcher',
                 'cli/project-readme',

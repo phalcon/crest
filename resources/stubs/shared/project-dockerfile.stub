@@ -54,6 +54,4 @@ USER ${USER}
 
 # The image holds no application code and no vendor/. docker-compose.yml
 # mounts the project at /srv, and `crest install` runs composer there.
-EXPOSE 8080
-
-CMD ["php", "-S", "0.0.0.0:8080", "-t", "{{ documentRoot }}", "{{ router }}"]
+{{ dockerfileCommand }}

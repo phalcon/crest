@@ -80,16 +80,53 @@ final class NewCommandTest extends TestCase
     }
 
     /**
-     * A shared web stub that a team can publish for a web flavor. The CLI
-     * flavor has its own copy, with no web lines.
+     * The text around the part of each stub with a part, for each flavor: the
+     * line before the part, the part, and the line after it. The ADR and MVC
+     * text is the text of 2.0.
      *
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{string, string, string}>
      */
-    public static function sharedWebStubs(): iterable
+    public static function partLines(): iterable
     {
-        yield 'compose' => ['project-compose'];
-        yield 'dockerfile' => ['project-dockerfile'];
-        yield 'env' => ['project-env'];
+        $web = [
+            'project-compose'    => "    working_dir: /srv\n    ports:\n"
+                . '      - "${APP_PORT:-8080}:8080"' . "\n    volumes:\n",
+            'project-dockerfile' => "runs composer there.\nEXPOSE 8080\n\n"
+                . 'CMD ["php", "-S", "0.0.0.0:8080", "-t", "public", ".htrouter.php"]' . "\n",
+            'project-env'        => "PROJECT_PREFIX=my-app\nAPP_PORT=8080\n\n# Set these",
+        ];
+        $cli = [
+            'project-compose'    => "    working_dir: /srv\n"
+                . "    # A CLI project has no web server, so it publishes no port.\n    volumes:\n",
+            'project-dockerfile' => "runs composer there.\n"
+                . "# The container stays up, so that `docker compose exec` can run a task.\n"
+                . 'CMD ["sleep", "infinity"]' . "\n",
+            'project-env'        => "PROJECT_PREFIX=my-app\n"
+                . "# A CLI project has no web server, so it has no port.\n\n# Set these",
+        ];
+
+        foreach ($web as $name => $lines) {
+            yield 'adr ' . $name => ['adr', $name, $lines];
+            yield 'mvc ' . $name => ['mvc', $name, $lines];
+        }
+
+        foreach ($cli as $name => $lines) {
+            yield 'cli ' . $name => ['cli', $name, $lines];
+        }
+    }
+
+    /**
+     * The project stubs that all flavors share (#187), each with a part that
+     * the list of the flavor names: the main stub, its placeholder, and its
+     * part.
+     *
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function stubsWithAPart(): iterable
+    {
+        yield 'compose' => ['project-compose', 'composePorts', 'project-compose-ports'];
+        yield 'dockerfile' => ['project-dockerfile', 'dockerfileCommand', 'project-dockerfile-command'];
+        yield 'env' => ['project-env', 'envPort', 'project-env-port'];
     }
 
     /**
@@ -149,6 +186,33 @@ final class NewCommandTest extends TestCase
             $this->readStderr()
         );
         $this->assertFileExists($target . '/composer.json');
+    }
+
+    public function testACliFolderCopyWinsOverASharedCopy(): void
+    {
+        // A copy in cli/ of the project wins for CLI (step 1 of the lookup),
+        // so a team can change a shared stub for one flavor.
+        mkdir(dirname(StubPaths::overridePath($this->root, 'shared/project-compose')), 0o775, true);
+        mkdir(dirname(StubPaths::overridePath($this->root, 'cli/project-compose')), 0o775, true);
+
+        foreach (self::stubsWithAPart() as [$name]) {
+            copy(
+                StubPaths::packagedPath(Paths::stubs(), 'shared/' . $name),
+                StubPaths::overridePath($this->root, 'shared/' . $name)
+            );
+            file_put_contents(
+                StubPaths::overridePath($this->root, 'cli/' . $name),
+                file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/' . $name)) . "# the cli copy\n"
+            );
+        }
+
+        $status = $this->runCommand(['my-app', '--flavor', 'cli']);
+
+        $this->assertSame(0, $status, $this->readStderr());
+
+        foreach (self::stubsWithAPart() as [$name]) {
+            $this->assertStringContainsString("# the cli copy\n", $this->read(ProjectFiles::FILES[$name]), $name);
+        }
     }
 
     public function testACliProjectAsksNoTemplateEngine(): void
@@ -240,6 +304,23 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(0, $this->runCommand(['my-app']));
         $this->assertStringNotContainsString("'flavor'", $this->read('crest.php'));
+    }
+
+    public function testACopyOfTheWebPartDoesNotReachACliProject(): void
+    {
+        // The list of CLI names its own part, so a copy of the web part that a
+        // team published for ADR and MVC is not the text of CLI.
+        $override = StubPaths::overridePath($this->root, 'shared/project-env-port');
+
+        mkdir(dirname($override), 0o775, true);
+        file_put_contents($override, "# the web part\n");
+
+        $status = $this->runCommand(['my-app', '--flavor', 'cli']);
+        $env    = $this->read('.env');
+
+        $this->assertSame(0, $status, $this->readStderr());
+        $this->assertStringNotContainsString('# the web part', $env);
+        $this->assertStringContainsString('# A CLI project has no web server, so it has no port.', $env);
     }
 
     public function testACorrectSharedConfigCopyGivesTheChosenFlavor(): void
@@ -661,33 +742,6 @@ final class NewCommandTest extends TestCase
         $this->assertSame("custom my-app\n", (string) file_get_contents($directory . '/my-app/README.md'));
     }
 
-    public function testAPublishedCliStubWinsOverAPublishedSharedWebStub(): void
-    {
-        // The CLI copies in resources/stubs/cli/ come first, so new writes
-        // them.
-        mkdir(dirname(StubPaths::overridePath($this->root, 'shared/project-compose')), 0o775, true);
-        mkdir(dirname(StubPaths::overridePath($this->root, 'cli/project-compose')), 0o775, true);
-
-        foreach (self::sharedWebStubs() as [$name]) {
-            copy(
-                StubPaths::packagedPath(Paths::stubs(), 'shared/' . $name),
-                StubPaths::overridePath($this->root, 'shared/' . $name)
-            );
-            file_put_contents(
-                StubPaths::overridePath($this->root, 'cli/' . $name),
-                file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'cli/' . $name)) . "# the cli copy\n"
-            );
-        }
-
-        $status = $this->runCommand(['my-app', '--flavor', 'cli']);
-
-        $this->assertSame(0, $status, $this->readStderr());
-
-        foreach (self::sharedWebStubs() as [$name]) {
-            $this->assertStringContainsString("# the cli copy\n", $this->read(ProjectFiles::FILES[$name]));
-        }
-    }
-
     public function testAPublishedLauncherIsExecutable(): void
     {
         if ('Windows' === PHP_OS_FAMILY) {
@@ -719,25 +773,26 @@ final class NewCommandTest extends TestCase
         $this->assertSame("custom my-app\n", $this->read('README.md'));
     }
 
-    /**
-     * @dataProvider sharedWebStubs
-     */
-    public function testAPublishedSharedWebStubDoesNotReachACliProject(string $name): void
+    public function testAPublishedSharedStubReachesACliProject(): void
     {
-        // The list of cli names its own copy of these stubs, so a shared copy
-        // that a team published for a web flavor is not the text of cli.
-        $override = StubPaths::overridePath($this->root, 'shared/' . $name);
+        // All flavors share the main stub, so a shared copy that a team
+        // published changes CLI too.
+        mkdir(dirname(StubPaths::overridePath($this->root, 'shared/project-compose')), 0o775, true);
 
-        mkdir(dirname($override), 0o775, true);
-        file_put_contents(
-            $override,
-            file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/' . $name)) . "# the shared copy\n"
-        );
+        foreach (self::stubsWithAPart() as [$name]) {
+            file_put_contents(
+                StubPaths::overridePath($this->root, 'shared/' . $name),
+                file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/' . $name)) . "# the shared copy\n"
+            );
+        }
 
         $status = $this->runCommand(['my-app', '--flavor', 'cli']);
 
         $this->assertSame(0, $status, $this->readStderr());
-        $this->assertStringNotContainsString('# the shared copy', $this->read(ProjectFiles::FILES[$name]));
+
+        foreach (self::stubsWithAPart() as [$name]) {
+            $this->assertStringContainsString('# the shared copy', $this->read(ProjectFiles::FILES[$name]), $name);
+        }
     }
 
     public function testAPublishedStubWithAnUnknownPlaceholderStopsBeforeAnyWrite(): void
@@ -879,6 +934,15 @@ final class NewCommandTest extends TestCase
     public function testDefinitionNamesItselfNew(): void
     {
         $this->assertSame('new', (new NewCommand())->define()->getName());
+    }
+
+    /**
+     * @dataProvider partLines
+     */
+    public function testEachFlavorGetsItsPart(string $flavor, string $name, string $lines): void
+    {
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', $flavor]), $this->readStderr());
+        $this->assertStringContainsString($lines, $this->read(ProjectFiles::FILES[$name]));
     }
 
     public function testEachRunningLineComesBeforeItsCommand(): void

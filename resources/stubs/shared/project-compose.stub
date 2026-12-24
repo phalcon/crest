@@ -10,9 +10,7 @@ services:
     hostname: ${PROJECT_PREFIX:-{{ project }}}-app
     init: true
     working_dir: /srv
-    ports:
-      - "${{{ portVariable }}:-{{ port }}}:8080"
-    volumes:
+{{ composePorts }}    volumes:
       - .:/srv
     env_file: .env
 {{ dependsOn }}{{ databaseService }}
