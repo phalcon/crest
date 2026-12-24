@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Crest\Catalog;
 
+use Generator;
+
 use function is_file;
 
 /**
@@ -51,30 +53,37 @@ final class Locator
      */
     public function find(string $name): ?string
     {
-        if (null !== $this->projectRoot) {
-            $own = StubPaths::overridePath($this->projectRoot, $this->flavor . '/' . $name);
-
-            if (true === is_file($own)) {
-                return $own;
+        foreach ($this->places($name) as $path) {
+            if (true === is_file($path)) {
+                return $path;
             }
+        }
+
+        return null;
+    }
+
+    /**
+     * The places of the lookup, in their order. A generator: the Catalog
+     * reads the list only when the project folder of the flavor has no copy.
+     *
+     * @return Generator<int, string, mixed, void>
+     */
+    private function places(string $name): Generator
+    {
+        if (null !== $this->projectRoot) {
+            yield StubPaths::overridePath($this->projectRoot, $this->flavor . '/' . $name);
         }
 
         $entry = $this->catalog->list($this->flavor)->entry($name);
 
         if (null === $entry) {
-            return null;
+            return;
         }
 
         if (null !== $this->projectRoot) {
-            $copy = StubPaths::overridePath($this->projectRoot, $entry);
-
-            if (true === is_file($copy)) {
-                return $copy;
-            }
+            yield StubPaths::overridePath($this->projectRoot, $entry);
         }
 
-        $packaged = StubPaths::packagedPath($this->packagedRoot, $entry);
-
-        return true === is_file($packaged) ? $packaged : null;
+        yield StubPaths::packagedPath($this->packagedRoot, $entry);
     }
 }
