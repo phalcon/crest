@@ -71,6 +71,23 @@ final class PublishCommand extends ProjectCommand
      */
     private const NAME = '/^[A-Za-z0-9_-]+\z/';
 
+    /**
+     * The folder of the stubs that more than one flavor uses. A publish with
+     * no name copies them last.
+     */
+    private const SHARED = 'shared/';
+
+    private string $packagedRoot;
+
+    /**
+     * A test gives a packaged stubs folder of its own. Crest uses the stubs of
+     * its package.
+     */
+    public function __construct(?string $packagedRoot = null)
+    {
+        $this->packagedRoot = $packagedRoot ?? Paths::stubs();
+    }
+
     public function define(): Definition
     {
         return Definition::for('stub:publish', 'Copy packaged stubs into the project for editing')
@@ -117,7 +134,7 @@ final class PublishCommand extends ProjectCommand
             } else {
                 ArtifactWriter::write(
                     $target,
-                    (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), $entry))
+                    (string) file_get_contents(StubPaths::packagedPath($this->packagedRoot, $entry))
                 );
 
                 $output->success(sprintf('Published %s', $target));
@@ -168,9 +185,10 @@ final class PublishCommand extends ProjectCommand
     }
 
     /**
-     * The entries of the list of the flavor that this run copies. They are in
-     * the byte order of their files, so the output is the same on each
-     * machine: action-view.stub comes before action.stub.
+     * The entries of the list of the flavor that this run copies. The stubs of
+     * the shared folder come last, whatever the names of the other folders. In
+     * each part, the stubs are in the byte order of their files, so the output
+     * is the same on each machine: action-view.stub comes before action.stub.
      *
      * Reads the package rather than going through Stub::resolve():
      * resolution prefers a project override, and publishing an already-published
@@ -180,7 +198,7 @@ final class PublishCommand extends ProjectCommand
      */
     private function sources(string $flavor, string $name): array
     {
-        $root    = Paths::stubs();
+        $root    = $this->packagedRoot;
         $catalog = new Catalog($root);
         $list    = $catalog->list($flavor);
 
@@ -218,13 +236,10 @@ final class PublishCommand extends ProjectCommand
             $found[] = $entry;
         }
 
-        usort(
-            $found,
-            static fn (string $a, string $b): int => strcmp(
-                StubPaths::packagedPath($root, $a),
-                StubPaths::packagedPath($root, $b)
-            )
-        );
+        $key = static fn (string $entry): string => (true === str_starts_with($entry, self::SHARED) ? '1' : '0')
+            . StubPaths::packagedPath($root, $entry);
+
+        usort($found, static fn (string $a, string $b): int => strcmp($key($a), $key($b)));
 
         return $found;
     }

@@ -20,6 +20,8 @@ use Crest\Command\Stub\PublishCommand;
 use Crest\Paths;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\GeneratesInAScratchProject;
+use Crest\Tests\Support\RunsACommandDirectly;
+use Crest\Tests\Support\WritesStubLists;
 use FilesystemIterator;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -47,6 +49,8 @@ use const PHP_EOL;
 final class PublishCommandTest extends TestCase
 {
     use GeneratesInAScratchProject;
+    use RunsACommandDirectly;
+    use WritesStubLists;
 
     protected function setUp(): void
     {
@@ -737,6 +741,29 @@ final class PublishCommandTest extends TestCase
             'Note: crest uses ' . $winner . ', because the flavor folder comes first',
             $this->readStdout()
         );
+    }
+
+    public function testTheSharedStubsArePublishedLast(): void
+    {
+        // A folder whose name sorts after "shared" still comes before it.
+        $package = $this->root . '/package';
+
+        foreach (['adr', 'shared', 'tasks'] as $folder) {
+            mkdir($package . '/' . $folder, 0777, true);
+        }
+
+        file_put_contents($package . '/adr/action.stub', '');
+        file_put_contents($package . '/shared/model.stub', '');
+        file_put_contents($package . '/tasks/task.stub', '');
+        $this->writeStubLists($package, ['adr' => ['adr/action', 'shared/model', 'tasks/task']]);
+
+        $status = $this->handleDirectly(new PublishCommand($package), ['--directory', $this->root]);
+
+        $this->assertSame(0, $status, $this->readStderr());
+
+        preg_match_all('#/resources/stubs/([a-z]+/[a-z]+\.stub)$#m', $this->readStdout(), $matches);
+
+        $this->assertSame(['adr/action.stub', 'tasks/task.stub', 'shared/model.stub'], $matches[1]);
     }
 
     /**
