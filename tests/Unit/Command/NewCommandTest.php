@@ -310,17 +310,26 @@ final class NewCommandTest extends TestCase
     {
         // The list of CLI names its own part, so a copy of the web part that a
         // team published for ADR and MVC is not the text of CLI.
-        $override = StubPaths::overridePath($this->root, 'shared/project-env-port');
+        mkdir(dirname(StubPaths::overridePath($this->root, 'shared/project-env-port')), 0o775, true);
 
-        mkdir(dirname($override), 0o775, true);
-        file_put_contents($override, "# the web part\n");
+        foreach (self::stubsWithAPart() as [, , $part]) {
+            file_put_contents(StubPaths::overridePath($this->root, 'shared/' . $part), "# the web part\n");
+        }
 
         $status = $this->runCommand(['my-app', '--flavor', 'cli']);
-        $env    = $this->read('.env');
 
         $this->assertSame(0, $status, $this->readStderr());
-        $this->assertStringNotContainsString('# the web part', $env);
-        $this->assertStringContainsString('# A CLI project has no web server, so it has no port.', $env);
+
+        foreach (self::stubsWithAPart() as [$name, , $part]) {
+            $contents = $this->read(ProjectFiles::FILES[$name]);
+
+            $this->assertStringNotContainsString('# the web part', $contents, $name);
+            $this->assertStringContainsString(
+                (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'cli/' . $part)),
+                $contents,
+                $name
+            );
+        }
     }
 
     public function testACorrectSharedConfigCopyGivesTheChosenFlavor(): void
