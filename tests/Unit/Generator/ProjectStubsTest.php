@@ -80,7 +80,6 @@ final class ProjectStubsTest extends TestCase
         'class'               => 'IndexController',
         'cliScript'           => 'cli.php',
         'composePorts'        => '',
-        'controllerNamespace' => 'App\\Controllers',
         'controllerPath'      => 'src/Controllers',
         'crestConstraint'     => '^1.0',
         'databaseEnv'         => '',
@@ -94,6 +93,8 @@ final class ProjectStubsTest extends TestCase
         'dbProvider'          => '',
         'dbUse'               => '',
         'dependsOn'           => '',
+        'dispatcherUseFirst'  => '',
+        'dispatcherUseLast'   => "use Phalcon\\Mvc\\Dispatcher;\n",
         'dockerfileCommand'   => '',
         'documentRoot'        => 'public',
         'dsnCharset'          => ';charset=utf8mb4',
@@ -102,6 +103,8 @@ final class ProjectStubsTest extends TestCase
         'extensionConstraint' => '^5.18',
         'flavor'              => 'adr',
         'front'               => 'AppFront',
+        'handlerNamespace'    => 'App\\Controllers',
+        'handlers'            => 'controllers',
         'implicitView'        => '',
         'jsonNamespace'       => 'App',
         'models'              => '',
@@ -122,7 +125,6 @@ final class ProjectStubsTest extends TestCase
         'seed'                => 'Get',
         'service'             => 'app',
         'source'              => 'src',
-        'taskNamespace'       => 'App\\Tasks',
         'taskPath'            => 'src/Tasks',
         'templateEngine'      => '',
         'v5'                  => '',
@@ -191,15 +193,14 @@ final class ProjectStubsTest extends TestCase
         yield 'adr/project-provider-db' => ['adr', 'project-provider-db'];
         yield 'adr/project-provider-db-sqlite' => ['adr', 'project-provider-db-sqlite'];
         yield 'cli/project-front' => ['cli', 'project-front'];
-        yield 'cli/project-provider-dispatcher' => ['cli', 'project-provider-dispatcher'];
         yield 'mvc/project-front' => ['mvc', 'project-front'];
         yield 'mvc/project-none-controller' => ['mvc', 'project-none-controller'];
         yield 'mvc/project-phtml-provider' => ['mvc', 'project-phtml-provider'];
-        yield 'mvc/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
         yield 'mvc/project-provider-url' => ['mvc', 'project-provider-url'];
         yield 'mvc/project-volt-provider' => ['mvc', 'project-volt-provider'];
         yield 'shared/project-provider-db' => ['mvc', 'project-provider-db'];
         yield 'shared/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
+        yield 'shared/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
     }
 
     /**
@@ -225,13 +226,11 @@ final class ProjectStubsTest extends TestCase
         yield 'adr/project-provider-db-sqlite' => ['adr', 'project-provider-db-sqlite'];
         yield 'cli/project-cli' => ['cli', 'project-cli'];
         yield 'cli/project-front' => ['cli', 'project-front'];
-        yield 'cli/project-provider-dispatcher' => ['cli', 'project-provider-dispatcher'];
         yield 'mvc/project-front' => ['mvc', 'project-front'];
         yield 'mvc/project-none-controller' => ['mvc', 'project-none-controller'];
         yield 'mvc/project-phtml-index' => ['mvc', 'project-phtml-index'];
         yield 'mvc/project-phtml-layout' => ['mvc', 'project-phtml-layout'];
         yield 'mvc/project-phtml-provider' => ['mvc', 'project-phtml-provider'];
-        yield 'mvc/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
         yield 'mvc/project-provider-url' => ['mvc', 'project-provider-url'];
         yield 'mvc/project-volt-provider' => ['mvc', 'project-volt-provider'];
         yield 'shared/project-config' => ['adr', 'project-config'];
@@ -239,6 +238,7 @@ final class ProjectStubsTest extends TestCase
         yield 'shared/project-index' => ['adr', 'project-index'];
         yield 'shared/project-provider-db' => ['mvc', 'project-provider-db'];
         yield 'shared/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
+        yield 'shared/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
     }
 
     /**
@@ -381,6 +381,17 @@ final class ProjectStubsTest extends TestCase
 
         $this->assertSame('shared/' . $name, $catalog->list('mvc')->entry($name));
         $this->assertSame('shared/' . $name, $catalog->list('cli')->entry($name));
+    }
+
+    public function testMvcAndCliShareTheDispatcherStub(): void
+    {
+        // ADR has no dispatcher provider.
+        $catalog = new Catalog(Paths::stubs());
+        $name    = 'project-provider-dispatcher';
+
+        $this->assertSame('shared/' . $name, $catalog->list('mvc')->entry($name));
+        $this->assertSame('shared/' . $name, $catalog->list('cli')->entry($name));
+        $this->assertNull($catalog->list('adr')->entry($name));
     }
 
     /**
@@ -529,19 +540,18 @@ final class ProjectStubsTest extends TestCase
                 'shared/project-launcher',
                 'shared/project-provider-db-sqlite',
                 'shared/project-provider-db',
+                'shared/project-provider-dispatcher',
                 'cli/project-cli',
                 'cli/project-compose-ports',
                 'cli/project-dockerfile-command',
                 'cli/project-env-port',
                 'cli/project-front',
-                'cli/project-provider-dispatcher',
                 'cli/project-readme',
                 'mvc/project-front',
                 'mvc/project-none-controller',
                 'mvc/project-phtml-index',
                 'mvc/project-phtml-layout',
                 'mvc/project-phtml-provider',
-                'mvc/project-provider-dispatcher',
                 'mvc/project-provider-url',
                 'mvc/project-readme',
                 'mvc/project-volt-index',

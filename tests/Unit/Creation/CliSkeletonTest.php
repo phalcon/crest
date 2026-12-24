@@ -102,14 +102,17 @@ final class CliSkeletonTest extends TestCase
     {
         $this->assertSame(
             [
-                'cliScript'         => 'cli.php',
-                'dbProvider'        => '',
-                'dbUse'             => '',
-                'providerNamespace' => 'Acme\\Shop\\Providers',
-                'providerPath'      => 'src/Providers',
-                'seed'              => 'MainTask',
-                'taskNamespace'     => 'Acme\\Shop\\Tasks',
-                'taskPath'          => 'src/Tasks',
+                'cliScript'          => 'cli.php',
+                'dbProvider'         => '',
+                'dbUse'              => '',
+                'dispatcherUseFirst' => "use Phalcon\\Cli\\Dispatcher;\n",
+                'dispatcherUseLast'  => '',
+                'handlerNamespace'   => 'Acme\\Shop\\Tasks',
+                'handlers'           => 'tasks',
+                'providerNamespace'  => 'Acme\\Shop\\Providers',
+                'providerPath'       => 'src/Providers',
+                'seed'               => 'MainTask',
+                'taskPath'           => 'src/Tasks',
             ],
             (new CliSkeleton())->values($this->answers())
         );

@@ -69,6 +69,33 @@ final class NewCommandTest extends TestCase
     }
 
     /**
+     * The lines of the dispatcher of each flavor that differ (#187): the
+     * namespace line to the end of the comment of the class, and the
+     * default namespace. The text of each flavor before the shared stub.
+     *
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function dispatchers(): iterable
+    {
+        yield 'mvc' => [
+            'mvc',
+            "namespace App\\Providers;\n\n"
+            . "use Phalcon\\Di\\DiInterface;\nuse Phalcon\\Di\\ServiceProviderInterface;\n"
+            . "use Phalcon\\Mvc\\Dispatcher;\n\n"
+            . "/**\n * The dispatcher. It finds the controllers in App\\Controllers.\n */\n",
+            'App\\Controllers',
+        ];
+        yield 'cli' => [
+            'cli',
+            "namespace App\\Providers;\n\n"
+            . "use Phalcon\\Cli\\Dispatcher;\n"
+            . "use Phalcon\\Di\\DiInterface;\nuse Phalcon\\Di\\ServiceProviderInterface;\n\n"
+            . "/**\n * The dispatcher. It finds the tasks in App\\Tasks.\n */\n",
+            'App\\Tasks',
+        ];
+    }
+
+    /**
      * A copy from before #85 drops the templateEngine key of a Volt
      * project.
      *
@@ -430,6 +457,20 @@ final class NewCommandTest extends TestCase
         $this->assertDirectoryDoesNotExist($this->root . '/my-app');
     }
 
+    public function testAnMvcCopyOfTheDispatcherInTheSharedFolderStopsACliProject(): void
+    {
+        // CLI has no namespace of controllers, so it never gets the dispatcher
+        // of MVC.
+        $copy = $this->publishOldDispatcher('shared');
+
+        $this->assertSame(1, $this->runCommand(['my-app', '--flavor', 'cli']));
+        $this->assertStringContainsString(
+            $copy . ' has no value for {{ controllerNamespace }}',
+            $this->readStderr()
+        );
+        $this->assertDirectoryDoesNotExist($this->root . '/my-app');
+    }
+
     public function testAnMvcProjectGetsEveryFile(): void
     {
         $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'mvc']));
@@ -509,6 +550,26 @@ final class NewCommandTest extends TestCase
             $this->readStderr()
         );
         $this->assertDirectoryDoesNotExist($this->root . '/my-app');
+    }
+
+    public function testAnOldMvcCopyOfTheDispatcherStillWorks(): void
+    {
+        // A copy from 2.0 in mvc/ has {{ controllerNamespace }}: MVC keeps
+        // the value.
+        $this->publishOldDispatcher('mvc');
+
+        $this->assertSame(0, $this->runCommand(['my-app']), $this->readStderr());
+
+        $contents = $this->read('src/Providers/DispatcherProvider.php');
+
+        $this->assertStringContainsString(
+            " * The copy of 2.0. It finds the controllers in App\\Controllers.\n",
+            $contents
+        );
+        $this->assertStringContainsString(
+            "            \$dispatcher->setDefaultNamespace('App\\Controllers');\n",
+            $contents
+        );
     }
 
     public function testAnOldPublishedConfigStubStopsBeforeAnyWrite(): void
@@ -980,6 +1041,22 @@ final class NewCommandTest extends TestCase
     public function testDefinitionNamesItselfNew(): void
     {
         $this->assertSame('new', (new NewCommand())->define()->getName());
+    }
+
+    /**
+     * @dataProvider dispatchers
+     */
+    public function testEachFlavorGetsItsDispatcher(string $flavor, string $head, string $namespace): void
+    {
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', $flavor]), $this->readStderr());
+
+        $contents = $this->read('src/Providers/DispatcherProvider.php');
+
+        $this->assertStringContainsString($head, $contents);
+        $this->assertStringContainsString(
+            "            \$dispatcher->setDefaultNamespace('" . $namespace . "');\n",
+            $contents
+        );
     }
 
     /**
@@ -1984,6 +2061,43 @@ final class NewCommandTest extends TestCase
                 '{{ ' . $placeholder . ' }}',
                 (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/' . $part)),
                 (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/' . $name))
+            )
+        );
+
+        return $copy;
+    }
+
+    /**
+     * Publishes the text of 2.0 of the MVC dispatcher (#187) into a folder of
+     * the overrides: the packaged shared stub with the MVC text in place of
+     * its placeholders, and a mark in the comment of the class. Gives the
+     * path of the copy.
+     */
+    private function publishOldDispatcher(string $folder): string
+    {
+        $copy = StubPaths::overridePath($this->root, $folder . '/project-provider-dispatcher');
+
+        mkdir(dirname($copy), 0o775, true);
+        file_put_contents(
+            $copy,
+            str_replace(
+                [
+                    '{{ dispatcherUseFirst }}',
+                    '{{ dispatcherUseLast }}',
+                    '{{ handlers }}',
+                    '{{ handlerNamespace }}',
+                    ' * The dispatcher.',
+                ],
+                [
+                    '',
+                    "use Phalcon\\Mvc\\Dispatcher;\n",
+                    'controllers',
+                    '{{ controllerNamespace }}',
+                    ' * The copy of 2.0.',
+                ],
+                (string) file_get_contents(
+                    StubPaths::packagedPath(Paths::stubs(), 'shared/project-provider-dispatcher')
+                )
             )
         );
 

@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace {{ providerNamespace }};
 
-use Phalcon\Cli\Dispatcher;
-use Phalcon\Di\DiInterface;
+{{ dispatcherUseFirst }}use Phalcon\Di\DiInterface;
 use Phalcon\Di\ServiceProviderInterface;
-
+{{ dispatcherUseLast }}
 /**
- * The dispatcher. It finds the tasks in {{ taskNamespace }}.
+ * The dispatcher. It finds the {{ handlers }} in {{ handlerNamespace }}.
  */
 final class DispatcherProvider implements ServiceProviderInterface
 {
@@ -19,7 +18,7 @@ final class DispatcherProvider implements ServiceProviderInterface
         // and a static closure gives a warning there.
         $di->setShared('dispatcher', function (): Dispatcher {
             $dispatcher = new Dispatcher();
-            $dispatcher->setDefaultNamespace('{{ taskNamespace }}');
+            $dispatcher->setDefaultNamespace('{{ handlerNamespace }}');
 
             return $dispatcher;
         });

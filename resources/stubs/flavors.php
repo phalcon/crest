@@ -72,7 +72,6 @@ return [
         'cli/project-dockerfile-command',
         'cli/project-env-port',
         'cli/project-front',
-        'cli/project-provider-dispatcher',
         'cli/project-readme',
         'cli/task',
         'shared/command',
@@ -102,6 +101,7 @@ return [
         'shared/project-launcher',
         'shared/project-provider-db',
         'shared/project-provider-db-sqlite',
+        'shared/project-provider-dispatcher',
         'shared/provider',
     ],
     'mvc' => [
@@ -122,7 +122,6 @@ return [
         'mvc/project-phtml-index',
         'mvc/project-phtml-layout',
         'mvc/project-phtml-provider',
-        'mvc/project-provider-dispatcher',
         'mvc/project-provider-url',
         'mvc/project-readme',
         'mvc/project-volt-index',
@@ -169,6 +168,7 @@ return [
         'shared/project-launcher',
         'shared/project-provider-db',
         'shared/project-provider-db-sqlite',
+        'shared/project-provider-dispatcher',
         'shared/provider',
     ],
 ];

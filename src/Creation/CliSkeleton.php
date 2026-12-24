@@ -80,19 +80,26 @@ final class CliSkeleton implements Skeleton
         ];
     }
 
+    /**
+     * The dispatcher stub is the same for MVC and CLI (#187). Phalcon\Cli
+     * sorts before Phalcon\Di, so its use line is the first one.
+     */
     public function values(Answers $answers): array
     {
         return [
-            'cliScript'         => Layout::CLI_SCRIPT,
-            'dbProvider'        => $this->dbProvider($answers->database),
-            'dbUse'             => DatabaseChoice::NONE === $answers->database
+            'cliScript'          => Layout::CLI_SCRIPT,
+            'dbProvider'         => $this->dbProvider($answers->database),
+            'dbUse'              => DatabaseChoice::NONE === $answers->database
                 ? ''
                 : 'use ' . $this->providerNamespace($answers) . "\\DbProvider;\n",
-            'providerNamespace' => $this->providerNamespace($answers),
-            'providerPath'      => $this->path('provider'),
-            'seed'              => self::SEED,
-            'taskNamespace'     => $this->taskNamespace($answers),
-            'taskPath'          => $this->path('task'),
+            'dispatcherUseFirst' => "use Phalcon\\Cli\\Dispatcher;\n",
+            'dispatcherUseLast'  => '',
+            'handlerNamespace'   => $this->taskNamespace($answers),
+            'handlers'           => 'tasks',
+            'providerNamespace'  => $this->providerNamespace($answers),
+            'providerPath'       => $this->path('provider'),
+            'seed'               => self::SEED,
+            'taskPath'           => $this->path('task'),
         ];
     }
 
