@@ -243,10 +243,10 @@ final class StubContractsTest extends TestCase
     }
 
     /**
-     * Every packaged stub that a project of one of FLAVORS renders: the flavor
-     * folders and the shared folder, as the lookup sees them. The key is
-     * `<folder>/<name>`, so each stub is in the list one time, also a shared
-     * stub that each flavor finds.
+     * Every packaged stub that a project of one of FLAVORS renders: the
+     * entries of the list of each flavor. The key is the entry
+     * (`<folder>/<name>`), so each stub is in the result one time, also a
+     * shared stub that the list of each flavor names.
      *
      * @return array<string, array{string, string}> The flavor and the name
      */
