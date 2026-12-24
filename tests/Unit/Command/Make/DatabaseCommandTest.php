@@ -410,7 +410,7 @@ final class DatabaseCommandTest extends TestCase
 
     public function testSqliteInACliProject(): void
     {
-        // The CLI copy of the MVC provider, and the MVC form of the
+        // The provider that CLI shares with MVC, and the MVC form of the
         // guidance: the front of a CLI project has providers() (#12).
         $this->writeCrestPhp("['flavor' => 'cli', 'bootstrap' => 'App\\AppFront']");
 
