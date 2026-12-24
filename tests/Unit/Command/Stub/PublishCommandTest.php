@@ -728,8 +728,9 @@ final class PublishCommandTest extends TestCase
 
         // The folder and the whole file name: without `.stub`, `action` sorts
         // before `action-view` in byte order too, and the test would prove
-        // nothing. The ADR stubs come first, then the shared ones.
-        preg_match_all('#/((?:adr|shared)/[a-z-]+\.stub)$#m', $this->readStdout(), $matches);
+        // nothing. The ADR stubs come first, then the shared ones. On Windows
+        // a line ends with \r\n.
+        preg_match_all('#/((?:adr|shared)/[a-z-]+\.stub)\r?$#m', $this->readStdout(), $matches);
 
         $published = $matches[1];
         $sorted    = $published;
@@ -775,7 +776,8 @@ final class PublishCommandTest extends TestCase
 
         $this->assertSame(0, $status, $this->readStderr());
 
-        preg_match_all('#/resources/stubs/([a-z]+/[a-z]+\.stub)$#m', $this->readStdout(), $matches);
+        // On Windows a line ends with \r\n.
+        preg_match_all('#/resources/stubs/([a-z]+/[a-z]+\.stub)\r?$#m', $this->readStdout(), $matches);
 
         $this->assertSame(['adr/action.stub', 'tasks/task.stub', 'shared/model.stub'], $matches[1]);
     }
