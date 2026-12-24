@@ -31,10 +31,16 @@ crest stub:publish project-front --flavor=cli
 
 The project stubs that more than one flavor uses are in `resources/stubs/shared/`, and a publish puts them there. A copy in `resources/stubs/<flavor>/` wins over the shared copy for that flavor, and a publish of the shared copy prints a note that names it. Crest looks for a project stub in the order of [Custom stubs](/2.1/stubs). When the flavor does not have the stub and another flavor does, the error names the option to use, for example `pass --flavor=mvc`.
 
-`crest init` and `crest make:database` also read project stubs, from the project root, for example `project-config` and `project-provider-db`. To change such a stub for a project, publish it in the project root. Without `--flavor`, the publish takes the flavor of the `crest.php` of the project, so the copy goes where these commands read it:
+`crest init` and `crest make:database` also read project stubs, from the project root, for example `project-config` and `project-provider-db`. To change such a stub for a project, publish it in the project root. Without `--flavor`, the publish takes the flavor of the `crest.php` of the project, so the copy goes where `make:database` reads it:
 
 ```bash
 crest stub:publish project-provider-db
+```
+
+Before `crest init`, the project has no `crest.php`, so the default is `mvc`. For `crest init` in a project that is not MVC, give the flavor:
+
+```bash
+crest stub:publish project-provider-db --flavor=adr
 ```
 
 A CLI project has no web server. `project-compose`, `project-dockerfile` and `project-env` are one file for all flavors, in `resources/stubs/shared/`. The lines that are not the same for each flavor come from a part: `project-compose-ports`, `project-dockerfile-command` and `project-env-port`. The lists of ADR and MVC name the shared part, with the port and the web server. The list of CLI names its own part, in `resources/stubs/cli/`. Thus a shared copy of one of the three stubs changes all flavors, and a copy of a part changes only the flavors whose list names it.

@@ -65,8 +65,8 @@ use function usort;
  * A project stub goes into the folder of --directory or the working directory,
  * where `new` reads it. --flavor gives its flavor, as for `new`. Without
  * --flavor, the flavor is the one of the crest.php in that folder, because
- * init and make:database read project stubs from the project root with that
- * flavor; a folder with no crest.php gives mvc. For the other stubs, the
+ * make:database reads project stubs from the project root with that flavor;
+ * a folder with no crest.php gives mvc, also a project before init. For the other stubs, the
  * flavor comes from crest.php, and --flavor is an error.
  */
 final class PublishCommand extends ProjectCommand
@@ -119,8 +119,8 @@ final class PublishCommand extends ProjectCommand
 
         // A project stub goes into the folder where `new` reads it. --flavor
         // gives its flavor, as for `new`. Without it, the flavor of the
-        // crest.php in that folder: in a project, init and make:database read
-        // project stubs with that flavor (#187).
+        // crest.php in that folder: in a project, make:database reads project
+        // stubs with that flavor (#187).
         if (true === str_starts_with($name, Stub::PROJECT_PREFIX)) {
             $root   = ProjectName::parent($input);
             $flavor = Skeletons::for($given ?? $this->folderFlavor($root))->flavor()->value;
