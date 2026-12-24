@@ -20,8 +20,13 @@ use Crest\Command\Stub\PublishCommand;
 use Crest\Paths;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\GeneratesInAScratchProject;
+use FilesystemIterator;
 use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 
+use function array_map;
 use function basename;
 use function chdir;
 use function dirname;
@@ -30,9 +35,13 @@ use function file_put_contents;
 use function mkdir;
 use function preg_match_all;
 use function sort;
+use function str_replace;
 use function str_starts_with;
+use function strlen;
+use function substr;
 use function unlink;
 
+use const DIRECTORY_SEPARATOR;
 use const PHP_EOL;
 
 final class PublishCommandTest extends TestCase
@@ -551,15 +560,38 @@ final class PublishCommandTest extends TestCase
 
         $this->assertSame(0, $this->runCommand([]), $this->readStderr());
 
-        $stub = new Stub(Paths::stubs(), $flavor, $this->root);
+        $entries = $this->listedStubs($flavor);
+        $stub    = new Stub(Paths::stubs(), $flavor, $this->root);
 
-        foreach ($this->listedStubs($flavor) as $entry) {
+        foreach ($entries as $entry) {
             $this->assertSame(
                 StubPaths::overridePath($this->root, $entry),
                 $stub->resolve(basename($entry)),
                 $flavor . ': ' . $entry
             );
         }
+
+        // The publish writes no other file: the lookup does not read a copy
+        // of a stub that the list of the flavor does not name.
+        $prefix = $this->root . '/resources/stubs/';
+        $files  = [];
+
+        /** @var SplFileInfo $file */
+        foreach (
+            new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($prefix, FilesystemIterator::SKIP_DOTS)
+            ) as $file
+        ) {
+            // The names with '/' on each OS.
+            $files[] = str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($prefix)));
+        }
+
+        $expected = array_map(static fn (string $entry): string => $entry . '.stub', $entries);
+
+        sort($files);
+        sort($expected);
+
+        $this->assertSame($expected, $files, $flavor);
     }
 
     public function testEveryPackagedAdrStubIsPublished(): void
