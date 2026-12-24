@@ -564,8 +564,8 @@ final class PublishCommandTest extends TestCase
 
     public function testEveryPackagedAdrStubIsPublished(): void
     {
-        // Asserted against the packaged directory rather than a hardcoded list,
-        // so a stub added later is covered without touching this test - and a
+        // Asserted against the list of adr in flavors.php, not a list in this
+        // test, so a stub added later is covered without touching this test - and a
         // stub that stops being published fails it.
         $status = $this->runCommand([]);
 
