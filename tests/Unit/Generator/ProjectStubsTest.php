@@ -198,6 +198,17 @@ final class ProjectStubsTest extends TestCase
     }
 
     /**
+     * The stubs of the database provider that MVC and CLI share.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function databaseProviders(): iterable
+    {
+        yield 'project-provider-db' => ['project-provider-db'];
+        yield 'project-provider-db-sqlite' => ['project-provider-db-sqlite'];
+    }
+
+    /**
      * The project stubs that import classes.
      *
      * @return iterable<string, array{string, string}>
@@ -208,17 +219,15 @@ final class ProjectStubsTest extends TestCase
         yield 'adr/project-provider-db' => ['adr', 'project-provider-db'];
         yield 'adr/project-provider-db-sqlite' => ['adr', 'project-provider-db-sqlite'];
         yield 'cli/project-front' => ['cli', 'project-front'];
-        yield 'cli/project-provider-db' => ['cli', 'project-provider-db'];
-        yield 'cli/project-provider-db-sqlite' => ['cli', 'project-provider-db-sqlite'];
         yield 'cli/project-provider-dispatcher' => ['cli', 'project-provider-dispatcher'];
         yield 'mvc/project-front' => ['mvc', 'project-front'];
         yield 'mvc/project-none-controller' => ['mvc', 'project-none-controller'];
         yield 'mvc/project-phtml-provider' => ['mvc', 'project-phtml-provider'];
-        yield 'mvc/project-provider-db' => ['mvc', 'project-provider-db'];
-        yield 'mvc/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
         yield 'mvc/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
         yield 'mvc/project-provider-url' => ['mvc', 'project-provider-url'];
         yield 'mvc/project-volt-provider' => ['mvc', 'project-volt-provider'];
+        yield 'shared/project-provider-db' => ['mvc', 'project-provider-db'];
+        yield 'shared/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
     }
 
     /**
@@ -231,22 +240,20 @@ final class ProjectStubsTest extends TestCase
         yield 'adr/project-provider-db-sqlite' => ['adr', 'project-provider-db-sqlite'];
         yield 'cli/project-cli' => ['cli', 'project-cli'];
         yield 'cli/project-front' => ['cli', 'project-front'];
-        yield 'cli/project-provider-db' => ['cli', 'project-provider-db'];
-        yield 'cli/project-provider-db-sqlite' => ['cli', 'project-provider-db-sqlite'];
         yield 'cli/project-provider-dispatcher' => ['cli', 'project-provider-dispatcher'];
         yield 'mvc/project-front' => ['mvc', 'project-front'];
         yield 'mvc/project-none-controller' => ['mvc', 'project-none-controller'];
         yield 'mvc/project-phtml-index' => ['mvc', 'project-phtml-index'];
         yield 'mvc/project-phtml-layout' => ['mvc', 'project-phtml-layout'];
         yield 'mvc/project-phtml-provider' => ['mvc', 'project-phtml-provider'];
-        yield 'mvc/project-provider-db' => ['mvc', 'project-provider-db'];
-        yield 'mvc/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
         yield 'mvc/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
         yield 'mvc/project-provider-url' => ['mvc', 'project-provider-url'];
         yield 'mvc/project-volt-provider' => ['mvc', 'project-volt-provider'];
         yield 'shared/project-config' => ['adr', 'project-config'];
         yield 'shared/project-htrouter' => ['adr', 'project-htrouter'];
         yield 'shared/project-index' => ['adr', 'project-index'];
+        yield 'shared/project-provider-db' => ['mvc', 'project-provider-db'];
+        yield 'shared/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
     }
 
     /**
@@ -362,6 +369,17 @@ final class ProjectStubsTest extends TestCase
     }
 
     /**
+     * @dataProvider databaseProviders
+     */
+    public function testMvcAndCliShareTheDatabaseProviderStubs(string $name): void
+    {
+        $catalog = new Catalog(Paths::stubs());
+
+        $this->assertSame('shared/' . $name, $catalog->list('mvc')->entry($name));
+        $this->assertSame('shared/' . $name, $catalog->list('cli')->entry($name));
+    }
+
+    /**
      * @dataProvider projectStubs
      */
     public function testNoPlaceholderIsLeftUnrendered(string $flavor, string $name): void
@@ -400,18 +418,6 @@ final class ProjectStubsTest extends TestCase
             str_replace($web, $cli, $shared),
             (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'cli/' . $name))
         );
-    }
-
-    public function testTheCliProviderStubsAreTheMvcStubs(): void
-    {
-        // Copies, not moves (design 7.8): a provider that a team published
-        // for MVC does not reach a CLI project.
-        foreach (['project-provider-db', 'project-provider-db-sqlite'] as $name) {
-            $this->assertFileEquals(
-                StubPaths::packagedPath(Paths::stubs(), 'mvc/' . $name),
-                StubPaths::packagedPath(Paths::stubs(), 'cli/' . $name)
-            );
-        }
     }
 
     public function testTheComposerStubRendersToValidJson(): void
@@ -528,13 +534,13 @@ final class ProjectStubsTest extends TestCase
                 'shared/project-htrouter',
                 'shared/project-index',
                 'shared/project-launcher',
+                'shared/project-provider-db-sqlite',
+                'shared/project-provider-db',
                 'cli/project-cli',
                 'cli/project-compose',
                 'cli/project-dockerfile',
                 'cli/project-env',
                 'cli/project-front',
-                'cli/project-provider-db-sqlite',
-                'cli/project-provider-db',
                 'cli/project-provider-dispatcher',
                 'cli/project-readme',
                 'mvc/project-front',
@@ -542,8 +548,6 @@ final class ProjectStubsTest extends TestCase
                 'mvc/project-phtml-index',
                 'mvc/project-phtml-layout',
                 'mvc/project-phtml-provider',
-                'mvc/project-provider-db-sqlite',
-                'mvc/project-provider-db',
                 'mvc/project-provider-dispatcher',
                 'mvc/project-provider-url',
                 'mvc/project-readme',

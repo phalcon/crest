@@ -27,6 +27,7 @@ use function array_values;
 use function basename;
 use function count;
 use function dirname;
+use function file_get_contents;
 use function glob;
 use function sort;
 use function str_starts_with;
@@ -103,6 +104,24 @@ final class PackagedListsTest extends TestCase
 
         $this->assertNotSame([], $files);
         $this->assertSame([], array_values(array_diff($files, array_merge(...array_values($this->entries())))));
+    }
+
+    public function testNoTwoPackagedFilesHaveTheSameContent(): void
+    {
+        // A copy holds the same knowledge as its source, so a change of one
+        // must also be made in the other (design section 6).
+        $paths  = glob(Paths::stubs() . '/*/*.stub') ?: [];
+        $groups = [];
+
+        foreach ($paths as $path) {
+            $groups[(string) file_get_contents($path)][] = basename(dirname($path)) . '/' . basename($path, '.stub');
+        }
+
+        $this->assertNotSame([], $paths);
+        $this->assertSame(
+            [],
+            array_values(array_filter($groups, static fn (array $files): bool => count($files) > 1))
+        );
     }
 
     public function testTheAdrListHasNoModelStub(): void
