@@ -5,11 +5,11 @@ description: "Change the templates that Crest fills in: copy a stub into your pr
 
 A stub is a template that Crest fills in (see [Stubs](/2.1/how-crest-works#stubs)). To change a stub, copy it into `resources/stubs/<flavor>/` in your project. Crest then uses your copy, not the packaged stub. A stub that all flavors use, for example `command.stub`, is in `resources/stubs/shared/`. The MVC stubs of models and providers are in the shared folder too, so that other flavors can use them: a publish puts them in `resources/stubs/shared/`. The same is true for the text that tells you how to register the database provider. The stubs of the database provider of MVC and CLI (`project-provider-db`, `project-provider-db-sqlite`) and the stub of the dispatcher (`project-provider-dispatcher`) are in the shared folder too, so a copy that you publish changes MVC and CLI projects. ADR keeps its own stubs of providers and the database. A CLI project uses the shared stubs of models and providers. Its stubs of tasks, and its parts of the Docker files, are in `resources/stubs/cli/`. A copy in `resources/stubs/mvc/`, for example one that you published before 2.1, still wins for an MVC project, and a publish of the shared copy prints a note that names it. Each flavor has a list of the stubs that it uses, in `resources/stubs/flavors.php` of the package. The list gives the file of each stub, for example `shared/model`. Crest looks for a stub in this order: your `resources/stubs/<flavor>/`, your copy of the file of the list (for example `resources/stubs/shared/model.stub`), then the file in the package. Thus a shared copy changes only the flavors whose list names the shared file. A stub that no list names, for example a guidance text that you add for `make:responder` (`fragment-guidance-responder.stub`), works only in your `resources/stubs/<flavor>/`. `crest stub:publish` copies the stubs of the list of the flavor, each into the folder where Crest looks for it.
 
-`stub:publish` copies a `project-*` stub, which `new` uses, only when you give its name. See [Project stubs](#project-stubs).
+`stub:publish` copies a `project-*` stub, which `new`, `init` and `make:database` use, only when you give its name. See [Project stubs](#project-stubs).
 
 ## Project stubs
 
-`crest new` writes the files of a project from the `project-*` stubs (see [Creating a project](/2.1/creating-a-project)). To change them, publish them by name in the folder that the project goes into (the working directory, or `--directory`), then edit the copies. For example, `project-front` is the stub of the front controller. A project stub needs no `crest.php`. `--flavor` gives its flavor, as for `new`; the default is `mvc`:
+`crest new` writes the files of a project from the `project-*` stubs (see [Creating a project](/2.1/creating-a-project)). To change them, publish them by name in the folder that the project goes into (the working directory, or `--directory`), then edit the copies. For example, `project-front` is the stub of the front controller. A project stub needs no `crest.php`. `--flavor` gives its flavor, as for `new`. Without `--flavor`, the flavor is the one of the `crest.php` in that folder, or `mvc` when the folder has no `crest.php`:
 
 **MVC**
 
@@ -31,6 +31,12 @@ crest stub:publish project-front --flavor=cli
 
 The project stubs that more than one flavor uses are in `resources/stubs/shared/`, and a publish puts them there. A copy in `resources/stubs/<flavor>/` wins over the shared copy for that flavor, and a publish of the shared copy prints a note that names it. Crest looks for a project stub in the order of [Custom stubs](/2.1/stubs). When the flavor does not have the stub and another flavor does, the error names the option to use, for example `pass --flavor=mvc`.
 
+`crest init` and `crest make:database` also read project stubs, from the project root, for example `project-config` and `project-provider-db`. To change such a stub for a project, publish it in the project root. Without `--flavor`, the publish takes the flavor of the `crest.php` of the project, so the copy goes where these commands read it:
+
+```bash
+crest stub:publish project-provider-db
+```
+
 A CLI project has no web server. `project-compose`, `project-dockerfile` and `project-env` are one file for all flavors, in `resources/stubs/shared/`. The lines that are not the same for each flavor come from a part: `project-compose-ports`, `project-dockerfile-command` and `project-env-port`. The lists of ADR and MVC name the shared part, with the port and the web server. The list of CLI names its own part, in `resources/stubs/cli/`. Thus a shared copy of one of the three stubs changes all flavors, and a copy of a part changes only the flavors whose list names it.
 
 To change a part of a CLI project, publish the CLI part. A publish with `--flavor=cli` puts it in `resources/stubs/cli/`:
@@ -41,7 +47,7 @@ crest stub:publish project-compose-ports --flavor=cli
 
 A copy of `project-compose`, `project-dockerfile` or `project-env` that you published before 2.1 has the lines of the web flavors, and not the placeholder of the part. It still works for ADR and MVC. Crest does not use a part with such a copy, so a part that you publish has no effect: to use the part, publish the main stub again. For a CLI project, `crest new` stops before it writes a file, and the error tells you to publish the stub again. The publish puts the new copy in `resources/stubs/shared/`, and a copy in `resources/stubs/cli/` still wins for CLI. Thus, if the error names a copy in `resources/stubs/cli/`, delete that copy, and make your changes in the new copy in `resources/stubs/shared/`. When you make your changes again in a new copy of a main stub, a change to the lines of the port or the command goes in the part. Publish the part by name, for example `crest stub:publish project-compose-ports --flavor=mvc`, and change it there.
 
-A publish with no name leaves the project stubs out, because they do nothing inside a project. It also leaves the fragment stubs (`fragment-*`) out. They hold pieces of the framework API and the guidance text that the generators print. A copy of a fragment does not get the changes of later releases. Publish a fragment by name to change it.
+A publish with no name leaves the project stubs out. It also leaves the fragment stubs (`fragment-*`) out. They hold pieces of the framework API and the guidance text that the generators print. A copy of a fragment does not get the changes of later releases. Publish a fragment by name to change it.
 
 You can change each project stub on its own. The names that the stubs and Crest must agree on come from these placeholders:
 
