@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Crest\Command\Stub;
 
+use Crest\Catalog\Catalog;
 use Crest\Catalog\StubPaths;
 use Crest\Command\Exceptions\FlavorOnlyForProjectStubs;
 use Crest\Command\Exceptions\NotAStubName;
@@ -29,14 +30,16 @@ use Crest\Flavor\Flavor;
 use Crest\Flavor\Flavors;
 use Crest\Paths;
 use Crest\Stub\ArtifactWriter;
-use Crest\Stub\PackagedStubs;
 use Crest\Stub\Stub;
 
+use function basename;
 use function file_get_contents;
 use function is_file;
 use function preg_match;
 use function sprintf;
 use function str_starts_with;
+use function strcmp;
+use function usort;
 
 /**
  * Copies packaged stubs into the project so they can be edited.
@@ -47,12 +50,14 @@ use function str_starts_with;
  * what makes the mechanism discoverable.
  *
  * Renders nothing, so it is the one generator-adjacent command with no stub of
- * its own and no flavor-specific behavior beyond which directories it reads.
+ * its own. The list of the flavor gives the stubs to copy. Each copy goes to
+ * the path that the lookup reads for the file of the list, for example
+ * resources/stubs/shared/model.stub.
  *
- * A shared stub goes into the shared folder of the project. When the flavor
- * folder of the project has a copy with the same name, that copy wins, and the
- * command prints a note that names it: an edit of the shared copy has no
- * effect then.
+ * When the flavor folder of the project has a copy with the same name, and
+ * the file of the list is in another folder, the copy in the flavor folder
+ * wins. The command prints a note that names it: an edit of the new copy has
+ * no effect then.
  *
  * A project stub goes into the directory that `new` reads. That directory is
  * not a project yet, so --flavor gives the flavor of the stub, as it does for
@@ -101,8 +106,9 @@ final class PublishCommand extends ProjectCommand
             $flavor = $config->flavor()->value;
         }
 
-        foreach ($this->sources($flavor, $name) as $stub => $folder) {
-            $target = StubPaths::overridePath($root, $folder . '/' . $stub);
+        foreach ($this->sources($flavor, $name) as $entry) {
+            $stub   = basename($entry);
+            $target = StubPaths::overridePath($root, $entry);
 
             if (true === is_file($target) && false === $force) {
                 $output->line(
@@ -111,17 +117,17 @@ final class PublishCommand extends ProjectCommand
             } else {
                 ArtifactWriter::write(
                     $target,
-                    (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), $folder . '/' . $stub))
+                    (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), $entry))
                 );
 
                 $output->success(sprintf('Published %s', $target));
             }
 
-            // A copy in the flavor folder of the project wins over the shared
-            // copy, so an edit of the shared copy has no effect.
+            // A copy in the flavor folder of the project wins over the copy of
+            // the file of the list, so an edit of that copy has no effect.
             $winner = StubPaths::overridePath($root, $flavor . '/' . $stub);
 
-            if (Stub::SHARED === $folder && true === is_file($winner)) {
+            if ($winner !== $target && true === is_file($winner)) {
                 $output->line(sprintf('Note: crest uses %s, because the flavor folder comes first', $winner));
             }
         }
@@ -146,14 +152,14 @@ final class PublishCommand extends ProjectCommand
      * that has it is another one. An artifact stub gets its flavor from
      * crest.php, and gets no hint.
      */
-    private function hint(PackagedStubs $packaged, string $name): string
+    private function hint(Catalog $catalog, string $name): string
     {
         if (false === str_starts_with($name, Stub::PROJECT_PREFIX)) {
             return '';
         }
 
         foreach (Skeletons::flavors() as $other) {
-            if (null !== $packaged->folderOf($other, $name)) {
+            if (null !== $catalog->list($other)->entry($name)) {
                 return sprintf('; the %s flavor has it: pass --flavor=%s', $other, $other);
             }
         }
@@ -162,19 +168,20 @@ final class PublishCommand extends ProjectCommand
     }
 
     /**
-     * The packaged stubs this run will copy, name => packaged folder. A stub
-     * goes into the project folder with the same name. The lookup reads the
-     * copy only when the list of the flavor names the stub (Locator).
+     * The entries of the list of the flavor that this run copies. They are in
+     * the byte order of their files, so the output is the same on each
+     * machine: action-view.stub comes before action.stub.
      *
      * Reads the package rather than going through Stub::resolve():
      * resolution prefers a project override, and publishing an already-published
      * stub over itself is not a copy anyone asked for.
      *
-     * @return array<string, string>
+     * @return list<string>
      */
     private function sources(string $flavor, string $name): array
     {
-        $packaged = new PackagedStubs(Paths::stubs());
+        $catalog = new Catalog(Paths::stubs());
+        $list    = $catalog->list($flavor);
 
         if ('' !== $name) {
             // A name is a name, not a path. Without this, `stub:publish
@@ -185,10 +192,9 @@ final class PublishCommand extends ProjectCommand
                 throw new NotAStubName($name);
             }
 
-            $folder = $packaged->folderOf($flavor, $name)
-                ?? throw new StubNotPackaged($flavor, $name, $this->hint($packaged, $name));
-
-            return [$name => $folder];
+            return [
+                $list->entry($name) ?? throw new StubNotPackaged($flavor, $name, $this->hint($catalog, $name)),
+            ];
         }
 
         $found = [];
@@ -198,7 +204,9 @@ final class PublishCommand extends ProjectCommand
         // of the framework API and guidance text, and a copy does not get the
         // changes of later releases. Thus a publish with no name leaves both
         // out. A publish by name still copies them.
-        foreach ($packaged->all($flavor) as $stub => $folder) {
+        foreach ($list->entries() as $entry) {
+            $stub = basename($entry);
+
             if (
                 true === str_starts_with($stub, Stub::PROJECT_PREFIX)
                 || true === str_starts_with($stub, Stub::FRAGMENT_PREFIX)
@@ -206,8 +214,10 @@ final class PublishCommand extends ProjectCommand
                 continue;
             }
 
-            $found[$stub] = $folder;
+            $found[] = $entry;
         }
+
+        usort($found, static fn (string $a, string $b): int => strcmp($a . '.stub', $b . '.stub'));
 
         return $found;
     }

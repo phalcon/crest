@@ -33,6 +33,13 @@ final class StubListTest extends TestCase
         $this->assertNull($list->entry('model'));
     }
 
+    public function testTheEntriesAreInTheOrderOfTheList(): void
+    {
+        $list = new StubList('mvc', ['model' => 'shared/model', 'controller' => 'mvc/controller']);
+
+        $this->assertSame(['shared/model', 'mvc/controller'], $list->entries());
+    }
+
     public function testTheFlavorIsKept(): void
     {
         $this->assertSame('cli', (new StubList('cli', []))->flavor());
