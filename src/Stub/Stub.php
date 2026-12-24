@@ -49,13 +49,6 @@ final class Stub
     public const PROJECT_PREFIX = 'project-';
 
     /**
-     * The folder of the stubs that all flavors use, in the package and in the
-     * project: a stub that is the same in each flavor, for example a crest
-     * command.
-     */
-    public const SHARED = 'shared';
-
-    /**
      * A placeholder: a name between two delimiters, by default `{{ ` and
      * ` }}`. A Volt view has `[[ ` and ` ]]` (#85).
      */
@@ -73,17 +66,6 @@ final class Stub
     {
         $this->flavor  = $flavor;
         $this->locator = new Locator($packagedRoot, $flavor, $projectRoot);
-    }
-
-    /**
-     * The folders of the package, in their order: the flavor folder, then the
-     * shared folder. Only PackagedStubs uses this order, for stub:publish.
-     *
-     * @return list<string>
-     */
-    public static function folders(string $flavor): array
-    {
-        return [$flavor, self::SHARED];
     }
 
     public function flavor(): string

@@ -15,11 +15,11 @@ namespace Crest\Tests\Unit\Generator;
 
 use Crest\Attribute\PropertyName;
 use Crest\Attribute\RelationAlias;
+use Crest\Catalog\Catalog;
 use Crest\Console\PackageVersion;
 use Crest\Generator\Model\PropertyNames;
 use Crest\Generator\Model\RelationAliases;
 use Crest\Paths;
-use Crest\Stub\PackagedStubs;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
 use ParseError;
@@ -48,6 +48,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionNamedType;
 
+use function basename;
 use function class_exists;
 use function enum_exists;
 use function extension_loaded;
@@ -254,8 +255,8 @@ final class StubContractsTest extends TestCase
         $stubs = [];
 
         foreach (self::FLAVORS as $flavor) {
-            foreach ((new PackagedStubs(Paths::stubs()))->all($flavor) as $name => $folder) {
-                $stubs[$folder . '/' . $name] = [$flavor, $name];
+            foreach ((new Catalog(Paths::stubs()))->list($flavor)->entries() as $entry) {
+                $stubs[$entry] = [$flavor, basename($entry)];
             }
         }
 
