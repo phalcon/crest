@@ -49,15 +49,6 @@ final class StubPaths
     }
 
     /**
-     * The path of a folder of stubs in a package. Use it to find all the stubs
-     * of the folder, not one stub.
-     */
-    public static function packagedDirectory(string $packagedRoot, string $folder): string
-    {
-        return rtrim($packagedRoot, '/') . '/' . $folder;
-    }
-
-    /**
      * A stub's location as shipped in a package.
      */
     public static function packagedPath(string $packagedRoot, string $entry): string

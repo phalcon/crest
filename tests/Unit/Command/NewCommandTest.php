@@ -117,7 +117,7 @@ final class NewCommandTest extends TestCase
     {
         // stub:publish puts project-config into the shared folder. The error
         // names the copy that new used, not a copy in the adr folder.
-        $this->publishSteps(['composer install'], Stub::SHARED);
+        $this->publishSteps(['composer install'], 'shared');
 
         $status = $this->runCommand(['my-app']);
 
@@ -218,7 +218,7 @@ final class NewCommandTest extends TestCase
     {
         // A shared copy that a team edited: the flavor is fixed, not the
         // placeholder. The written crest.php then names the wrong flavor.
-        $override = $this->publishConfig(Stub::SHARED, "'{{ flavor }}'", "'adr'");
+        $override = $this->publishConfig('shared', "'{{ flavor }}'", "'adr'");
 
         $status = $this->runCommand(['my-app', '--flavor', 'mvc']);
         $target = $this->root . '/my-app';
@@ -244,7 +244,7 @@ final class NewCommandTest extends TestCase
 
     public function testACorrectSharedConfigCopyGivesTheChosenFlavor(): void
     {
-        $this->publishConfig(Stub::SHARED, '', '');
+        $this->publishConfig('shared', '', '');
 
         $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'mvc']));
         $this->assertStringContainsString("'flavor'    => 'mvc',", $this->read('crest.php'));

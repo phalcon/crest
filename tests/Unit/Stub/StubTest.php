@@ -16,18 +16,13 @@ namespace Crest\Tests\Unit\Stub;
 use Crest\Paths;
 use Crest\Stub\Exceptions\PlaceholderWithoutValue;
 use Crest\Stub\Exceptions\StubNotFound;
-use Crest\Stub\PackagedStubs;
 use Crest\Stub\PlaceholderCheck;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\ScratchDirectory;
 use Crest\Tests\Support\WritesStubLists;
 use PHPUnit\Framework\TestCase;
 
-use function array_keys;
 use function file_put_contents;
-use function setlocale;
-
-use const LC_COLLATE;
 
 final class StubTest extends TestCase
 {
@@ -168,65 +163,6 @@ final class StubTest extends TestCase
         $this->assertSame(
             'X|{{ a }}',
             (new Stub($this->root . '/packaged', 'adr'))->render('view', ['a' => 'X'], '[[ ', ' ]]')
-        );
-    }
-
-    public function testPackagedFolderFallsBackToTheSharedFolder(): void
-    {
-        file_put_contents($this->root . '/packaged/shared/command.stub', 'shared');
-
-        $this->assertSame(Stub::SHARED, (new PackagedStubs($this->root . '/packaged'))->folderOf('adr', 'command'));
-    }
-
-    public function testPackagedFolderIsNullWhenNoFolderHasTheStub(): void
-    {
-        $this->assertNull((new PackagedStubs($this->root . '/packaged'))->folderOf('adr', 'nope'));
-    }
-
-    public function testPackagedFolderPrefersTheFlavorFolder(): void
-    {
-        file_put_contents($this->root . '/packaged/adr/command.stub', 'flavor');
-        file_put_contents($this->root . '/packaged/shared/command.stub', 'shared');
-
-        $this->assertSame('adr', (new PackagedStubs($this->root . '/packaged'))->folderOf('adr', 'command'));
-    }
-
-    public function testPackagedFoldersAreInByteOrderOnEveryMachine(): void
-    {
-        // glob() sorts with the collation of the locale. Under en_US.UTF-8,
-        // `action.stub` comes before `action-view.stub`; in byte order it is
-        // the other way round. The shared names sort before the flavor names,
-        // and still come after them.
-        file_put_contents($this->root . '/packaged/adr/action.stub', '');
-        file_put_contents($this->root . '/packaged/adr/action-view.stub', '');
-        file_put_contents($this->root . '/packaged/shared/a.stub', '');
-        file_put_contents($this->root . '/packaged/shared/a-b.stub', '');
-
-        $previous = (string) setlocale(LC_COLLATE, '0');
-
-        if (false === setlocale(LC_COLLATE, 'en_US.UTF-8', 'en_US.utf8')) {
-            $this->markTestSkipped('the en_US.UTF-8 locale is not installed');
-        }
-
-        try {
-            $folders = (new PackagedStubs($this->root . '/packaged'))->all('adr');
-        } finally {
-            setlocale(LC_COLLATE, $previous);
-        }
-
-        $this->assertSame(['action-view', 'action', 'a-b', 'a'], array_keys($folders));
-    }
-
-    public function testPackagedFoldersKeepTheFlavorFolderOnTheSameName(): void
-    {
-        file_put_contents($this->root . '/packaged/adr/command.stub', '');
-        file_put_contents($this->root . '/packaged/adr/middleware.stub', '');
-        file_put_contents($this->root . '/packaged/shared/command.stub', '');
-        file_put_contents($this->root . '/packaged/shared/guide.stub', '');
-
-        $this->assertSame(
-            ['command' => 'adr', 'middleware' => 'adr', 'guide' => Stub::SHARED],
-            (new PackagedStubs($this->root . '/packaged'))->all('adr')
         );
     }
 

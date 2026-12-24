@@ -16,7 +16,6 @@ namespace Crest\Tests\Unit\Catalog;
 use Crest\Catalog\Catalog;
 use Crest\Flavor\Flavor;
 use Crest\Paths;
-use Crest\Stub\PackagedStubs;
 use PHPUnit\Framework\TestCase;
 
 use function array_diff;
@@ -37,8 +36,7 @@ use const SORT_STRING;
 
 /**
  * The stub lists that crest ships, in resources/stubs/flavors.php. A list has
- * each stub that its flavor uses, and the file of each stub is the file that
- * the lookup of today gives.
+ * each stub that its flavor uses.
  */
 final class PackagedListsTest extends TestCase
 {
@@ -83,28 +81,6 @@ final class PackagedListsTest extends TestCase
         }
     }
 
-    /**
-     * Before the lookup moves to the lists (#187), they must give the files
-     * that it gives today: the flavor folder, else the shared folder.
-     */
-    public function testEachEntryIsTheFileOfTodaysLookup(): void
-    {
-        $catalog  = new Catalog(Paths::stubs());
-        $packaged = new PackagedStubs(Paths::stubs());
-
-        foreach ($catalog->flavors() as $flavor) {
-            $list = $catalog->list($flavor);
-
-            foreach ($list->names() as $name) {
-                $this->assertSame(
-                    $packaged->folderOf($flavor, $name) . '/' . $name,
-                    $list->entry($name),
-                    $flavor . ': ' . $name
-                );
-            }
-        }
-    }
-
     public function testEachFlavorHasAList(): void
     {
         $flavors = array_map(static fn (Flavor $flavor): string => $flavor->value, Flavor::cases());
@@ -127,39 +103,6 @@ final class PackagedListsTest extends TestCase
 
         $this->assertNotSame([], $files);
         $this->assertSame([], array_values(array_diff($files, array_merge(...array_values($this->entries())))));
-    }
-
-    /**
-     * The other way: each stub that the lookup of today gives the flavor is in
-     * its list, but the stubs that the design takes out of the flavor (#187):
-     * the model stubs of ADR and the web files of CLI.
-     */
-    public function testEachStubOfTodaysLookupIsInTheListOrTakenOut(): void
-    {
-        $catalog  = new Catalog(Paths::stubs());
-        $packaged = new PackagedStubs(Paths::stubs());
-        $takenOut = [
-            'adr' => [
-                'fragment-model-belongs-to',
-                'fragment-model-column-map',
-                'fragment-model-get-set',
-                'fragment-model-has-many',
-                'fragment-model-property',
-                'fragment-model-schema',
-                'model',
-                'model-base',
-            ],
-            'cli' => ['project-htrouter', 'project-index'],
-            'mvc' => [],
-        ];
-
-        foreach ($takenOut as $flavor => $names) {
-            $missing = array_values(
-                array_diff(array_keys($packaged->all($flavor)), $catalog->list($flavor)->names())
-            );
-
-            $this->assertSame($names, $this->sorted($missing), $flavor);
-        }
     }
 
     public function testTheAdrListHasNoModelStub(): void

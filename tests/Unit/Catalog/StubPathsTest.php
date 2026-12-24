@@ -22,14 +22,6 @@ use PHPUnit\Framework\TestCase;
  */
 final class StubPathsTest extends TestCase
 {
-    public function testADirectoryIsTheFolderInThePackage(): void
-    {
-        $this->assertSame(
-            '/srv/crest/resources/stubs/cli',
-            StubPaths::packagedDirectory('/srv/crest/resources/stubs', 'cli')
-        );
-    }
-
     public function testAnOverridePathIsInTheStubsFolderOfTheProject(): void
     {
         $this->assertSame(
@@ -55,10 +47,6 @@ final class StubPathsTest extends TestCase
         $this->assertSame(
             '/srv/crest/resources/stubs/mvc/controller.stub',
             StubPaths::packagedPath('/srv/crest/resources/stubs/', 'mvc/controller')
-        );
-        $this->assertSame(
-            '/srv/crest/resources/stubs/cli',
-            StubPaths::packagedDirectory('/srv/crest/resources/stubs/', 'cli')
         );
     }
 }

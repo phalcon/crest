@@ -13,32 +13,45 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Command\Stub;
 
+use Crest\Catalog\Catalog;
 use Crest\Catalog\StubPaths;
+use Crest\Command\Exceptions\NotAStubName;
 use Crest\Command\Make\CommandCommand;
 use Crest\Command\Stub\PublishCommand;
 use Crest\Paths;
-use Crest\Stub\PackagedStubs;
 use Crest\Stub\Stub;
 use Crest\Tests\Support\GeneratesInAScratchProject;
+use Crest\Tests\Support\RunsACommandDirectly;
+use Crest\Tests\Support\WritesStubLists;
+use FilesystemIterator;
 use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 
+use function array_map;
+use function basename;
 use function chdir;
 use function dirname;
 use function file_get_contents;
 use function file_put_contents;
 use function mkdir;
 use function preg_match_all;
-use function setlocale;
 use function sort;
+use function str_replace;
 use function str_starts_with;
+use function strlen;
+use function substr;
 use function unlink;
 
-use const LC_COLLATE;
+use const DIRECTORY_SEPARATOR;
 use const PHP_EOL;
 
 final class PublishCommandTest extends TestCase
 {
     use GeneratesInAScratchProject;
+    use RunsACommandDirectly;
+    use WritesStubLists;
 
     protected function setUp(): void
     {
@@ -49,6 +62,16 @@ final class PublishCommandTest extends TestCase
     protected function tearDown(): void
     {
         $this->endScratchProject();
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function flavors(): iterable
+    {
+        yield 'adr' => ['adr'];
+        yield 'cli' => ['cli'];
+        yield 'mvc' => ['mvc'];
     }
 
     public function testACliProjectPublishesItsStubsAndTheSharedStubs(): void
@@ -117,6 +140,17 @@ final class PublishCommandTest extends TestCase
         );
     }
 
+    public function testAModelStubIsNotPackagedForAnAdrProject(): void
+    {
+        // The package has model.stub in shared/, but the list of adr does not
+        // name it: an ADR project has no make:model.
+        $status = $this->runCommand(['model']);
+
+        $this->assertSame(1, $status);
+        $this->assertSame("crest: stub 'adr/model' is not packaged" . PHP_EOL, $this->readStderr());
+        $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
+    }
+
     public function testAnAlreadyPublishedStubIsSkippedNotOverwritten(): void
     {
         $this->runCommand(['action']);
@@ -179,6 +213,19 @@ final class PublishCommandTest extends TestCase
         $this->assertSame(1, $status);
         $this->assertStringContainsString("unknown flavor 'api'; expected mvc, adr or cli", $this->readStderr());
         $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
+    }
+
+    public function testAPathNameIsRejectedBeforeTheListsAreRead(): void
+    {
+        // A broken list does not hide the error of the name.
+        $package = $this->root . '/package';
+
+        mkdir($package);
+        file_put_contents($package . '/' . Catalog::FILE, "<?php\n\nreturn 'broken';\n");
+
+        $this->expectException(NotAStubName::class);
+
+        $this->handleDirectly(new PublishCommand($package), ['../x', '--directory', $this->root]);
     }
 
     public function testAProjectStubFlavorIgnoresTheCase(): void
@@ -501,24 +548,81 @@ final class PublishCommandTest extends TestCase
         $this->assertStringContainsString("stub 'adr/nope' is not packaged", $this->readStderr());
     }
 
+    public function testAWebStubIsNotPackagedForTheCliFlavor(): void
+    {
+        // A CLI project has no web server, so the list of cli does not name
+        // the web files. The error names a flavor that has the stub.
+        $status = $this->runCommand(['project-index', '--flavor', 'cli']);
+
+        $this->assertSame(1, $status);
+        $this->assertSame(
+            "crest: stub 'cli/project-index' is not packaged; the mvc flavor has it: pass --flavor=mvc" . PHP_EOL,
+            $this->readStderr()
+        );
+    }
+
     public function testDefinitionNamesItselfStubPublish(): void
     {
         $this->assertSame('stub:publish', (new PublishCommand())->define()->getName());
     }
 
+    /**
+     * @dataProvider flavors
+     */
+    public function testEachPublishedStubIsTheStubThatTheLookupReads(string $flavor): void
+    {
+        // The promise of the command: an edit of a published copy changes the
+        // output. Asserted through the lookup itself, not through a path that
+        // the test makes.
+        $this->writeCrestPhp("['flavor' => '" . $flavor . "']");
+
+        $this->assertSame(0, $this->runCommand([]), $this->readStderr());
+
+        $entries = $this->listedStubs($flavor);
+        $stub    = new Stub(Paths::stubs(), $flavor, $this->root);
+
+        foreach ($entries as $entry) {
+            $this->assertSame(
+                StubPaths::overridePath($this->root, $entry),
+                $stub->resolve(basename($entry)),
+                $flavor . ': ' . $entry
+            );
+        }
+
+        // The publish writes no other file: the lookup does not read a copy
+        // of a stub that the list of the flavor does not name.
+        $prefix = $this->root . '/resources/stubs/';
+        $files  = [];
+
+        /** @var SplFileInfo $file */
+        foreach (
+            new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($prefix, FilesystemIterator::SKIP_DOTS)
+            ) as $file
+        ) {
+            // The names with '/' on each OS.
+            $files[] = str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($prefix)));
+        }
+
+        $expected = array_map(static fn (string $entry): string => $entry . '.stub', $entries);
+
+        sort($files);
+        sort($expected);
+
+        $this->assertSame($expected, $files, $flavor);
+    }
+
     public function testEveryPackagedAdrStubIsPublished(): void
     {
-        // Asserted against the packaged directory rather than a hardcoded list,
-        // so a stub added later is covered without touching this test - and a
+        // Asserted against the list of adr in flavors.php, not a list in this
+        // test, so a stub added later is covered without touching this test - and a
         // stub that stops being published fails it.
         $status = $this->runCommand([]);
 
         $this->assertSame(0, $status);
 
-        foreach ($this->packagedStubs() as $name => $folder) {
-            $this->assertFileExists(
-                StubPaths::overridePath($this->root, $folder . '/' . $name)
-            );
+        foreach ($this->listedStubs('adr') as $entry) {
+            $this->assertFileExists(StubPaths::overridePath($this->root, $entry));
         }
     }
 
@@ -545,18 +649,18 @@ final class PublishCommandTest extends TestCase
         // without notice. A publish by name still copies one.
         $fragments = [];
 
-        foreach ((new PackagedStubs(Paths::stubs()))->all('adr') as $name => $folder) {
-            if (true === str_starts_with($name, Stub::FRAGMENT_PREFIX)) {
-                $fragments[$name] = $folder;
+        foreach ((new Catalog(Paths::stubs()))->list('adr')->entries() as $entry) {
+            if (true === str_starts_with(basename($entry), Stub::FRAGMENT_PREFIX)) {
+                $fragments[] = $entry;
             }
         }
 
-        $this->assertArrayHasKey('fragment-guidance-command', $fragments);
+        $this->assertContains('shared/fragment-guidance-command', $fragments);
 
         $this->runCommand([]);
 
-        foreach ($fragments as $name => $folder) {
-            $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, $folder . '/' . $name));
+        foreach ($fragments as $entry) {
+            $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, $entry));
         }
     }
 
@@ -566,18 +670,18 @@ final class PublishCommandTest extends TestCase
         // project into. In a project they do nothing. The shared ones too.
         $projectStubs = [];
 
-        foreach ((new PackagedStubs(Paths::stubs()))->all('adr') as $name => $folder) {
-            if (true === str_starts_with($name, Stub::PROJECT_PREFIX)) {
-                $projectStubs[$name] = $folder;
+        foreach ((new Catalog(Paths::stubs()))->list('adr')->entries() as $entry) {
+            if (true === str_starts_with(basename($entry), Stub::PROJECT_PREFIX)) {
+                $projectStubs[] = $entry;
             }
         }
 
-        $this->assertArrayHasKey('project-compose', $projectStubs);
+        $this->assertContains('shared/project-compose', $projectStubs);
 
         $this->runCommand([]);
 
-        foreach ($projectStubs as $name => $folder) {
-            $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, $folder . '/' . $name));
+        foreach ($projectStubs as $entry) {
+            $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, $entry));
         }
     }
 
@@ -591,13 +695,14 @@ final class PublishCommandTest extends TestCase
         );
     }
 
-    public function testPublishingAllInAnAdrProjectAlsoCopiesTheModelStubs(): void
+    public function testPublishingAllInAnAdrProjectLeavesOutTheModelStubs(): void
     {
+        // The list of adr does not name them: an ADR project has no make:model.
         $status = $this->runCommand([]);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/model'));
-        $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/model-base'));
+        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'shared/model'));
+        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'shared/model-base'));
         $this->assertFileExists(StubPaths::overridePath($this->root, 'adr/provider'));
     }
 
@@ -610,34 +715,22 @@ final class PublishCommandTest extends TestCase
 
         $this->runCommand([]);
 
-        foreach ($this->packagedStubs() as $name => $folder) {
-            $this->assertFileExists(
-                StubPaths::overridePath($this->root, $folder . '/' . $name)
-            );
+        foreach ($this->listedStubs('adr') as $entry) {
+            $this->assertFileExists(StubPaths::overridePath($this->root, $entry));
         }
     }
 
     public function testStubsArePublishedInByteOrderOnEveryMachine(): void
     {
-        // glob() sorts with the collation of the locale. Under en_US.UTF-8,
-        // `action.stub` comes before `action-view.stub`; in byte order it is
-        // the other way round. The listing must be the same on every machine.
-        $previous = (string) setlocale(LC_COLLATE, '0');
-
-        if (false === setlocale(LC_COLLATE, 'en_US.UTF-8', 'en_US.utf8')) {
-            $this->markTestSkipped('the en_US.UTF-8 locale is not installed');
-        }
-
-        try {
-            $this->runCommand([]);
-        } finally {
-            setlocale(LC_COLLATE, $previous);
-        }
+        // The copies print in the byte order of their files: `action-view.stub`
+        // comes before `action.stub`. The listing is the same on every machine.
+        $this->runCommand([]);
 
         // The folder and the whole file name: without `.stub`, `action` sorts
         // before `action-view` in byte order too, and the test would prove
-        // nothing. The ADR stubs come first, then the shared ones.
-        preg_match_all('#/((?:adr|shared)/[a-z-]+\.stub)$#m', $this->readStdout(), $matches);
+        // nothing. The ADR stubs come first, then the shared ones. On Windows
+        // a line ends with \r\n.
+        preg_match_all('#/((?:adr|shared)/[a-z-]+\.stub)\r?$#m', $this->readStdout(), $matches);
 
         $published = $matches[1];
         $sorted    = $published;
@@ -665,18 +758,43 @@ final class PublishCommandTest extends TestCase
         );
     }
 
+    public function testTheSharedStubsArePublishedLast(): void
+    {
+        // A folder whose name sorts after "shared" still comes before it.
+        $package = $this->root . '/package';
+
+        foreach (['adr', 'shared', 'tasks'] as $folder) {
+            mkdir($package . '/' . $folder, 0777, true);
+        }
+
+        file_put_contents($package . '/adr/action.stub', '');
+        file_put_contents($package . '/shared/model.stub', '');
+        file_put_contents($package . '/tasks/task.stub', '');
+        $this->writeStubLists($package, ['adr' => ['adr/action', 'shared/model', 'tasks/task']]);
+
+        $status = $this->handleDirectly(new PublishCommand($package), ['--directory', $this->root]);
+
+        $this->assertSame(0, $status, $this->readStderr());
+
+        // On Windows a line ends with \r\n.
+        preg_match_all('#/resources/stubs/([a-z]+/[a-z]+\.stub)\r?$#m', $this->readStdout(), $matches);
+
+        $this->assertSame(['adr/action.stub', 'tasks/task.stub', 'shared/model.stub'], $matches[1]);
+    }
+
     /**
-     * The stubs a publish with no name copies in an ADR project, name =>
-     * packaged folder: every ADR and shared stub, the ADR one on the same name,
-     * except the project stubs and the fragment stubs.
+     * The stubs that a publish with no name copies: each entry of the list of
+     * the flavor, except the project stubs and the fragment stubs.
      *
-     * @return array<string, string>
+     * @return list<string>
      */
-    private function packagedStubs(): array
+    private function listedStubs(string $flavor): array
     {
         $stubs = [];
 
-        foreach ((new PackagedStubs(Paths::stubs()))->all('adr') as $name => $folder) {
+        foreach ((new Catalog(Paths::stubs()))->list($flavor)->entries() as $entry) {
+            $name = basename($entry);
+
             if (
                 true === str_starts_with($name, Stub::PROJECT_PREFIX)
                 || true === str_starts_with($name, Stub::FRAGMENT_PREFIX)
@@ -684,7 +802,7 @@ final class PublishCommandTest extends TestCase
                 continue;
             }
 
-            $stubs[$name] = $folder;
+            $stubs[] = $entry;
         }
 
         return $stubs;

@@ -13,16 +13,17 @@ declare(strict_types=1);
 
 namespace Crest\Tests\Unit\Generator;
 
+use Crest\Catalog\Catalog;
 use Crest\Catalog\StubPaths;
 use Crest\Console\PackageVersion;
 use Crest\Paths;
-use Crest\Stub\PackagedStubs;
 use Crest\Stub\Stub;
 use ParseError;
 use Phalcon\Mvc\View\Engine\Volt\Compiler;
 use PHPUnit\Framework\TestCase;
 
 use function array_keys;
+use function basename;
 use function class_exists;
 use function extension_loaded;
 use function file_get_contents;
@@ -289,10 +290,9 @@ final class ProjectStubsTest extends TestCase
     }
 
     /**
-     * Every packaged project stub that `new` renders, as the lookup sees it:
-     * the flavor folders and the shared folder. The key is `<folder>/<name>`,
-     * so a shared stub is in the list one time. PackagedStubs::all() gives byte
-     * order on every machine.
+     * Every packaged project stub that `new` renders: the project stubs of the
+     * list of each flavor. The key is the entry (`<folder>/<name>`), so a
+     * shared stub is in the result one time.
      *
      * @return array<string, array{string, string}> The flavor and the name
      */
@@ -301,9 +301,9 @@ final class ProjectStubsTest extends TestCase
         $stubs = [];
 
         foreach (self::FLAVORS as $flavor) {
-            foreach ((new PackagedStubs(Paths::stubs()))->all($flavor) as $name => $folder) {
-                if (true === str_starts_with($name, Stub::PROJECT_PREFIX)) {
-                    $stubs[$folder . '/' . $name] ??= [$flavor, $name];
+            foreach ((new Catalog(Paths::stubs()))->list($flavor)->entries() as $entry) {
+                if (true === str_starts_with(basename($entry), Stub::PROJECT_PREFIX)) {
+                    $stubs[$entry] ??= [$flavor, basename($entry)];
                 }
             }
         }
@@ -316,7 +316,7 @@ final class ProjectStubsTest extends TestCase
      */
     public function testAdrKeepsItsOwnProviderAndDatabaseStubs(string $name): void
     {
-        $this->assertSame('adr', (new PackagedStubs(Paths::stubs()))->folderOf('adr', $name));
+        $this->assertSame('adr/' . $name, (new Catalog(Paths::stubs()))->list('adr')->entry($name));
     }
 
     /**
@@ -502,12 +502,13 @@ final class ProjectStubsTest extends TestCase
      */
     public function testTheModelProviderAndDatabaseStubsAreShared(string $name): void
     {
-        $this->assertSame(Stub::SHARED, (new PackagedStubs(Paths::stubs()))->folderOf('mvc', $name));
+        $this->assertSame('shared/' . $name, (new Catalog(Paths::stubs()))->list('mvc')->entry($name));
     }
 
     public function testTheProjectStubsArePackaged(): void
     {
-        $this->assertSame(
+        // The set of the stubs, not their order: the lists give the order.
+        $this->assertEqualsCanonicalizing(
             [
                 'adr/project-front',
                 'adr/project-provider-db-sqlite',

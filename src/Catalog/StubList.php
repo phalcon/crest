@@ -15,6 +15,7 @@ namespace Crest\Catalog;
 
 use function array_keys;
 use function array_map;
+use function array_values;
 use function sort;
 use function strval;
 
@@ -33,6 +34,17 @@ final class StubList
         private readonly string $flavor,
         private readonly array $entries
     ) {
+    }
+
+    /**
+     * The entries of the list, in the order of flavors.php: the files that
+     * the flavor uses.
+     *
+     * @return list<string>
+     */
+    public function entries(): array
+    {
+        return array_values($this->entries);
     }
 
     /**

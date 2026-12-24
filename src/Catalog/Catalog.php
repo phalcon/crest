@@ -38,8 +38,8 @@ use const SORT_STRING;
  * The folders are only storage. A file that one flavor uses is in the folder
  * of that flavor. A file that two or more flavors use is in shared/.
  *
- * The Locator reads the lists for the stub lookup. A later change of #187
- * makes them the source of stub:publish.
+ * The Locator reads the lists for the stub lookup, and stub:publish copies
+ * the files of a list.
  */
 final class Catalog
 {
