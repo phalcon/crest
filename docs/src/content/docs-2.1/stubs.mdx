@@ -62,7 +62,7 @@ Keep these placeholders where the packaged copy has them. Then `serve`, `init` a
 
 `project-front`, `project-config` and `project-index` must also agree with each other on the namespace. `new` decides where each file goes: a stub cannot move its file. A published copy must use only the placeholders of the packaged copy. If a placeholder has no value, `new` stops before it writes a file.
 
-In an MVC project, `{{ controllerNamespace }}`, `{{ controllerPath }}`, `{{ providerNamespace }}`, `{{ providerPath }}` and `{{ viewsPath }}` come from the default paths of the flavor. A stub that depends on the view engine has the engine name in its name: `project-phtml-provider`, `project-phtml-layout` and `project-phtml-index`, and `project-volt-provider`, `project-volt-layout` and `project-volt-index`.
+In an MVC project, `{{ controllerPath }}`, `{{ providerNamespace }}`, `{{ providerPath }}` and `{{ viewsPath }}` come from the default paths of the flavor. A stub that depends on the view engine has the engine name in its name: `project-phtml-provider`, `project-phtml-layout` and `project-phtml-index`, and `project-volt-provider`, `project-volt-layout` and `project-volt-index`.
 
 In a CLI project, `{{ providerNamespace }}`, `{{ providerPath }}` and `{{ taskPath }}` come from the default paths of the flavor. `project-cli` is the stub of `cli.php`.
 
