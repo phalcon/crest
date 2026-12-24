@@ -180,7 +180,8 @@ final class PublishCommand extends ProjectCommand
      */
     private function sources(string $flavor, string $name): array
     {
-        $catalog = new Catalog(Paths::stubs());
+        $root    = Paths::stubs();
+        $catalog = new Catalog($root);
         $list    = $catalog->list($flavor);
 
         if ('' !== $name) {
@@ -217,7 +218,13 @@ final class PublishCommand extends ProjectCommand
             $found[] = $entry;
         }
 
-        usort($found, static fn (string $a, string $b): int => strcmp($a . '.stub', $b . '.stub'));
+        usort(
+            $found,
+            static fn (string $a, string $b): int => strcmp(
+                StubPaths::packagedPath($root, $a),
+                StubPaths::packagedPath($root, $b)
+            )
+        );
 
         return $found;
     }
