@@ -381,6 +381,51 @@ final class NewCommandDatabaseTest extends TestCase
         );
     }
 
+    public function testAnMvcFolderCopyOfTheProviderDoesNotReachACliProject(): void
+    {
+        // A copy in mvc/ of the project is only for MVC: the lookup of CLI
+        // reads cli/ and the file of its list.
+        $override = StubPaths::overridePath($this->root, 'mvc/project-provider-db');
+
+        mkdir(dirname($override), 0o775, true);
+        file_put_contents($override, "<?php\n\n// the MVC copy of the team\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'cli', '--database', 'mysql']));
+        $this->assertStringContainsString(
+            "final class DbProvider implements ServiceProviderInterface\n",
+            $this->read('src/Providers/DbProvider.php')
+        );
+    }
+
+    public function testAnMvcFolderCopyOfTheProviderDoesNotReachAnAdrProject(): void
+    {
+        // A copy in mvc/ of the project is only for MVC: ADR has its own
+        // database provider.
+        $override = StubPaths::overridePath($this->root, 'mvc/project-provider-db');
+
+        mkdir(dirname($override), 0o775, true);
+        file_put_contents($override, "<?php\n\n// the MVC copy of the team\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'adr', '--database', 'mysql']));
+        $this->assertStringContainsString(
+            "final class DbProvider implements ProviderContract\n",
+            $this->read('src/Provider/DbProvider.php')
+        );
+    }
+
+    public function testAnMvcFolderCopyOfTheProviderStillWinsForMvc(): void
+    {
+        // A copy that a team published with 2.0 is in mvc/. The lookup of MVC
+        // reads that folder first.
+        $override = StubPaths::overridePath($this->root, 'mvc/project-provider-db');
+
+        mkdir(dirname($override), 0o775, true);
+        file_put_contents($override, "<?php\n\n// the MVC copy of the team\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'mvc', '--database', 'mysql']));
+        $this->assertSame("<?php\n\n// the MVC copy of the team\n", $this->read('src/Providers/DbProvider.php'));
+    }
+
     public function testAnMvcProjectWithADatabaseAddsItsProvider(): void
     {
         $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'mvc', '--database', 'mysql']));
@@ -601,26 +646,11 @@ final class NewCommandDatabaseTest extends TestCase
         $this->assertStringContainsString("\nDB_PORT=5432\n", $this->read('.env'));
     }
 
-    public function testAProviderStubPublishedForMvcDoesNotReachACliProject(): void
-    {
-        // CLI has its own copy of the MVC provider (design 7.8). A copy that
-        // a team published for MVC stays in MVC.
-        $override = StubPaths::overridePath($this->root, 'mvc/project-provider-db');
-
-        mkdir(dirname($override), 0o775, true);
-        file_put_contents($override, "<?php\n\n// the MVC copy of the team\n");
-
-        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'cli', '--database', 'mysql']));
-        $this->assertStringContainsString(
-            "final class DbProvider implements ServiceProviderInterface\n",
-            $this->read('src/Providers/DbProvider.php')
-        );
-    }
-
     public function testAProviderStubPublishedForMvcDoesNotReachAnAdrProject(): void
     {
-        // stub:publish with no --flavor publishes the MVC copy. ADR has its
-        // own database provider, so the MVC copy must not replace it.
+        // stub:publish with no --flavor publishes the copy that MVC and CLI
+        // share. ADR has its own database provider, so the shared copy must
+        // not replace it.
         $this->assertSame(
             0,
             $this->runProjectCommand('stub:publish', PublishCommand::class, ['project-provider-db'])
@@ -631,6 +661,25 @@ final class NewCommandDatabaseTest extends TestCase
             "final class DbProvider implements ProviderContract\n",
             $this->read('src/Provider/DbProvider.php')
         );
+    }
+
+    public function testAProviderStubPublishedForMvcReachesACliProject(): void
+    {
+        // MVC and CLI share the file (decision 1 of the #187 design): a copy
+        // that a team publishes with no --flavor also changes a CLI project.
+        $this->assertSame(
+            0,
+            $this->runProjectCommand('stub:publish', PublishCommand::class, ['project-provider-db'])
+        );
+
+        $published = StubPaths::overridePath($this->root, 'shared/project-provider-db');
+
+        $this->assertFileExists($published);
+
+        file_put_contents($published, "<?php\n\n// the copy of the team\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'cli', '--database', 'mysql']));
+        $this->assertSame("<?php\n\n// the copy of the team\n", $this->read('src/Providers/DbProvider.php'));
     }
 
     public function testASqliteProjectGetsItsFileAndNoService(): void
