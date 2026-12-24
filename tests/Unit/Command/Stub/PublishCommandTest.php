@@ -103,6 +103,16 @@ final class PublishCommandTest extends TestCase
         $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
     }
 
+    public function testAFlavorOptionDoesNotReadCrestPhp(): void
+    {
+        $this->writeCrestPhp("['flavor' => 'api']");
+
+        $status = $this->runCommand(['project-front', '--flavor', 'mvc']);
+
+        $this->assertSame(0, $status, $this->readStderr());
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'mvc/project-front'));
+    }
+
     public function testAFlavorWithNoNameIsRejected(): void
     {
         $status = $this->runCommand(['--flavor', 'mvc']);
@@ -215,6 +225,17 @@ final class PublishCommandTest extends TestCase
         $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
     }
 
+    public function testAnUnknownFlavorInCrestPhpStopsAProjectStub(): void
+    {
+        $this->writeCrestPhp("['flavor' => 'api']");
+
+        $status = $this->runCommand(['project-front']);
+
+        $this->assertSame(1, $status);
+        $this->assertStringContainsString("unknown flavor 'api'", $this->readStderr());
+        $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
+    }
+
     public function testAPathNameIsRejectedBeforeTheListsAreRead(): void
     {
         // A broken list does not hide the error of the name.
@@ -239,8 +260,9 @@ final class PublishCommandTest extends TestCase
     public function testAProjectStubGoesIntoTheDirectoryOptionAndNotAParentProject(): void
     {
         // `new --directory work` reads the overrides from work/. A crest.php
-        // above it must not take the stub somewhere else.
-        file_put_contents($this->root . '/crest.php', "<?php\n\nreturn [];\n");
+        // above it must not take the stub somewhere else, and must not give
+        // its flavor.
+        file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['flavor' => 'adr'];\n");
         mkdir($this->root . '/work');
 
         $status = $this->runThroughKernel(
@@ -257,8 +279,9 @@ final class PublishCommandTest extends TestCase
     public function testAProjectStubGoesIntoTheWorkingDirectoryAndNotAParentProject(): void
     {
         // `new` with no --directory reads the overrides from the working
-        // directory. endScratchProject() restores the working directory.
-        file_put_contents($this->root . '/crest.php', "<?php\n\nreturn [];\n");
+        // directory. A crest.php above it gives no flavor.
+        // endScratchProject() restores the working directory.
+        file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['flavor' => 'adr'];\n");
         mkdir($this->root . '/work');
         chdir($this->root . '/work');
 
@@ -269,30 +292,52 @@ final class PublishCommandTest extends TestCase
         $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'mvc/project-front'));
     }
 
-    public function testAProjectStubIgnoresTheConfiguredFlavor(): void
+    public function testAProjectStubInAFolderWithNoCrestPhpGoesIntoTheMvcFolder(): void
     {
-        // The flavor of a project stub is --flavor, mvc by default, not the
-        // flavor of crest.php: new reads the overrides before a project exists.
-        file_put_contents($this->root . '/crest.php', "<?php\n\nreturn ['flavor' => 'adr'];\n");
+        unlink($this->root . '/crest.php');
 
         $status = $this->runCommand(['project-front']);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(StubPaths::overridePath($this->root, 'mvc/project-front'));
+        $this->assertFileExists($this->root . '/resources/stubs/mvc/project-front.stub');
+    }
+
+    /**
+     * @dataProvider flavors
+     */
+    public function testAProjectStubInAProjectGoesWhereTheProjectReadsIt(string $flavor): void
+    {
+        // make:database and init --database read project-provider-db from the
+        // project root, with the flavor of crest.php (#187).
+        $this->writeCrestPhp("['flavor' => '" . $flavor . "']");
+
+        $status = $this->runCommand(['project-provider-db']);
+
+        $this->assertSame(0, $status, $this->readStderr());
+
+        $published = StubPaths::overridePath(
+            $this->root,
+            (string) (new Catalog(Paths::stubs()))->list($flavor)->entry('project-provider-db')
+        );
+
+        $this->assertFileExists($published);
+        $this->assertSame($published, (new Stub(Paths::stubs(), $flavor, $this->root))->resolve('project-provider-db'));
     }
 
     public function testAProjectStubMayBePublishedByName(): void
     {
+        // The flavor of the crest.php of setUp().
         $status = $this->runCommand(['project-front']);
 
         $this->assertSame(0, $status);
-        $this->assertFileExists(StubPaths::overridePath($this->root, 'mvc/project-front'));
+        $this->assertFileExists(StubPaths::overridePath($this->root, 'adr/project-front'));
     }
 
     public function testAProjectStubNeedsNoProjectConfiguration(): void
     {
         // The directory that `new` runs in is not a project.
         unlink($this->root . '/composer.json');
+        unlink($this->root . '/crest.php');
 
         $status = $this->runCommand(['project-front']);
 
@@ -330,7 +375,7 @@ final class PublishCommandTest extends TestCase
         $status = $this->runCommand(['project-nope']);
 
         $this->assertSame(1, $status);
-        $this->assertSame("crest: stub 'mvc/project-nope' is not packaged" . PHP_EOL, $this->readStderr());
+        $this->assertSame("crest: stub 'adr/project-nope' is not packaged" . PHP_EOL, $this->readStderr());
     }
 
     public function testAProjectStubThatTheFlavorDoesNotHaveIsNotPackaged(): void
@@ -345,14 +390,6 @@ final class PublishCommandTest extends TestCase
             . PHP_EOL,
             $this->readStderr()
         );
-    }
-
-    public function testAProjectStubWithNoFlavorGoesIntoTheMvcFolder(): void
-    {
-        $status = $this->runCommand(['project-front']);
-
-        $this->assertSame(0, $status);
-        $this->assertFileExists($this->root . '/resources/stubs/mvc/project-front.stub');
     }
 
     public function testAPublishedSharedStubChangesTheOutputOfMakeCommand(): void

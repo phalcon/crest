@@ -29,6 +29,9 @@ use Crest\Creation\Skeletons;
 use Crest\Flavor\Flavor;
 use Crest\Flavor\Flavors;
 use Crest\Paths;
+use Crest\Project\ConfigFile;
+use Crest\Project\ConfigReader;
+use Crest\Project\ProjectLocator;
 use Crest\Stub\ArtifactWriter;
 use Crest\Stub\Stub;
 
@@ -59,10 +62,12 @@ use function usort;
  * wins. The command prints a note that names it: an edit of the new copy has
  * no effect then.
  *
- * A project stub goes into the directory that `new` reads. That directory is
- * not a project yet, so --flavor gives the flavor of the stub, as it does for
- * `new`; the default is mvc. In a project, the flavor comes from crest.php,
- * and --flavor is an error.
+ * A project stub goes into the folder of --directory or the working directory,
+ * where `new` reads it. --flavor gives its flavor, as for `new`. Without
+ * --flavor, the flavor is the one of the crest.php in that folder, because
+ * init and make:database read project stubs from the project root with that
+ * flavor; a folder with no crest.php gives mvc. For the other stubs, the
+ * flavor comes from crest.php, and --flavor is an error.
  */
 final class PublishCommand extends ProjectCommand
 {
@@ -92,12 +97,15 @@ final class PublishCommand extends ProjectCommand
     {
         return Definition::for('stub:publish', 'Copy packaged stubs into the project for editing')
             ->argument('name', false, 'A single stub, e.g. action. Omit to publish them all')
-            ->option('flavor=s', 'The flavor of a project stub, before the project exists. Default: mvc')
+            ->option(
+                'flavor=s',
+                'The flavor of a project stub. Default: the flavor of crest.php in the folder, else mvc'
+            )
             ->option('force', 'Overwrite stubs the project has already published')
             ->help(
                 'Copies the packaged stubs into resources/stubs of the project, where crest looks for them first. '
-                . 'Edit the copies to change what the generators write. A project stub, which new uses, is copied only '
-                . 'when you give its name.'
+                . 'Edit the copies to change what the generators write. A project stub, which new, init and '
+                . 'make:database use, is copied only when you give its name.'
             )
             ->example('stub:publish', 'all the stubs')
             ->example('stub:publish action');
@@ -109,12 +117,13 @@ final class PublishCommand extends ProjectCommand
         $force = true === $input->option('force');
         $given = $input->optionStringOrNull('flavor');
 
-        // A project stub has an effect only where `new` reads it. That
-        // directory is not a project, so --flavor gives the flavor, as it
-        // does for `new`.
+        // A project stub goes into the folder where `new` reads it. --flavor
+        // gives its flavor, as for `new`. Without it, the flavor of the
+        // crest.php in that folder: in a project, init and make:database read
+        // project stubs with that flavor (#187).
         if (true === str_starts_with($name, Stub::PROJECT_PREFIX)) {
             $root   = ProjectName::parent($input);
-            $flavor = Skeletons::for($given ?? Flavors::DEFAULT->value)->flavor()->value;
+            $flavor = Skeletons::for($given ?? $this->folderFlavor($root))->flavor()->value;
         } elseif (null !== $given) {
             throw new FlavorOnlyForProjectStubs();
         } else {
@@ -163,9 +172,28 @@ final class PublishCommand extends ProjectCommand
     }
 
     /**
+     * The flavor of the crest.php in the folder, or mvc when the folder has
+     * none. Only the folder counts: a crest.php above it is another project.
+     */
+    private function folderFlavor(string $root): string
+    {
+        $file = $root . '/' . ProjectLocator::FILENAME;
+
+        if (false === is_file($file)) {
+            return Flavors::DEFAULT->value;
+        }
+
+        /** @var array<string, mixed> $declared */
+        $declared = ConfigFile::load($file);
+
+        return ConfigReader::flavor($declared)->value;
+    }
+
+    /**
      * The end of the error for a stub that the flavor does not have. A project
-     * stub gets its flavor from --flavor, so the error names the flavor that
-     * has the stub. The given flavor does not have it, so the first flavor
+     * stub gets its flavor from --flavor or from the crest.php of its folder,
+     * and --flavor can change it, so the error names the flavor that has the
+     * stub. The given flavor does not have it, so the first flavor
      * that has it is another one. An artifact stub gets its flavor from
      * crest.php, and gets no hint.
      */
@@ -219,10 +247,10 @@ final class PublishCommand extends ProjectCommand
 
         $found = [];
 
-        // The project stubs have an effect only in the directory that the
-        // project goes into, not in a project. The fragment stubs hold pieces
-        // of the framework API and guidance text, and a copy does not get the
-        // changes of later releases. Thus a publish with no name leaves both
+        // The project stubs are for new, init and make:database, not for the
+        // generators. The fragment stubs hold pieces of the framework API and
+        // guidance text, and a copy does not get the changes of later
+        // releases. Thus a publish with no name leaves both
         // out. A publish by name still copies them.
         foreach ($list->entries() as $entry) {
             $stub = basename($entry);
