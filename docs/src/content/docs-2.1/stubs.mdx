@@ -56,7 +56,7 @@ You can change each project stub on its own. The names that the stubs and Crest 
 
 The CLI stubs have no `{{ documentRoot }}`, `{{ router }}`, `{{ portVariable }}` and `{{ port }}`.
 
-`project-compose`, `project-dockerfile` and `project-env` have `{{ composePorts }}`, `{{ dockerfileCommand }}` and `{{ envPort }}`. Crest puts the text of the part of the flavor there.
+`project-compose`, `project-dockerfile` and `project-env` have `{{ composePorts }}`, `{{ dockerfileCommand }}` and `{{ envPort }}`. Crest puts the text of the part of the flavor there. A copy of a part must end with one line end, as the packaged copy does, because the next line of the main stub follows the part.
 
 Keep these placeholders where the packaged copy has them. Then `serve`, `init` and the generated files agree.
 
