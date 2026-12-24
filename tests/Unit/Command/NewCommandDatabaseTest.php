@@ -397,6 +397,22 @@ final class NewCommandDatabaseTest extends TestCase
         );
     }
 
+    public function testAnMvcFolderCopyOfTheProviderDoesNotReachAnAdrProject(): void
+    {
+        // A copy in mvc/ of the project is only for MVC: ADR has its own
+        // database provider.
+        $override = StubPaths::overridePath($this->root, 'mvc/project-provider-db');
+
+        mkdir(dirname($override), 0o775, true);
+        file_put_contents($override, "<?php\n\n// the MVC copy of the team\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'adr', '--database', 'mysql']));
+        $this->assertStringContainsString(
+            "final class DbProvider implements ProviderContract\n",
+            $this->read('src/Provider/DbProvider.php')
+        );
+    }
+
     public function testAnMvcFolderCopyOfTheProviderStillWinsForMvc(): void
     {
         // A copy that a team published with 2.0 is in mvc/. The lookup of MVC
@@ -632,8 +648,9 @@ final class NewCommandDatabaseTest extends TestCase
 
     public function testAProviderStubPublishedForMvcDoesNotReachAnAdrProject(): void
     {
-        // stub:publish with no --flavor publishes the MVC copy. ADR has its
-        // own database provider, so the MVC copy must not replace it.
+        // stub:publish with no --flavor publishes the copy that MVC and CLI
+        // share. ADR has its own database provider, so the shared copy must
+        // not replace it.
         $this->assertSame(
             0,
             $this->runProjectCommand('stub:publish', PublishCommand::class, ['project-provider-db'])
