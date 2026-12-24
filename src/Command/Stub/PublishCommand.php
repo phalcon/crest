@@ -198,19 +198,20 @@ final class PublishCommand extends ProjectCommand
      */
     private function sources(string $flavor, string $name): array
     {
+        // A name is a name, not a path. Without this, `stub:publish
+        // ../../elsewhere/thing` resolves and copies a file from outside the
+        // package - harmless on a developer's own machine, but the failure
+        // it produces otherwise explains nothing. The check comes before the
+        // lists are read, so a broken list does not hide it.
+        if ('' !== $name && 0 === preg_match(self::NAME, $name)) {
+            throw new NotAStubName($name);
+        }
+
         $root    = $this->packagedRoot;
         $catalog = new Catalog($root);
         $list    = $catalog->list($flavor);
 
         if ('' !== $name) {
-            // A name is a name, not a path. Without this, `stub:publish
-            // ../../elsewhere/thing` resolves and copies a file from outside the
-            // package - harmless on a developer's own machine, but the failure
-            // it produces otherwise explains nothing.
-            if (0 === preg_match(self::NAME, $name)) {
-                throw new NotAStubName($name);
-            }
-
             return [
                 $list->entry($name) ?? throw new StubNotPackaged($flavor, $name, $this->hint($catalog, $name)),
             ];

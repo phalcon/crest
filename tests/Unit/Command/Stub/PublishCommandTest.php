@@ -15,6 +15,7 @@ namespace Crest\Tests\Unit\Command\Stub;
 
 use Crest\Catalog\Catalog;
 use Crest\Catalog\StubPaths;
+use Crest\Command\Exceptions\NotAStubName;
 use Crest\Command\Make\CommandCommand;
 use Crest\Command\Stub\PublishCommand;
 use Crest\Paths;
@@ -212,6 +213,19 @@ final class PublishCommandTest extends TestCase
         $this->assertSame(1, $status);
         $this->assertStringContainsString("unknown flavor 'api'; expected mvc, adr or cli", $this->readStderr());
         $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
+    }
+
+    public function testAPathNameIsRejectedBeforeTheListsAreRead(): void
+    {
+        // A broken list does not hide the error of the name.
+        $package = $this->root . '/package';
+
+        mkdir($package);
+        file_put_contents($package . '/' . Catalog::FILE, "<?php\n\nreturn 'broken';\n");
+
+        $this->expectException(NotAStubName::class);
+
+        $this->handleDirectly(new PublishCommand($package), ['../x', '--directory', $this->root]);
     }
 
     public function testAProjectStubFlavorIgnoresTheCase(): void
