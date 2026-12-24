@@ -69,29 +69,78 @@ final class NewCommandTest extends TestCase
     }
 
     /**
-     * The lines of the dispatcher of each flavor that differ (#187): the
-     * namespace line to the end of the comment of the class, and the
-     * default namespace. The text of each flavor before the shared stub.
+     * The dispatcher of each flavor (#187), byte for byte: the text of each
+     * flavor before the shared stub.
      *
-     * @return iterable<string, array{string, string, string}>
+     * @return iterable<string, array{string, string}>
      */
     public static function dispatchers(): iterable
     {
         yield 'mvc' => [
             'mvc',
-            "namespace App\\Providers;\n\n"
-            . "use Phalcon\\Di\\DiInterface;\nuse Phalcon\\Di\\ServiceProviderInterface;\n"
-            . "use Phalcon\\Mvc\\Dispatcher;\n\n"
-            . "/**\n * The dispatcher. It finds the controllers in App\\Controllers.\n */\n",
-            'App\\Controllers',
+            <<<'PHP'
+                <?php
+
+                declare(strict_types=1);
+
+                namespace App\Providers;
+
+                use Phalcon\Di\DiInterface;
+                use Phalcon\Di\ServiceProviderInterface;
+                use Phalcon\Mvc\Dispatcher;
+
+                /**
+                 * The dispatcher. It finds the controllers in App\Controllers.
+                 */
+                final class DispatcherProvider implements ServiceProviderInterface
+                {
+                    public function register(DiInterface $di): void
+                    {
+                        // Not a static closure: the container binds each closure to itself,
+                        // and a static closure gives a warning there.
+                        $di->setShared('dispatcher', function (): Dispatcher {
+                            $dispatcher = new Dispatcher();
+                            $dispatcher->setDefaultNamespace('App\Controllers');
+
+                            return $dispatcher;
+                        });
+                    }
+                }
+
+                PHP,
         ];
         yield 'cli' => [
             'cli',
-            "namespace App\\Providers;\n\n"
-            . "use Phalcon\\Cli\\Dispatcher;\n"
-            . "use Phalcon\\Di\\DiInterface;\nuse Phalcon\\Di\\ServiceProviderInterface;\n\n"
-            . "/**\n * The dispatcher. It finds the tasks in App\\Tasks.\n */\n",
-            'App\\Tasks',
+            <<<'PHP'
+                <?php
+
+                declare(strict_types=1);
+
+                namespace App\Providers;
+
+                use Phalcon\Cli\Dispatcher;
+                use Phalcon\Di\DiInterface;
+                use Phalcon\Di\ServiceProviderInterface;
+
+                /**
+                 * The dispatcher. It finds the tasks in App\Tasks.
+                 */
+                final class DispatcherProvider implements ServiceProviderInterface
+                {
+                    public function register(DiInterface $di): void
+                    {
+                        // Not a static closure: the container binds each closure to itself,
+                        // and a static closure gives a warning there.
+                        $di->setShared('dispatcher', function (): Dispatcher {
+                            $dispatcher = new Dispatcher();
+                            $dispatcher->setDefaultNamespace('App\Tasks');
+
+                            return $dispatcher;
+                        });
+                    }
+                }
+
+                PHP,
         ];
     }
 
@@ -1046,17 +1095,10 @@ final class NewCommandTest extends TestCase
     /**
      * @dataProvider dispatchers
      */
-    public function testEachFlavorGetsItsDispatcher(string $flavor, string $head, string $namespace): void
+    public function testEachFlavorGetsItsDispatcher(string $flavor, string $dispatcher): void
     {
         $this->assertSame(0, $this->runCommand(['my-app', '--flavor', $flavor]), $this->readStderr());
-
-        $contents = $this->read('src/Providers/DispatcherProvider.php');
-
-        $this->assertStringContainsString($head, $contents);
-        $this->assertStringContainsString(
-            "            \$dispatcher->setDefaultNamespace('" . $namespace . "');\n",
-            $contents
-        );
+        $this->assertSame($dispatcher, $this->read('src/Providers/DispatcherProvider.php'));
     }
 
     /**
