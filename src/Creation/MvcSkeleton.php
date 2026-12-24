@@ -134,6 +134,10 @@ final class MvcSkeleton implements Skeleton
      * project with no views gets empty lines, and the front turns the
      * implicit view off: Phalcon\Mvc\Application otherwise needs a view
      * service. viewsPath stays for a published front from before #83.
+     *
+     * The dispatcher stub is the same for MVC and CLI (#187). Phalcon\Mvc
+     * sorts after Phalcon\Di, so its use line is the last one.
+     * controllerNamespace stays for a copy of the dispatcher from 2.0.
      */
     public function values(Answers $answers): array
     {
@@ -150,6 +154,10 @@ final class MvcSkeleton implements Skeleton
             'dbUse'               => true === $none
                 ? ''
                 : 'use ' . $this->providerNamespace($answers) . "\\DbProvider;\n",
+            'dispatcherUseFirst'  => '',
+            'dispatcherUseLast'   => "use Phalcon\\Mvc\\Dispatcher;\n",
+            'handlerNamespace'    => $this->controllerNamespace($answers),
+            'handlers'            => 'controllers',
             'implicitView'        => true === $views ? '' : '->useImplicitView(false)',
             'providerNamespace'   => $this->providerNamespace($answers),
             'providerPath'        => $this->path('provider'),
