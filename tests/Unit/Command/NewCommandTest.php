@@ -465,6 +465,43 @@ final class NewCommandTest extends TestCase
         );
     }
 
+    /**
+     * @dataProvider stubsWithAPart
+     */
+    public function testAnOldCopyOfAStubWithAPartStillWorksForMvc(string $name, string $placeholder, string $part): void
+    {
+        // A copy from 2.0 has the web lines where the part is now. A project
+        // with the web values renders them as in 2.0.
+        $copy = $this->publishOldCopy($name, $placeholder, $part);
+
+        file_put_contents($copy, file_get_contents($copy) . "# the copy of 2.0\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app']), $this->readStderr());
+
+        $contents = $this->read(ProjectFiles::FILES[$name]);
+
+        $this->assertStringContainsString('# the copy of 2.0', $contents);
+        $this->assertStringContainsString('8080', $contents);
+    }
+
+    /**
+     * @dataProvider stubsWithAPart
+     */
+    public function testAnOldCopyOfAStubWithAPartStopsACliProject(string $name, string $placeholder, string $part): void
+    {
+        // A CLI project has no web values: it needs the placeholder of the
+        // part.
+        $copy = $this->publishOldCopy($name, $placeholder, $part);
+
+        $this->assertSame(1, $this->runCommand(['my-app', '--flavor', 'cli']));
+        $this->assertSame(
+            'crest: the published stub ' . $copy . ' has no {{ ' . $placeholder . ' }}; publish it again with '
+            . 'crest stub:publish ' . $name . ' --flavor=cli --force, and make your changes in it again' . PHP_EOL,
+            $this->readStderr()
+        );
+        $this->assertDirectoryDoesNotExist($this->root . '/my-app');
+    }
+
     public function testAnOldPublishedConfigStubStopsBeforeAnyWrite(): void
     {
         // A copy from before the runtime key. Without the stop, crest.php
@@ -1920,6 +1957,28 @@ final class NewCommandTest extends TestCase
         );
 
         return $override;
+    }
+
+    /**
+     * Publishes the text of 2.0 of a shared stub with a part (#187): the
+     * packaged main stub with the web part in place of its placeholder, where
+     * stub:publish puts it. Gives the path of the copy.
+     */
+    private function publishOldCopy(string $name, string $placeholder, string $part): string
+    {
+        $copy = StubPaths::overridePath($this->root, 'shared/' . $name);
+
+        mkdir(dirname($copy), 0o775, true);
+        file_put_contents(
+            $copy,
+            str_replace(
+                '{{ ' . $placeholder . ' }}',
+                (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/' . $part)),
+                (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/' . $name))
+            )
+        );
+
+        return $copy;
     }
 
     /**

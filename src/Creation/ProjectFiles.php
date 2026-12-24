@@ -23,6 +23,7 @@ use Crest\Stub\PlaceholderCheck;
 use Crest\Stub\Stub;
 use FilesystemIterator;
 
+use function array_diff_key;
 use function array_filter;
 use function chmod;
 use function file_exists;
@@ -286,7 +287,8 @@ final class ProjectFiles
      * no message. An empty value is not lost, so an old copy works for a
      * project without a database. The models key with camelCase and getSet
      * false says what make:model does with no key, so only true needs the
-     * placeholder (#70).
+     * placeholder (#70). A project with no web values needs the placeholder
+     * of each part in its main stub (#187).
      *
      * @param array<string, string> $replacements
      */
@@ -301,6 +303,15 @@ final class ProjectFiles
 
             if (true === $needed) {
                 $check->check(Stub::PROJECT_PREFIX . $file, $placeholder);
+            }
+        }
+
+        // A copy from 2.0 of a main stub has the web lines where the part is
+        // now. A project with the web values renders them as in 2.0. A
+        // project without them (CLI) needs the placeholder of the part.
+        if ([] !== array_diff_key(self::webValues(), $replacements)) {
+            foreach (self::PARTS as $placeholder => [, $main]) {
+                $check->check(Stub::PROJECT_PREFIX . $main, $placeholder);
             }
         }
     }
