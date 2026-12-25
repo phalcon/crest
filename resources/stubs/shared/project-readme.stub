@@ -1,7 +1,6 @@
 # {{ project }}
 
-A Phalcon ADR application.
-
+{{ readmeIntro }}
 ## Run it
 
 With docker:
@@ -14,18 +13,12 @@ With rootless docker, set `UID=0` and `GID=0` in `.env` first.
 With PHP and composer on the host:
 
     composer install
-    crest serve
-
-Then open http://localhost:{{ port }}/.
-
+{{ readmeRun }}
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `{{ documentRoot }}/index.php` | The web entry point |
-| `{{ source }}/{{ front }}.php` | The front controller: container, providers, application |
-| `{{ actionPath }}/` | One class for each route. `GET /` is `{{ actionPath }}/{{ seed }}.php` |
-| `crest.php` | The crest configuration |
+{{ readmeRows }}| `crest.php` | The crest configuration |
 
 ## Next steps
 
@@ -34,11 +27,8 @@ Phalcon of this project. On the host, a global crest passes them to it. With
 the docker runtime in `crest.php` (the default of `crest new`), it runs them
 in the `{{ service }}` container:
 
-    crest make:action GET /hello
-    crest route:list
-
+{{ readmeCommands }}
 Without a global crest, use `./crest`. It needs docker only, and it runs them
 in the `{{ service }}` container:
 
-    ./crest make:action GET /hello
-    ./crest route:list
+{{ readmeLauncherCommands }}

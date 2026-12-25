@@ -1,0 +1,8 @@
+    php {{ cliScript }} main
+
+With docker, run a task in the `{{ service }}` container:
+
+    docker compose exec {{ service }} php {{ cliScript }} main
+
+`php {{ cliScript }} <task> <action> <params>` runs an action of a task. With no
+task or no action, it runs main.

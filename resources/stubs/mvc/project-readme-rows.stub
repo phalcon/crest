@@ -1,0 +1,6 @@
+| `{{ documentRoot }}/index.php` | The web entry point |
+| `{{ source }}/{{ front }}.php` | The front controller: container, providers, application. Add a provider in `providers()` |
+| `{{ providerPath }}/` | The providers of the services |
+| `{{ controllerPath }}/` | The controllers. `GET /` is `{{ controllerPath }}/{{ seed }}.php` |
+| `{{ controllerPath }}/{{ baseFolder }}/` | The base of the controllers. crest writes it; do not edit it |
+{{ viewsRow }}

@@ -1,0 +1,4 @@
+| `{{ cliScript }}` | The entry point. It runs the task that the command line names |
+| `{{ source }}/{{ front }}.php` | The front: container, providers, console. Add a provider in `providers()` |
+| `{{ providerPath }}/` | The providers of the services |
+| `{{ taskPath }}/` | The tasks. `php {{ cliScript }} main` runs `{{ taskPath }}/{{ seed }}.php` |

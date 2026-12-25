@@ -42,6 +42,7 @@ use function mkdir;
 use function preg_match;
 use function sort;
 use function sprintf;
+use function str_contains;
 use function str_replace;
 use function strlen;
 use function substr;
@@ -145,6 +146,16 @@ final class NewCommandTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{string}>
+     */
+    public static function flavors(): iterable
+    {
+        yield 'adr' => ['adr'];
+        yield 'cli' => ['cli'];
+        yield 'mvc' => ['mvc'];
+    }
+
+    /**
      * A copy from before #85 drops the templateEngine key of a Volt
      * project.
      *
@@ -189,6 +200,252 @@ final class NewCommandTest extends TestCase
         foreach ($cli as $name => $lines) {
             yield 'cli ' . $name => ['cli', $name, $lines];
         }
+    }
+
+    /**
+     * A copy of project-readme that a team published with 2.0, with each
+     * placeholder of the 2.0 stub of the flavor, and the text that it gives.
+     *
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function readmeCopiesFrom20(): iterable
+    {
+        yield 'adr' => [
+            'adr',
+            "{{ project }} {{ port }} {{ documentRoot }} {{ source }} {{ front }} {{ actionPath }} {{ seed }}"
+                . " {{ service }}\n",
+            "my-app 8080 public src AppFront src/Action Get app\n",
+        ];
+        yield 'mvc' => [
+            'mvc',
+            "{{ project }} {{ port }} {{ documentRoot }} {{ source }} {{ front }} {{ providerPath }}"
+                . " {{ controllerPath }} {{ baseFolder }} {{ seed }} {{ service }}\n{{ viewsRow }}",
+            "my-app 8080 public src AppFront src/Providers src/Controllers Base IndexController app\n"
+                . "| `themes/default/` | The views. `GET /` shows the view `index/index` in the layout `index` |\n",
+        ];
+    }
+
+    /**
+     * The README of each flavor (#187), byte for byte. The ADR and MVC text
+     * is the text of 2.0.
+     *
+     * @return iterable<string, array{string, list<string>, string}>
+     */
+    public static function readmes(): iterable
+    {
+        // The front row of MVC is longer than a line of code.
+        $mvcFront = '| `src/AppFront.php` | The front controller: container, providers, application.'
+            . ' Add a provider in `providers()` |';
+
+        yield 'adr' => [
+            'adr',
+            [],
+            <<<'MD'
+                # my-app
+
+                A Phalcon ADR application.
+
+                ## Run it
+
+                With docker:
+
+                    ./crest up
+                    ./crest install
+
+                With rootless docker, set `UID=0` and `GID=0` in `.env` first.
+
+                With PHP and composer on the host:
+
+                    composer install
+                    crest serve
+
+                Then open http://localhost:8080/.
+
+                ## Layout
+
+                | Path | Contents |
+                |---|---|
+                | `public/index.php` | The web entry point |
+                | `src/AppFront.php` | The front controller: container, providers, application |
+                | `src/Action/` | One class for each route. `GET /` is `src/Action/Get.php` |
+                | `crest.php` | The crest configuration |
+
+                ## Next steps
+
+                These commands use the crest in `vendor/`, with the autoloader and the
+                Phalcon of this project. On the host, a global crest passes them to it. With
+                the docker runtime in `crest.php` (the default of `crest new`), it runs them
+                in the `app` container:
+
+                    crest make:action GET /hello
+                    crest route:list
+
+                Without a global crest, use `./crest`. It needs docker only, and it runs them
+                in the `app` container:
+
+                    ./crest make:action GET /hello
+                    ./crest route:list
+
+                MD,
+        ];
+        yield 'cli' => [
+            'cli',
+            [],
+            <<<'MD'
+                # my-app
+
+                A Phalcon CLI application.
+
+                ## Run it
+
+                With docker:
+
+                    ./crest up
+                    ./crest install
+
+                With rootless docker, set `UID=0` and `GID=0` in `.env` first.
+
+                With PHP and composer on the host:
+
+                    composer install
+                    php cli.php main
+
+                With docker, run a task in the `app` container:
+
+                    docker compose exec app php cli.php main
+
+                `php cli.php <task> <action> <params>` runs an action of a task. With no
+                task or no action, it runs main.
+
+                ## Layout
+
+                | Path | Contents |
+                |---|---|
+                | `cli.php` | The entry point. It runs the task that the command line names |
+                | `src/AppFront.php` | The front: container, providers, console. Add a provider in `providers()` |
+                | `src/Providers/` | The providers of the services |
+                | `src/Tasks/` | The tasks. `php cli.php main` runs `src/Tasks/MainTask.php` |
+                | `crest.php` | The crest configuration |
+
+                ## Next steps
+
+                These commands use the crest in `vendor/`, with the autoloader and the
+                Phalcon of this project. On the host, a global crest passes them to it. With
+                the docker runtime in `crest.php` (the default of `crest new`), it runs them
+                in the `app` container:
+
+                    crest make:task Cleanup
+
+                Without a global crest, use `./crest`. It needs docker only, and it runs them
+                in the `app` container:
+
+                    ./crest make:task Cleanup
+
+                MD,
+        ];
+        yield 'mvc' => [
+            'mvc',
+            [],
+            <<<MD
+                # my-app
+
+                A Phalcon MVC application.
+
+                ## Run it
+
+                With docker:
+
+                    ./crest up
+                    ./crest install
+
+                With rootless docker, set `UID=0` and `GID=0` in `.env` first.
+
+                With PHP and composer on the host:
+
+                    composer install
+                    crest serve
+
+                Then open http://localhost:8080/.
+
+                ## Layout
+
+                | Path | Contents |
+                |---|---|
+                | `public/index.php` | The web entry point |
+                {$mvcFront}
+                | `src/Providers/` | The providers of the services |
+                | `src/Controllers/` | The controllers. `GET /` is `src/Controllers/IndexController.php` |
+                | `src/Controllers/Base/` | The base of the controllers. crest writes it; do not edit it |
+                | `themes/default/` | The views. `GET /` shows the view `index/index` in the layout `index` |
+                | `crest.php` | The crest configuration |
+
+                ## Next steps
+
+                These commands use the crest in `vendor/`, with the autoloader and the
+                Phalcon of this project. On the host, a global crest passes them to it. With
+                the docker runtime in `crest.php` (the default of `crest new`), it runs them
+                in the `app` container:
+
+                    crest make:controller Users
+
+                Without a global crest, use `./crest`. It needs docker only, and it runs them
+                in the `app` container:
+
+                    ./crest make:controller Users
+
+                MD,
+        ];
+        yield 'mvc, no views' => [
+            'mvc',
+            ['--template-engine', 'none'],
+            <<<MD
+                # my-app
+
+                A Phalcon MVC application.
+
+                ## Run it
+
+                With docker:
+
+                    ./crest up
+                    ./crest install
+
+                With rootless docker, set `UID=0` and `GID=0` in `.env` first.
+
+                With PHP and composer on the host:
+
+                    composer install
+                    crest serve
+
+                Then open http://localhost:8080/.
+
+                ## Layout
+
+                | Path | Contents |
+                |---|---|
+                | `public/index.php` | The web entry point |
+                {$mvcFront}
+                | `src/Providers/` | The providers of the services |
+                | `src/Controllers/` | The controllers. `GET /` is `src/Controllers/IndexController.php` |
+                | `src/Controllers/Base/` | The base of the controllers. crest writes it; do not edit it |
+                | `crest.php` | The crest configuration |
+
+                ## Next steps
+
+                These commands use the crest in `vendor/`, with the autoloader and the
+                Phalcon of this project. On the host, a global crest passes them to it. With
+                the docker runtime in `crest.php` (the default of `crest new`), it runs them
+                in the `app` container:
+
+                    crest make:controller Users
+
+                Without a global crest, use `./crest`. It needs docker only, and it runs them
+                in the `app` container:
+
+                    ./crest make:controller Users
+
+                MD,
+        ];
     }
 
     /**
@@ -380,6 +637,21 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(0, $this->runCommand(['my-app']));
         $this->assertStringNotContainsString("'flavor'", $this->read('crest.php'));
+    }
+
+    /**
+     * @dataProvider flavors
+     */
+    public function testACopyOfAReadmePartReachesOnlyItsFlavors(string $flavor): void
+    {
+        // The lists of ADR and MVC name the shared run part. CLI has its own.
+        $override = StubPaths::overridePath($this->root, 'shared/project-readme-run');
+
+        mkdir(dirname($override), 0o775, true);
+        file_put_contents($override, "    crest serve\n\nthe shared run part\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', $flavor]), $this->readStderr());
+        $this->assertSame('cli' !== $flavor, str_contains($this->read('README.md'), 'the shared run part'));
     }
 
     public function testACopyOfTheWebPartDoesNotReachACliProject(): void
@@ -890,7 +1162,7 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(0, $published);
 
-        file_put_contents(StubPaths::overridePath($directory, 'mvc/project-readme'), "custom {{ project }}\n");
+        file_put_contents(StubPaths::overridePath($directory, 'shared/project-readme'), "custom {{ project }}\n");
 
         $status = $this->runThroughKernel('new', NewCommand::class, ['my-app', '--directory', $directory]);
 
@@ -927,6 +1199,20 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertSame("custom my-app\n", $this->read('README.md'));
+    }
+
+    /**
+     * @dataProvider flavors
+     */
+    public function testAPublishedSharedReadmeReachesEachFlavor(string $flavor): void
+    {
+        $override = StubPaths::overridePath($this->root, 'shared/project-readme');
+
+        mkdir(dirname($override), 0o775, true);
+        file_put_contents($override, "shared {{ project }}\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', $flavor]), $this->readStderr());
+        $this->assertSame("shared my-app\n", $this->read('README.md'));
     }
 
     public function testAPublishedSharedStubReachesACliProject(): void
@@ -980,6 +1266,22 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertSame("APP_PORT=8080\n", $this->read('.env'));
+    }
+
+    /**
+     * @dataProvider readmeCopiesFrom20
+     */
+    public function testAReadmeCopyFrom20StillRenders(string $flavor, string $copy, string $readme): void
+    {
+        // A copy that a team published with 2.0 is in the folder of its
+        // flavor (step 1). Each placeholder of the 2.0 stub still has a value.
+        $override = StubPaths::overridePath($this->root, $flavor . '/project-readme');
+
+        mkdir(dirname($override), 0o775, true);
+        file_put_contents($override, $copy);
+
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', $flavor]), $this->readStderr());
+        $this->assertSame($readme, $this->read('README.md'));
     }
 
     public function testAStepRunsForRealAndPassesOnItsStatus(): void
@@ -1108,6 +1410,17 @@ final class NewCommandTest extends TestCase
     {
         $this->assertSame(0, $this->runCommand(['my-app', '--flavor', $flavor]), $this->readStderr());
         $this->assertStringContainsString($lines, $this->read(ProjectFiles::FILES[$name]));
+    }
+
+    /**
+     * @dataProvider readmes
+     *
+     * @param list<string> $options
+     */
+    public function testEachFlavorGetsItsReadme(string $flavor, array $options, string $readme): void
+    {
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', $flavor, ...$options]), $this->readStderr());
+        $this->assertSame($readme, $this->read('README.md'));
     }
 
     public function testEachRunningLineComesBeforeItsCommand(): void

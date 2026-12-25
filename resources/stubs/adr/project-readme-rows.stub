@@ -1,0 +1,3 @@
+| `{{ documentRoot }}/index.php` | The web entry point |
+| `{{ source }}/{{ front }}.php` | The front controller: container, providers, application |
+| `{{ actionPath }}/` | One class for each route. `GET /` is `{{ actionPath }}/{{ seed }}.php` |
