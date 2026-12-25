@@ -82,7 +82,7 @@ final class ProjectFiles
      * and the project crest (vendor/bin/crest) runs the project commands,
      * because they need the project autoloader and its Phalcon.
      */
-    private const CREST = '^2.0';
+    private const CREST = '^2.1';
 
     /**
      * The launcher in the project root. `./crest` runs crest with docker
