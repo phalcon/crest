@@ -42,7 +42,7 @@ use function preg_match;
 use function sprintf;
 use function str_starts_with;
 use function strcmp;
-use function usort;
+use function uksort;
 
 /**
  * Copies packaged stubs into the project so they can be edited.
@@ -57,10 +57,11 @@ use function usort;
  * the path that the lookup reads for the file of the list, for example
  * resources/stubs/shared/model.stub.
  *
- * When the flavor folder of the project has a copy with the same name, and
- * the file of the list is in another folder, the copy in the flavor folder
- * wins. The command prints a note that names it: an edit of the new copy has
- * no effect then.
+ * When the flavor folder of the project has a copy with a name of the file,
+ * and that copy is not the copy of the file of the list, the copy in the
+ * flavor folder wins for that name. The command prints a note that names it:
+ * an edit of the new copy has no effect for that name then. A file that two
+ * names share is copied one time, with a note for each name.
  *
  * A project stub goes into the folder of --directory or the working directory,
  * where `new` reads it. --flavor gives its flavor, as for `new`. Without
@@ -132,8 +133,7 @@ final class PublishCommand extends ProjectCommand
             $flavor = $config->flavor()->value;
         }
 
-        foreach ($this->sources($flavor, $name) as $entry) {
-            $stub   = basename($entry);
+        foreach ($this->sources($flavor, $name) as $entry => $names) {
             $target = StubPaths::overridePath($root, $entry);
 
             if (true === is_file($target) && false === $force) {
@@ -150,11 +150,14 @@ final class PublishCommand extends ProjectCommand
             }
 
             // A copy in the flavor folder of the project wins over the copy of
-            // the file of the list, so an edit of that copy has no effect.
-            $winner = StubPaths::overridePath($root, $flavor . '/' . $stub);
+            // the file of the list, so an edit of that copy has no effect for
+            // the name of the winner.
+            foreach ($names as $stub) {
+                $winner = StubPaths::overridePath($root, $flavor . '/' . $stub);
 
-            if ($winner !== $target && true === is_file($winner)) {
-                $output->line(sprintf('Note: crest uses %s, because the flavor folder comes first', $winner));
+                if ($winner !== $target && true === is_file($winner)) {
+                    $output->line(sprintf('Note: crest uses %s, because the flavor folder comes first', $winner));
+                }
             }
         }
 
@@ -213,16 +216,17 @@ final class PublishCommand extends ProjectCommand
     }
 
     /**
-     * The entries of the list of the flavor that this run copies. The stubs of
-     * the shared folder come last, whatever the names of the other folders. In
-     * each part, the stubs are in the byte order of their files, so the output
-     * is the same on each machine: action-view.stub comes before action.stub.
+     * The entries of the list of the flavor that this run copies, each with
+     * its names in the list. The stubs of the shared folder come last,
+     * whatever the names of the other folders. In each part, the stubs are in
+     * the byte order of their files, so the output is the same on each
+     * machine: action-view.stub comes before action.stub.
      *
      * Reads the package rather than going through Stub::resolve():
      * resolution prefers a project override, and publishing an already-published
      * stub over itself is not a copy anyone asked for.
      *
-     * @return list<string>
+     * @return array<string, list<string>> entry => names
      */
     private function sources(string $flavor, string $name): array
     {
@@ -240,9 +244,9 @@ final class PublishCommand extends ProjectCommand
         $list    = $catalog->list($flavor);
 
         if ('' !== $name) {
-            return [
-                $list->entry($name) ?? throw new StubNotPackaged($flavor, $name, $this->hint($catalog, $name)),
-            ];
+            $entry = $list->entry($name) ?? throw new StubNotPackaged($flavor, $name, $this->hint($catalog, $name));
+
+            return [$entry => $list->namesOf($entry)];
         }
 
         $found = [];
@@ -262,13 +266,13 @@ final class PublishCommand extends ProjectCommand
                 continue;
             }
 
-            $found[] = $entry;
+            $found[$entry] = $list->namesOf($entry);
         }
 
         $key = static fn (string $entry): string => (true === str_starts_with($entry, self::SHARED) ? '1' : '0')
             . StubPaths::packagedPath($root, $entry);
 
-        usort($found, static fn (string $a, string $b): int => strcmp($key($a), $key($b)));
+        uksort($found, static fn (string $a, string $b): int => strcmp($key($a), $key($b)));
 
         return $found;
     }

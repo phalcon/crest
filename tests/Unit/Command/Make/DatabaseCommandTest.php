@@ -200,6 +200,39 @@ final class DatabaseCommandTest extends TestCase
         $this->assertSame('mine', (string) file_get_contents($this->root . '/src/Providers/DbProvider.php'));
     }
 
+    public function testAnOldAdrCopyOfTheDatabaseGuidanceStillWins(): void
+    {
+        // A copy that a team published with 2.0 under the name.
+        $this->writeCrestPhp("['flavor' => 'adr', 'bootstrap' => 'App\\AppFront']");
+        mkdir($this->root . '/resources/stubs/adr', 0o775, true);
+        file_put_contents(
+            $this->root . '/resources/stubs/adr/fragment-guidance-database.stub',
+            "old copy {{ class }}\n"
+        );
+
+        $this->assertSame(0, $this->runCommand(['sqlite']));
+        $this->assertStringContainsString('old copy DbProvider', $this->readStdout());
+    }
+
+    public function testAnOldAdrCopyOfTheProviderGuidanceIsNotUsedForTheDatabase(): void
+    {
+        // The two names share one file, but a copy under one name is not the
+        // text of the other: this copy has no arguments for SQLite.
+        $this->writeCrestPhp("['flavor' => 'adr', 'bootstrap' => 'App\\AppFront']");
+        mkdir($this->root . '/resources/stubs/adr', 0o775, true);
+        file_put_contents($this->root . '/resources/stubs/adr/fragment-guidance-provider.stub', "provider copy\n");
+
+        $this->assertSame(0, $this->runCommand(['sqlite']));
+
+        $stdout = $this->readStdout();
+
+        $this->assertStringContainsString(
+            '(new \App\Provider\DbProvider($this->projectRoot))->provide($container);',
+            $stdout
+        );
+        $this->assertStringNotContainsString('provider copy', $stdout);
+    }
+
     public function testAnUnknownDriverStops(): void
     {
         $this->assertDatabaseStops(

@@ -183,6 +183,40 @@ final class ProjectStubsTest extends TestCase
     }
 
     /**
+     * The guidance of make:provider and of make:database: one file for each
+     * pair, for each flavor.
+     *
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function guidancePairs(): iterable
+    {
+        yield 'adr' => [
+            'adr',
+            'fragment-guidance-provider',
+            'fragment-guidance-database',
+            'adr/fragment-guidance-register',
+        ];
+        yield 'adr override' => [
+            'adr',
+            'fragment-guidance-provider-override',
+            'fragment-guidance-database-override',
+            'adr/fragment-guidance-register-override',
+        ];
+        yield 'cli' => [
+            'cli',
+            'fragment-guidance-provider',
+            'fragment-guidance-database',
+            'shared/fragment-guidance-register',
+        ];
+        yield 'mvc' => [
+            'mvc',
+            'fragment-guidance-provider',
+            'fragment-guidance-database',
+            'shared/fragment-guidance-register',
+        ];
+    }
+
+    /**
      * The project stubs that import classes.
      *
      * @return iterable<string, array{string, string}>
@@ -308,7 +342,8 @@ final class ProjectStubsTest extends TestCase
      */
     public function testAdrKeepsItsOwnProviderAndDatabaseStubs(string $name): void
     {
-        $this->assertSame('adr/' . $name, (new Catalog(Paths::stubs()))->list('adr')->entry($name));
+        // The folder, not the file: two names can share one file.
+        $this->assertStringStartsWith('adr/', (string) (new Catalog(Paths::stubs()))->list('adr')->entry($name));
     }
 
     /**
@@ -338,6 +373,25 @@ final class ProjectStubsTest extends TestCase
                 $flavor
             );
         }
+    }
+
+    /**
+     * The two texts are the same, except the arguments of DbProvider. The
+     * file has a name of its own: in ADR it is in the folder of step 1 of the
+     * lookup, so a copy under one of the names must not be its file.
+     *
+     * @dataProvider guidancePairs
+     */
+    public function testEachGuidancePairSharesOneFile(
+        string $flavor,
+        string $provider,
+        string $database,
+        string $file
+    ): void {
+        $list = (new Catalog(Paths::stubs()))->list($flavor);
+
+        $this->assertSame($file, $list->entry($provider));
+        $this->assertSame($file, $list->entry($database));
     }
 
     /**
@@ -509,7 +563,8 @@ final class ProjectStubsTest extends TestCase
      */
     public function testTheModelProviderAndDatabaseStubsAreShared(string $name): void
     {
-        $this->assertSame('shared/' . $name, (new Catalog(Paths::stubs()))->list('mvc')->entry($name));
+        // The folder, not the file: two names can share one file.
+        $this->assertStringStartsWith('shared/', (string) (new Catalog(Paths::stubs()))->list('mvc')->entry($name));
     }
 
     public function testTheProjectStubsArePackaged(): void

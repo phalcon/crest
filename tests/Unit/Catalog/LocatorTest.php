@@ -53,6 +53,19 @@ final class LocatorTest extends TestCase
         $this->removeScratchDirectory();
     }
 
+    public function testACopyUnderOneNameIsNotReadForTheOtherName(): void
+    {
+        // Step 1 reads the name. A copy under one name, for example one that
+        // a team published with 2.0, is not the text of the other name.
+        $this->twoNamesOneFile();
+        $this->write($this->copies() . '/adr/provider.stub');
+
+        $locator = new Locator($this->packaged(), 'adr', $this->project());
+
+        $this->assertSame($this->copies() . '/adr/provider.stub', $locator->find('provider'));
+        $this->assertSame($this->packaged() . '/adr/register.stub', $locator->find('database'));
+    }
+
     public function testAFlavorWithNoListStops(): void
     {
         $this->expectException(FlavorNotListed::class);
@@ -86,6 +99,17 @@ final class LocatorTest extends TestCase
             $this->copies() . '/adr/only-here.stub',
             (new Locator($this->packaged(), 'adr', $this->project()))->find('only-here')
         );
+    }
+
+    public function testAProjectCopyOfTheFileIsReadForEachName(): void
+    {
+        $this->twoNamesOneFile();
+        $this->write($this->copies() . '/adr/register.stub');
+
+        $locator = new Locator($this->packaged(), 'adr', $this->project());
+
+        $this->assertSame($this->copies() . '/adr/register.stub', $locator->find('database'));
+        $this->assertSame($this->copies() . '/adr/register.stub', $locator->find('provider'));
     }
 
     public function testAProjectCopyOfTheListedFileComesBeforeThePackage(): void
@@ -182,6 +206,16 @@ final class LocatorTest extends TestCase
     private function project(): string
     {
         return $this->root . '/project';
+    }
+
+    /**
+     * The list of adr gives the file adr/register for two names, and the
+     * package has the file.
+     */
+    private function twoNamesOneFile(): void
+    {
+        $this->writeStubLists($this->packaged(), ['adr' => ['adr/register' => ['database', 'provider']]]);
+        $this->write($this->packaged() . '/adr/register.stub');
     }
 
     private function write(string $path): void

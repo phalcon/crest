@@ -18,12 +18,28 @@ use PHPUnit\Framework\TestCase;
 
 final class StubListTest extends TestCase
 {
+    public function testAFileOfTwoNamesIsOneEntry(): void
+    {
+        $this->assertSame(['shared/register', 'shared/model'], $this->twoNamesOneFile()->entries());
+    }
+
     public function testANameGivesItsEntry(): void
     {
         $list = new StubList('mvc', ['controller' => 'mvc/controller', 'model' => 'shared/model']);
 
         $this->assertSame('shared/model', $list->entry('model'));
         $this->assertSame('mvc/controller', $list->entry('controller'));
+    }
+
+    /**
+     * PHP makes a key of digits an int. A name of the file must stay a
+     * string.
+     */
+    public function testANameOfDigitsOfAFileIsAString(): void
+    {
+        $list = new StubList('mvc', ['404' => 'shared/404']);
+
+        $this->assertSame(['404'], $list->namesOf('shared/404'));
     }
 
     public function testANameThatTheListDoesNotHaveGivesNull(): void
@@ -53,5 +69,25 @@ final class StubListTest extends TestCase
         );
 
         $this->assertSame(['action', 'action-view', 'b'], $list->names());
+    }
+
+    public function testTheNamesOfAFileAreInByteOrder(): void
+    {
+        $list = $this->twoNamesOneFile();
+
+        $this->assertSame(['database', 'provider'], $list->namesOf('shared/register'));
+        $this->assertSame(['model'], $list->namesOf('shared/model'));
+        $this->assertSame([], $list->namesOf('shared/none'));
+    }
+
+    /**
+     * Two names share the file shared/register.
+     */
+    private function twoNamesOneFile(): StubList
+    {
+        return new StubList(
+            'mvc',
+            ['provider' => 'shared/register', 'model' => 'shared/model', 'database' => 'shared/register']
+        );
     }
 }

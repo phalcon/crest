@@ -42,6 +42,7 @@ use function str_replace;
 use function str_starts_with;
 use function strlen;
 use function substr;
+use function substr_count;
 use function unlink;
 
 use const DIRECTORY_SEPARATOR;
@@ -89,6 +90,20 @@ final class PublishCommandTest extends TestCase
         $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/model-base'));
         $this->assertFileExists(StubPaths::overridePath($this->root, 'shared/provider'));
         $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'cli/fragment-guidance-task'));
+    }
+
+    public function testAFileOfTwoNamesIsPublishedOneTime(): void
+    {
+        $status = $this->handleDirectly(new PublishCommand($this->twoNamesPackage()), ['--directory', $this->root]);
+
+        $stdout = $this->readStdout();
+
+        $this->assertSame(0, $status, $this->readStderr());
+        $this->assertSame(1, substr_count($stdout, 'Published '));
+        $this->assertStringContainsString(
+            'Published ' . StubPaths::overridePath($this->root, 'shared/register'),
+            $stdout
+        );
     }
 
     public function testAFlavorForAnArtifactStubIsRejected(): void
@@ -159,6 +174,28 @@ final class PublishCommandTest extends TestCase
         $this->assertSame(1, $status);
         $this->assertSame("crest: stub 'adr/model' is not packaged" . PHP_EOL, $this->readStderr());
         $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
+    }
+
+    public function testAnAdrCopyUnderTheOtherNameGetsANote(): void
+    {
+        // The file is in the flavor folder too, but a copy that a team
+        // published with 2.0 under the other name wins for that name.
+        mkdir($this->root . '/resources/stubs/adr', 0o775, true);
+        file_put_contents(StubPaths::overridePath($this->root, 'adr/fragment-guidance-database'), 'old copy');
+
+        $status = $this->runCommand(['fragment-guidance-provider']);
+
+        $stdout = $this->readStdout();
+
+        $this->assertSame(0, $status, $this->readStderr());
+        $this->assertStringContainsString(
+            'Published ' . StubPaths::overridePath($this->root, 'adr/fragment-guidance-register'),
+            $stdout
+        );
+        $this->assertStringContainsString(
+            'Note: crest uses ' . StubPaths::overridePath($this->root, 'adr/fragment-guidance-database'),
+            $stdout
+        );
     }
 
     public function testAnAlreadyPublishedStubIsSkippedNotOverwritten(): void
@@ -614,6 +651,36 @@ final class PublishCommandTest extends TestCase
         $this->assertSame('stub:publish', (new PublishCommand())->define()->getName());
     }
 
+    public function testEachNameOfTheFileGetsItsNote(): void
+    {
+        // A copy in the flavor folder wins for its own name, so an edit of
+        // the shared copy has no effect for that name.
+        mkdir($this->root . '/resources/stubs/adr', 0o775, true);
+        file_put_contents(StubPaths::overridePath($this->root, 'adr/database'), 'old copy');
+        file_put_contents(StubPaths::overridePath($this->root, 'adr/provider'), 'old copy');
+
+        $status = $this->handleDirectly(
+            new PublishCommand($this->twoNamesPackage()),
+            ['database', '--directory', $this->root]
+        );
+
+        $stdout = $this->readStdout();
+
+        $this->assertSame(0, $status, $this->readStderr());
+        $this->assertStringContainsString(
+            'Published ' . StubPaths::overridePath($this->root, 'shared/register'),
+            $stdout
+        );
+        $this->assertStringContainsString(
+            'Note: crest uses ' . StubPaths::overridePath($this->root, 'adr/database'),
+            $stdout
+        );
+        $this->assertStringContainsString(
+            'Note: crest uses ' . StubPaths::overridePath($this->root, 'adr/provider'),
+            $stdout
+        );
+    }
+
     /**
      * @dataProvider flavors
      */
@@ -862,5 +929,20 @@ final class PublishCommandTest extends TestCase
     private function runCommand(array $arguments): int
     {
         return $this->runProjectCommand('stub:publish', PublishCommand::class, $arguments);
+    }
+
+    /**
+     * A packaged stubs folder whose list of adr gives the file shared/register
+     * for two names.
+     */
+    private function twoNamesPackage(): string
+    {
+        $package = $this->root . '/package';
+
+        mkdir($package . '/shared', 0777, true);
+        file_put_contents($package . '/shared/register.stub', '');
+        $this->writeStubLists($package, ['adr' => ['shared/register' => ['database', 'provider']]]);
+
+        return $package;
     }
 }

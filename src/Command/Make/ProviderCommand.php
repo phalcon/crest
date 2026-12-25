@@ -31,7 +31,8 @@ use Crest\Project\Config;
  *
  * Like make:middleware, the generated class is inert until something calls it,
  * and crest does not edit the project's front controller. It prints the call
- * instead (the stub fragment-guidance-provider holds the text). For ADR, the
+ * instead (the stub fragment-guidance-provider holds the text; make:database
+ * uses the same file, with the arguments of DbProvider). For ADR, the
  * call includes the parent:: line - omitting that one is a silent failure that
  * takes the ADR services down with it.
  *
@@ -59,6 +60,10 @@ final class ProviderCommand extends NamedArtifactCommand
 
     protected function guidance(Config $config, Output $output, array $values, string $variant = ''): void
     {
+        // make:provider and make:database share the file of the guidance
+        // (fragment-guidance-register). A provider has no arguments.
+        $values += ['arguments' => ''];
+
         $bootstrap = $config->bootstrap();
         $front     = Flavors::of($config->flavor()) instanceof RegistersProviders && null !== $bootstrap
             ? Bootstrap::overriding($bootstrap)

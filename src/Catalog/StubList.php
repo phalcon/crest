@@ -15,6 +15,7 @@ namespace Crest\Catalog;
 
 use function array_keys;
 use function array_map;
+use function array_unique;
 use function array_values;
 use function sort;
 use function strval;
@@ -28,7 +29,10 @@ use const SORT_STRING;
 final class StubList
 {
     /**
-     * @param array<string, string> $entries name => entry
+     * PHP makes a name of digits an int key, so the names come back as
+     * strings with strval().
+     *
+     * @param array<int|string, string> $entries name => entry
      */
     public function __construct(
         private readonly string $flavor,
@@ -38,13 +42,13 @@ final class StubList
 
     /**
      * The entries of the list, in the order of flavors.php: the files that
-     * the flavor uses.
+     * the flavor uses. A file that two names share is in the result one time.
      *
      * @return list<string>
      */
     public function entries(): array
     {
-        return array_values($this->entries);
+        return array_values(array_unique($this->entries));
     }
 
     /**
@@ -71,6 +75,21 @@ final class StubList
     public function names(): array
     {
         $names = array_map(strval(...), array_keys($this->entries));
+
+        sort($names, SORT_STRING);
+
+        return $names;
+    }
+
+    /**
+     * The names whose file is the entry, in byte order. Usually one name,
+     * two when two names share the file. Empty when no name has the entry.
+     *
+     * @return list<string>
+     */
+    public function namesOf(string $entry): array
+    {
+        $names = array_map(strval(...), array_keys($this->entries, $entry, true));
 
         sort($names, SORT_STRING);
 
