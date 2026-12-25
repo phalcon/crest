@@ -29,7 +29,10 @@ use const SORT_STRING;
 final class StubList
 {
     /**
-     * @param array<string, string> $entries name => entry
+     * PHP makes a name of digits an int key, so the names come back as
+     * strings with strval().
+     *
+     * @param array<int|string, string> $entries name => entry
      */
     public function __construct(
         private readonly string $flavor,
