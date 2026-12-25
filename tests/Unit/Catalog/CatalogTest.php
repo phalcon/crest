@@ -84,11 +84,11 @@ final class CatalogTest extends TestCase
         ];
         yield 'a name that is not a string' => [
             "return ['mvc' => ['shared/x' => [1]]];",
-            "the list of 'mvc' has a name that is not a string",
+            "the names of 'shared/x' in the list of 'mvc' have a name that is not a string",
         ];
         yield 'a name with a slash' => [
             "return ['mvc' => ['shared/x' => ['a/b']]];",
-            "the list of 'mvc' has a name that is not valid: 'a/b'",
+            "the names of 'shared/x' in the list of 'mvc' have a name that is not valid: 'a/b'",
         ];
         yield 'a name in an entry and in an entry with names' => [
             "return ['mvc' => ['shared/a', 'shared/x' => ['a']]];",

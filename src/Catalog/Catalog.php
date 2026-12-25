@@ -188,13 +188,21 @@ final class Catalog
 
         foreach ($names as $name) {
             if (false === is_string($name)) {
-                throw new ListNotValid($file, sprintf("the list of '%s' has a name that is not a string", $flavor));
+                throw new ListNotValid(
+                    $file,
+                    sprintf("the names of '%s' in the list of '%s' have a name that is not a string", $entry, $flavor)
+                );
             }
 
             if (1 !== preg_match(self::NAME, $name)) {
                 throw new ListNotValid(
                     $file,
-                    sprintf("the list of '%s' has a name that is not valid: '%s'", $flavor, $name)
+                    sprintf(
+                        "the names of '%s' in the list of '%s' have a name that is not valid: '%s'",
+                        $entry,
+                        $flavor,
+                        $name
+                    )
                 );
             }
 
