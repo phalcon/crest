@@ -176,6 +176,28 @@ final class PublishCommandTest extends TestCase
         $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
     }
 
+    public function testAnAdrCopyUnderTheOtherNameGetsANote(): void
+    {
+        // The file is in the flavor folder too, but a copy that a team
+        // published with 2.0 under the other name wins for that name.
+        mkdir($this->root . '/resources/stubs/adr', 0o775, true);
+        file_put_contents(StubPaths::overridePath($this->root, 'adr/fragment-guidance-database'), 'old copy');
+
+        $status = $this->runCommand(['fragment-guidance-provider']);
+
+        $stdout = $this->readStdout();
+
+        $this->assertSame(0, $status, $this->readStderr());
+        $this->assertStringContainsString(
+            'Published ' . StubPaths::overridePath($this->root, 'adr/fragment-guidance-register'),
+            $stdout
+        );
+        $this->assertStringContainsString(
+            'Note: crest uses ' . StubPaths::overridePath($this->root, 'adr/fragment-guidance-database'),
+            $stdout
+        );
+    }
+
     public function testAnAlreadyPublishedStubIsSkippedNotOverwritten(): void
     {
         $this->runCommand(['action']);

@@ -58,10 +58,10 @@ use function uksort;
  * resources/stubs/shared/model.stub.
  *
  * When the flavor folder of the project has a copy with a name of the file,
- * and the file of the list is in another folder, the copy in the flavor folder
- * wins for that name. The command prints a note that names it: an edit of the
- * new copy has no effect for that name then. A file that two names share is
- * copied one time, with a note for each name.
+ * and that copy is not the copy of the file of the list, the copy in the
+ * flavor folder wins for that name. The command prints a note that names it:
+ * an edit of the new copy has no effect for that name then. A file that two
+ * names share is copied one time, with a note for each name.
  *
  * A project stub goes into the folder of --directory or the working directory,
  * where `new` reads it. --flavor gives its flavor, as for `new`. Without
