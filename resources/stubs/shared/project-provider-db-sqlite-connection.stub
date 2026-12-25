@@ -1,0 +1,16 @@
+/**
+ * The database: a SQLite file in the project. DB_NAME is relative to the
+ * project root. docker compose gives the values of .env to the app container.
+ * PHP on the host does not read .env: there, the default applies.
+ */
+final class DbProvider implements ServiceProviderInterface
+{
+    public function __construct(private readonly string $projectRoot)
+    {
+    }
+
+    public function register(DiInterface $di): void
+    {
+        $config = [
+            'dbname' => $this->projectRoot . '/' . self::env('DB_NAME', '{{ databaseFile }}'),
+        ];

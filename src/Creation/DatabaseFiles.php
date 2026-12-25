@@ -93,8 +93,10 @@ final class DatabaseFiles
     }
 
     /**
-     * The project stub of DbProvider. The SQLite provider gets the project
-     * root, because DB_NAME is relative to it. Null for none.
+     * The project stub of DbProvider. The two names share one file of each
+     * family (#187), and the lines of the connection are a value (see
+     * connection()). The SQLite provider gets the project root, because
+     * DB_NAME is relative to it. Null for none.
      */
     public function provider(): ?string
     {
@@ -109,10 +111,11 @@ final class DatabaseFiles
 
     /**
      * The values of the project stubs: the shared stubs (compose, Dockerfile,
-     * .env, .gitignore) and the DbProvider stubs. Each value is empty for
-     * none, and a value that a choice does not use is empty too. The compose
-     * service and the .env lines come from project stubs of their own, so a
-     * team can publish one, for example to change an image.
+     * .env, .gitignore) and the DbProvider stub, with its connection part.
+     * Each value is empty for none, and a value that a choice does not use is
+     * empty too. The compose service, the .env lines and the connection come
+     * from project stubs of their own, so a team can publish one, for example
+     * to change an image.
      *
      * @return array<string, string>
      */
@@ -122,23 +125,25 @@ final class DatabaseFiles
         $sqlite = DatabaseChoice::SQLITE === $this->database;
         $name   = str_replace('-', '_', $project);
         $values = [
-            'adapter'         => $this->adapter(),
-            'charset'         => $this->charset(),
-            'dsnCharset'      => '' === $this->charset() ? '' : ';charset=utf8mb4',
-            'dsnDriver'       => $this->dsnDriver(),
-            'databaseFile'    => true === $sqlite ? DatabaseChoice::SQLITE_FILE : '',
-            'databaseIgnore'  => true === $sqlite ? '/' . DatabaseChoice::SQLITE_FILE . "\n" : '',
-            'databaseInstall' => $this->install(),
-            'databaseName'    => true === $server ? substr($name, 0, self::NAME_LENGTH) : '',
-            'databasePort'    => $this->port(),
-            'databaseUser'    => true === $server ? substr($name, 0, self::USER_LENGTH) : '',
-            'dependsOn'       => true === $server ? self::DEPENDS_ON : '',
+            'adapter'             => $this->adapter(),
+            'charset'             => $this->charset(),
+            'connectionArguments' => $this->connectionArguments(),
+            'dsnCharset'          => '' === $this->charset() ? '' : ';charset=utf8mb4',
+            'dsnDriver'           => $this->dsnDriver(),
+            'databaseFile'        => true === $sqlite ? DatabaseChoice::SQLITE_FILE : '',
+            'databaseIgnore'      => true === $sqlite ? '/' . DatabaseChoice::SQLITE_FILE . "\n" : '',
+            'databaseInstall'     => $this->install(),
+            'databaseName'        => true === $server ? substr($name, 0, self::NAME_LENGTH) : '',
+            'databasePort'        => $this->port(),
+            'databaseUser'        => true === $server ? substr($name, 0, self::USER_LENGTH) : '',
+            'dependsOn'           => true === $server ? self::DEPENDS_ON : '',
         ];
 
         return [
             ...$values,
-            'databaseEnv'     => $this->env($stub, $values),
-            'databaseService' => $this->service($stub, $project),
+            'databaseConnection' => $this->connection($stub, $values),
+            'databaseEnv'        => $this->env($stub, $values),
+            'databaseService'    => $this->service($stub, $project),
         ];
     }
 
@@ -166,6 +171,36 @@ final class DatabaseFiles
             DatabaseChoice::NONE,
             DatabaseChoice::PGSQL,
             DatabaseChoice::SQLITE => '',
+        };
+    }
+
+    /**
+     * The connection part of DbProvider (#187): the lines from the class
+     * comment to the values of the connection, for a server or a SQLite file.
+     * Each family (MVC and CLI, ADR) has its own, and the list of the flavor
+     * names it. The part of a name is <name>-connection. Empty for none.
+     *
+     * @param array<string, string> $values
+     */
+    private function connection(Stub $stub, array $values): string
+    {
+        $provider = $this->provider();
+
+        return null === $provider ? '' : $stub->render($provider . '-connection', $values);
+    }
+
+    /**
+     * The variables that the ADR DbProvider gives to its Connection. Its
+     * connection part sets them. A SQLite file has no user and no password.
+     */
+    private function connectionArguments(): string
+    {
+        return match ($this->database) {
+            DatabaseChoice::MARIADB,
+            DatabaseChoice::MYSQL,
+            DatabaseChoice::PGSQL  => '$dsn, $username, $password',
+            DatabaseChoice::NONE   => '',
+            DatabaseChoice::SQLITE => '$dsn',
         };
     }
 
