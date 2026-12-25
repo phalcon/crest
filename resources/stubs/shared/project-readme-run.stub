@@ -1,0 +1,3 @@
+    crest serve
+
+Then open http://localhost:{{ port }}/.

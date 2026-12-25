@@ -84,7 +84,7 @@ final class AdrSkeletonTest extends TestCase
     public function testItHasOnlyTheWebFiles(): void
     {
         // project-front and project-readme are in ProjectFiles::FILES: the
-        // stub lookup finds the adr copy.
+        // list of the flavor gives their files.
         $this->assertSame(self::WEB_FILES, (new AdrSkeleton())->files($this->answers()));
     }
 

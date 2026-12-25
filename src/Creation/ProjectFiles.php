@@ -40,9 +40,9 @@ final class ProjectFiles
 {
     /**
      * Stub name => path in the new project: the files of every flavor. Each
-     * flavor has its own project-front and project-readme, and the stub
-     * lookup finds them. The other files of a flavor come from its skeleton:
-     * the skeleton of a web flavor adds WEB.
+     * flavor has its own project-front, and its own parts of project-readme
+     * (#187): the list of the flavor gives their files. The other files of a
+     * flavor come from its skeleton: the skeleton of a web flavor adds WEB.
      */
     public const FILES = [
         Stub::PROJECT_PREFIX . 'composer'   => 'composer.json',
@@ -121,6 +121,22 @@ final class ProjectFiles
         'models'            => 'config',
         'registerProviders' => 'front',
         'templateEngine'    => 'config',
+    ];
+
+    /**
+     * Placeholder => the part of project-readme, with no prefix, and the
+     * values that the part adds (#187). The list of each flavor names the
+     * file of each part. The README gives its example commands two times, for
+     * a global crest and for the launcher: the commands part has {{ crest }}
+     * where the command goes. 2.0 had no shared README, so no old copy needs
+     * these placeholders: a copy without them is a README of its own.
+     */
+    private const README_PARTS = [
+        'readmeCommands'         => ['readme-commands', ['crest' => 'crest']],
+        'readmeIntro'            => ['readme-intro', []],
+        'readmeLauncherCommands' => ['readme-commands', ['crest' => './' . self::LAUNCHER]],
+        'readmeRows'             => ['readme-rows', []],
+        'readmeRun'              => ['readme-run', []],
     ];
 
     public function __construct(
@@ -236,6 +252,13 @@ final class ProjectFiles
             $replacements[$placeholder] = $this->stub->render(Stub::PROJECT_PREFIX . $part, $replacements);
         }
 
+        foreach (self::README_PARTS as $placeholder => [$part, $values]) {
+            $replacements[$placeholder] = $this->stub->render(
+                Stub::PROJECT_PREFIX . $part,
+                [...$replacements, ...$values]
+            );
+        }
+
         // A published copy from before #54 stops here, before the first
         // write, when the project needs one of its new placeholders.
         $this->checkPlaceholders($replacements, $camelCase, $getSet);
@@ -288,7 +311,8 @@ final class ProjectFiles
      * project without a database. The models key with camelCase and getSet
      * false says what make:model does with no key, so only true needs the
      * placeholder (#70). A project with no web values needs the placeholder
-     * of each part in its main stub (#187).
+     * of each part of PARTS in its main stub (#187). The parts of the README
+     * are not checked: see README_PARTS.
      *
      * @param array<string, string> $replacements
      */

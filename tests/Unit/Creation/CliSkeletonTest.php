@@ -69,7 +69,7 @@ final class CliSkeletonTest extends TestCase
     public function testItHasNoWebFiles(): void
     {
         // project-front, project-readme and the docker files are in
-        // ProjectFiles::FILES: the stub lookup finds the cli copy.
+        // ProjectFiles::FILES: the list of the flavor gives their files.
         $this->assertSame(self::FILES, (new CliSkeleton())->files($this->answers()));
     }
 

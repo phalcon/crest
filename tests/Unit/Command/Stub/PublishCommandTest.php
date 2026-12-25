@@ -475,6 +475,28 @@ final class PublishCommandTest extends TestCase
         $this->assertSame('edited', $stub->render('action', []));
     }
 
+    public function testAReadmeCopyFrom20GetsANote(): void
+    {
+        // All flavors share the README (#187). A copy that a team published
+        // with 2.0 is in the folder of its flavor, and it still wins.
+        mkdir($this->root . '/resources/stubs/mvc', 0o775, true);
+        file_put_contents(StubPaths::overridePath($this->root, 'mvc/project-readme'), 'old copy');
+
+        $status = $this->runCommand(['project-readme', '--flavor', 'mvc']);
+
+        $stdout = $this->readStdout();
+
+        $this->assertSame(0, $status, $this->readStderr());
+        $this->assertStringContainsString(
+            'Published ' . StubPaths::overridePath($this->root, 'shared/project-readme'),
+            $stdout
+        );
+        $this->assertStringContainsString(
+            'Note: crest uses ' . StubPaths::overridePath($this->root, 'mvc/project-readme'),
+            $stdout
+        );
+    }
+
     public function testASharedCopyNamesTheFlavorCopyThatWins(): void
     {
         // A project that published command.stub before it moved to the shared
