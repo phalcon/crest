@@ -43,6 +43,31 @@ use const SORT_STRING;
  */
 final class PackagedListsTest extends TestCase
 {
+    public function testAFileOfTwoNamesHasANameOfItsOwn(): void
+    {
+        // In the folder of a flavor, the file is also step 1 of the lookup.
+        // With one of its names, a copy that a project keeps under that name
+        // would also be the text of the other name.
+        $catalog = new Catalog(Paths::stubs());
+        $files   = 0;
+
+        foreach ($catalog->flavors() as $flavor) {
+            $list = $catalog->list($flavor);
+
+            foreach ($list->entries() as $entry) {
+                $names = $list->namesOf($entry);
+
+                if ([basename($entry)] !== $names) {
+                    ++$files;
+
+                    $this->assertNotContains(basename($entry), $names, $flavor . ': ' . $entry);
+                }
+            }
+        }
+
+        $this->assertGreaterThan(0, $files);
+    }
+
     public function testAFlavorFileIsOnlyInTheListOfItsFlavor(): void
     {
         foreach ($this->entries() as $flavor => $entries) {
@@ -93,10 +118,6 @@ final class PackagedListsTest extends TestCase
         $this->assertSame($flavors, (new Catalog(Paths::stubs()))->flavors());
     }
 
-    /**
-     * The path from glob() has the separator of the system, so the entry
-     * comes from basename() and dirname(), not from a cut on '/'.
-     */
     public function testEachNameHasThePrefixOfItsFile(): void
     {
         // A publish with no name, and the tests that walk the files, read the
@@ -116,6 +137,10 @@ final class PackagedListsTest extends TestCase
         }
     }
 
+    /**
+     * The path from glob() has the separator of the system, so the entry
+     * comes from basename() and dirname(), not from a cut on '/'.
+     */
     public function testEachPackagedFileIsInAList(): void
     {
         $files = array_map(
