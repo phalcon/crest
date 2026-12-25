@@ -386,7 +386,7 @@ final class ProjectStubsTest extends TestCase
         // One README for all flavors (#187). ADR and MVC share the run part.
         $catalog = new Catalog(Paths::stubs());
 
-        foreach (['adr', 'cli', 'mvc'] as $flavor) {
+        foreach (self::FLAVORS as $flavor) {
             $list = $catalog->list($flavor);
 
             $this->assertSame('shared/project-readme', $list->entry('project-readme'), $flavor);

@@ -311,7 +311,8 @@ final class ProjectFiles
      * project without a database. The models key with camelCase and getSet
      * false says what make:model does with no key, so only true needs the
      * placeholder (#70). A project with no web values needs the placeholder
-     * of each part in its main stub (#187).
+     * of each part of PARTS in its main stub (#187). The parts of the README
+     * are not checked: see README_PARTS.
      *
      * @param array<string, string> $replacements
      */
