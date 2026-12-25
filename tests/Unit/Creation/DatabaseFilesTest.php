@@ -232,7 +232,7 @@ final class DatabaseFilesTest extends TestCase
                     . "DB_PASSWORD=secret\n"
                     . "# The port of the database on the host, for PHP on the host or a database client.\n"
                     . "DB_PUBLISHED_PORT=3306\n",
-                'databaseService' => "\n"
+                'databaseService'     => "\n"
                     . "  database:\n"
                     . "    image: mysql:8.4\n"
                     . "    container_name: \${PROJECT_PREFIX:-my-app}-database\n"
@@ -326,7 +326,7 @@ final class DatabaseFilesTest extends TestCase
                     . "# The database: a SQLite file, relative to the project root. PHP on the host\n"
                     . "# does not read this file: there, the default in DbProvider applies.\n"
                     . "DB_NAME=storage/database.sqlite\n",
-                'databaseService' => '',
+                'databaseService'     => '',
             ],
             $this->values(DatabaseChoice::SQLITE, 'my-app')
         );
