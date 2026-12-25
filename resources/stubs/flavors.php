@@ -16,10 +16,16 @@ declare(strict_types=1);
  * the folder and the file of the stub in this folder, with no .stub. The file
  * part is the name of the stub.
  *
+ * Two names can share one file when they share one text. Then the file is the
+ * key, and the value lists the names. The file has a name of its own, so a
+ * copy that a project keeps under one of the names is not the file of the
+ * other name. The names have the prefix of the file (fragment-, project-).
+ *
  * The folders are only storage. A file that one flavor uses is in the folder
  * of that flavor. A file that two or more flavors use is in shared/.
  *
- * The flavors and the entries of each list are in byte order.
+ * The flavors are in byte order. The entries of each list are in the byte
+ * order of their files, and the names of an entry are in byte order.
  */
 return [
     'adr' => [
@@ -29,12 +35,13 @@ return [
         'adr/fragment-action-param',
         'adr/fragment-action-params',
         'adr/fragment-guidance-action-view',
-        'adr/fragment-guidance-database',
         'adr/fragment-guidance-database-no-front',
-        'adr/fragment-guidance-database-override',
         'adr/fragment-guidance-middleware',
-        'adr/fragment-guidance-provider',
-        'adr/fragment-guidance-provider-override',
+        'adr/fragment-guidance-register'          => ['fragment-guidance-database', 'fragment-guidance-provider'],
+        'adr/fragment-guidance-register-override' => [
+            'fragment-guidance-database-override',
+            'fragment-guidance-provider-override',
+        ],
         'adr/fragment-guidance-repository',
         'adr/middleware',
         'adr/project-front',
@@ -76,9 +83,8 @@ return [
         'cli/task',
         'shared/command',
         'shared/fragment-guidance-command',
-        'shared/fragment-guidance-database',
         'shared/fragment-guidance-database-no-front',
-        'shared/fragment-guidance-provider',
+        'shared/fragment-guidance-register' => ['fragment-guidance-database', 'fragment-guidance-provider'],
         'shared/fragment-model-belongs-to',
         'shared/fragment-model-column-map',
         'shared/fragment-model-get-set',
@@ -138,9 +144,8 @@ return [
         'mvc/scaffold-volt-view-new',
         'shared/command',
         'shared/fragment-guidance-command',
-        'shared/fragment-guidance-database',
         'shared/fragment-guidance-database-no-front',
-        'shared/fragment-guidance-provider',
+        'shared/fragment-guidance-register' => ['fragment-guidance-database', 'fragment-guidance-provider'],
         'shared/fragment-model-belongs-to',
         'shared/fragment-model-column-map',
         'shared/fragment-model-get-set',

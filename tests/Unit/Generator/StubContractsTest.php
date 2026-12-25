@@ -48,7 +48,6 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionNamedType;
 
-use function basename;
 use function class_exists;
 use function enum_exists;
 use function extension_loaded;
@@ -244,9 +243,11 @@ final class StubContractsTest extends TestCase
 
     /**
      * Every packaged stub that a project of one of FLAVORS renders: the
-     * entries of the list of each flavor. The key is the entry
-     * (`<folder>/<name>`), so each stub is in the result one time, also a
-     * shared stub that the list of each flavor names.
+     * names of the list of each flavor. The key is the entry
+     * (`<folder>/<file>`), so each file is in the result one time, also a
+     * shared file that the list of each flavor names, or a file that two
+     * names share. The name comes from the list, not from the file: the file
+     * of two names is not a name.
      *
      * @return array<string, array{string, string}> The flavor and the name
      */
@@ -255,8 +256,10 @@ final class StubContractsTest extends TestCase
         $stubs = [];
 
         foreach (self::FLAVORS as $flavor) {
-            foreach ((new Catalog(Paths::stubs()))->list($flavor)->entries() as $entry) {
-                $stubs[$entry] = [$flavor, basename($entry)];
+            $list = (new Catalog(Paths::stubs()))->list($flavor);
+
+            foreach ($list->names() as $name) {
+                $stubs[(string) $list->entry($name)] = [$flavor, $name];
             }
         }
 

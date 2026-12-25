@@ -16,6 +16,7 @@ namespace Crest\Tests\Unit\Catalog;
 use Crest\Catalog\Catalog;
 use Crest\Flavor\Flavor;
 use Crest\Paths;
+use Crest\Stub\Stub;
 use PHPUnit\Framework\TestCase;
 
 use function array_diff;
@@ -29,6 +30,7 @@ use function count;
 use function dirname;
 use function file_get_contents;
 use function glob;
+use function is_string;
 use function sort;
 use function str_starts_with;
 use function strstr;
@@ -95,6 +97,25 @@ final class PackagedListsTest extends TestCase
      * The path from glob() has the separator of the system, so the entry
      * comes from basename() and dirname(), not from a cut on '/'.
      */
+    public function testEachNameHasThePrefixOfItsFile(): void
+    {
+        // A publish with no name, and the tests that walk the files, read the
+        // prefix of the file, not of the name.
+        $catalog = new Catalog(Paths::stubs());
+
+        foreach ($catalog->flavors() as $flavor) {
+            $list = $catalog->list($flavor);
+
+            foreach ($list->names() as $name) {
+                $this->assertSame(
+                    $this->prefix($name),
+                    $this->prefix(basename((string) $list->entry($name))),
+                    $flavor . ': ' . $name
+                );
+            }
+        }
+    }
+
     public function testEachPackagedFileIsInAList(): void
     {
         $files = array_map(
@@ -151,19 +172,34 @@ final class PackagedListsTest extends TestCase
 
     /**
      * The file itself, not the catalog: the catalog gives the names in its
-     * own order.
+     * own order. The order of an entry is the order of its file: the value
+     * of an entry with no key, else the key.
      */
     public function testTheFlavorsAndTheEntriesAreInByteOrder(): void
     {
         // The other tests read the file through the catalog, which checks
         // its form.
-        /** @var array<string, list<string>> $lists */
+        /** @var array<string, array<int|string, list<string>|string>> $lists */
         $lists = require Paths::stubs() . '/' . Catalog::FILE;
 
         $this->assertSame($this->sorted(array_keys($lists)), array_keys($lists));
 
         foreach ($lists as $flavor => $entries) {
-            $this->assertSame($this->sorted($entries), $entries, $flavor);
+            $files = [];
+
+            foreach ($entries as $key => $value) {
+                if (true === is_string($value)) {
+                    $files[] = $value;
+
+                    continue;
+                }
+
+                $files[] = (string) $key;
+
+                $this->assertSame($this->sorted($value), $value, (string) $key);
+            }
+
+            $this->assertSame($this->sorted($files), $files, $flavor);
         }
     }
 
@@ -187,6 +223,20 @@ final class PackagedListsTest extends TestCase
         }
 
         return $entries;
+    }
+
+    /**
+     * The prefix of a stub name or a file: project-, fragment-, or none.
+     */
+    private function prefix(string $name): string
+    {
+        foreach ([Stub::PROJECT_PREFIX, Stub::FRAGMENT_PREFIX] as $prefix) {
+            if (true === str_starts_with($name, $prefix)) {
+                return $prefix;
+            }
+        }
+
+        return '';
     }
 
     /**
