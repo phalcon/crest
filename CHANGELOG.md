@@ -2,6 +2,12 @@
 
 All notable changes are documented here. The format is based on [Keep a Changelog][keep_a_changelog] and this project adheres to [Semantic Versioning][semantic_versioning].
 
+## [Unreleased]
+
+### Added
+
+- Added the 2.2 documentation as a pre-release. [#17](https://github.com/phalcon/crest/issues/17)
+
 ## [2.1.0](https://github.com/phalcon/crest/releases/tag/v2.1.0) (2026-12-25)
 
 ### Added
@@ -304,5 +310,6 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - Removed `phalcon/phql` and `phalcon/volt` from the dev dependencies of crest: `phalcon/phalcon` brings them. [#100](https://github.com/phalcon/crest/issues/100)
 - Removed the five test helpers that skipped a database test with cphalcon before 5.24.0. [#100](https://github.com/phalcon/crest/issues/100)
 
+[Unreleased]: https://github.com/phalcon/crest/commits/master
 [keep_a_changelog]: https://keepachangelog.com/en/1.0.0/
 [semantic_versioning]: https://semver.org/spec/v2.0.0.html
