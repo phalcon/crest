@@ -22,6 +22,7 @@ use function array_keys;
 use function basename;
 use function is_array;
 use function is_file;
+use function is_int;
 use function is_string;
 use function preg_match;
 use function sort;
@@ -34,6 +35,11 @@ use const SORT_STRING;
  * folder has one list for each flavor. A list gives each stub that the flavor
  * uses as an entry: the folder and the file in the stubs folder, with no
  * .stub (for example shared/model). The file part is the name of the stub.
+ *
+ * Two names can share one file when they share one text. Then the entry is
+ * the key, and the value lists the names (for example 'shared/register' =>
+ * ['database', 'provider']). The file is the key, not a name: PHP makes a key
+ * of digits an int, and a key with a slash is never one.
  *
  * The folders are only storage. A file that one flavor uses is in the folder
  * of that flavor. A file that two or more flavors use is in shared/.
@@ -58,6 +64,11 @@ final class Catalog
      * The key of a list: the name of a flavor.
      */
     private const FLAVOR = '/^[A-Za-z0-9_-]+\z/';
+
+    /**
+     * A name in the list of an entry with names.
+     */
+    private const NAME = '/^[A-Za-z0-9_-]+\z/';
 
     /**
      * The lists after the first read: flavor => name => entry.
@@ -102,35 +113,53 @@ final class Catalog
      */
     private function entries(string $file, string $flavor, mixed $entries): array
     {
-        if (false === is_array($entries) || false === array_is_list($entries)) {
+        if (false === is_array($entries)) {
             throw new ListNotValid($file, sprintf("the list of '%s' must be a list of entries", $flavor));
         }
 
         $names = [];
 
-        foreach ($entries as $entry) {
-            if (false === is_string($entry)) {
-                throw new ListNotValid($file, sprintf("the list of '%s' has an entry that is not a string", $flavor));
+        // An entry with no key has the file part as its name. An entry with a
+        // key is the file of the names in its value.
+        foreach ($entries as $key => $value) {
+            if (true === is_int($key)) {
+                $entry = $this->entry($file, $flavor, $value);
+                $given = [basename($entry)];
+            } else {
+                $entry = $this->entry($file, $flavor, $key);
+                $given = $this->names($file, $flavor, $entry, $value);
             }
 
-            if (1 !== preg_match(self::ENTRY, $entry)) {
-                throw new ListNotValid(
-                    $file,
-                    sprintf("the list of '%s' has an entry that is not folder/file: '%s'", $flavor, $entry)
-                );
+            foreach ($given as $name) {
+                // Two entries with one name: the lookup could pick only one.
+                if (true === isset($names[$name])) {
+                    throw new ListNotValid($file, sprintf("the list of '%s' names '%s' two times", $flavor, $name));
+                }
+
+                $names[$name] = $entry;
             }
-
-            $name = basename($entry);
-
-            // Two entries with one name: the lookup could pick only one.
-            if (true === isset($names[$name])) {
-                throw new ListNotValid($file, sprintf("the list of '%s' names '%s' two times", $flavor, $name));
-            }
-
-            $names[$name] = $entry;
         }
 
         return $names;
+    }
+
+    /**
+     * An entry after the checks of its form: folder/file.
+     */
+    private function entry(string $file, string $flavor, mixed $entry): string
+    {
+        if (false === is_string($entry)) {
+            throw new ListNotValid($file, sprintf("the list of '%s' has an entry that is not a string", $flavor));
+        }
+
+        if (1 !== preg_match(self::ENTRY, $entry)) {
+            throw new ListNotValid(
+                $file,
+                sprintf("the list of '%s' has an entry that is not folder/file: '%s'", $flavor, $entry)
+            );
+        }
+
+        return $entry;
     }
 
     /**
@@ -139,6 +168,40 @@ final class Catalog
     private function lists(): array
     {
         return $this->lists ??= $this->read();
+    }
+
+    /**
+     * The names of an entry with names, after the checks of their form.
+     *
+     * @return list<string>
+     */
+    private function names(string $file, string $flavor, string $entry, mixed $names): array
+    {
+        if (false === is_array($names) || [] === $names || false === array_is_list($names)) {
+            throw new ListNotValid(
+                $file,
+                sprintf("the names of '%s' in the list of '%s' must be a list of one or more names", $entry, $flavor)
+            );
+        }
+
+        $checked = [];
+
+        foreach ($names as $name) {
+            if (false === is_string($name)) {
+                throw new ListNotValid($file, sprintf("the list of '%s' has a name that is not a string", $flavor));
+            }
+
+            if (1 !== preg_match(self::NAME, $name)) {
+                throw new ListNotValid(
+                    $file,
+                    sprintf("the list of '%s' has a name that is not valid: '%s'", $flavor, $name)
+                );
+            }
+
+            $checked[] = $name;
+        }
+
+        return $checked;
     }
 
     /**

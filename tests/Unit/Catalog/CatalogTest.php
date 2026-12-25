@@ -66,9 +66,33 @@ final class CatalogTest extends TestCase
             "return ['mvc' => 'shared/model'];",
             "the list of 'mvc' must be a list of entries",
         ];
-        yield 'a list with a string key' => [
+        yield 'a key that is not folder/file' => [
             "return ['mvc' => ['model' => 'shared/model']];",
-            "the list of 'mvc' must be a list of entries",
+            "the list of 'mvc' has an entry that is not folder/file: 'model'",
+        ];
+        yield 'names that are not a list' => [
+            "return ['mvc' => ['shared/x' => 'a']];",
+            "the names of 'shared/x' in the list of 'mvc' must be a list of one or more names",
+        ];
+        yield 'no names' => [
+            "return ['mvc' => ['shared/x' => []]];",
+            "the names of 'shared/x' in the list of 'mvc' must be a list of one or more names",
+        ];
+        yield 'names with a string key' => [
+            "return ['mvc' => ['shared/x' => ['a' => 'b']]];",
+            "the names of 'shared/x' in the list of 'mvc' must be a list of one or more names",
+        ];
+        yield 'a name that is not a string' => [
+            "return ['mvc' => ['shared/x' => [1]]];",
+            "the list of 'mvc' has a name that is not a string",
+        ];
+        yield 'a name with a slash' => [
+            "return ['mvc' => ['shared/x' => ['a/b']]];",
+            "the list of 'mvc' has a name that is not valid: 'a/b'",
+        ];
+        yield 'a name in an entry and in an entry with names' => [
+            "return ['mvc' => ['shared/a', 'shared/x' => ['a']]];",
+            "the list of 'mvc' names 'a' two times",
         ];
         yield 'an entry that is a number' => [
             "return ['mvc' => [1]];",
@@ -178,6 +202,22 @@ final class CatalogTest extends TestCase
         $this->writeFlavors("return ['mvc' => [], 'adr' => []];");
 
         $this->assertSame(['adr', 'mvc'], (new Catalog($this->root))->flavors());
+    }
+
+    /**
+     * The file is the key and the value lists its names. The file part is
+     * then not a name.
+     */
+    public function testTwoNamesCanShareOneFile(): void
+    {
+        $this->writeFlavors("return ['mvc' => ['shared/model', 'shared/register' => ['database', 'provider']]];");
+
+        $list = (new Catalog($this->root))->list('mvc');
+
+        $this->assertSame('shared/register', $list->entry('database'));
+        $this->assertSame('shared/register', $list->entry('provider'));
+        $this->assertNull($list->entry('register'));
+        $this->assertSame(['database', 'model', 'provider'], $list->names());
     }
 
     private function writeFlavors(string $php): void

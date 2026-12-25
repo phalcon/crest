@@ -26,7 +26,9 @@ use function var_export;
 trait WritesStubLists
 {
     /**
-     * @param array<string, list<string>> $lists flavor => entries (for example shared/model)
+     * @param array<string, array<int|string, list<string>|string>> $lists flavor => entries (for example
+     *                                                                     shared/model, or shared/register
+     *                                                                     => [database, provider])
      */
     protected function writeStubLists(string $packagedRoot, array $lists): void
     {
