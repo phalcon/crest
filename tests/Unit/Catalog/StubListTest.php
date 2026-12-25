@@ -31,6 +31,17 @@ final class StubListTest extends TestCase
         $this->assertSame('mvc/controller', $list->entry('controller'));
     }
 
+    /**
+     * PHP makes a key of digits an int. A name of the file must stay a
+     * string.
+     */
+    public function testANameOfDigitsOfAFileIsAString(): void
+    {
+        $list = new StubList('mvc', ['404' => 'shared/404']);
+
+        $this->assertSame(['404'], $list->namesOf('shared/404'));
+    }
+
     public function testANameThatTheListDoesNotHaveGivesNull(): void
     {
         $list = new StubList('adr', ['action' => 'adr/action']);
