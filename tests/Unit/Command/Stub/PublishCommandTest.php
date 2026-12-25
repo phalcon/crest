@@ -429,6 +429,28 @@ final class PublishCommandTest extends TestCase
         );
     }
 
+    public function testAProviderCopyFrom20UnderTheOtherNameGetsANote(): void
+    {
+        // The two names of the database provider share the file (#187), so a
+        // publish of one name names an old copy of the other.
+        mkdir($this->root . '/resources/stubs/mvc', 0o775, true);
+        file_put_contents(StubPaths::overridePath($this->root, 'mvc/project-provider-db-sqlite'), 'old copy');
+
+        $status = $this->runCommand(['project-provider-db', '--flavor', 'mvc']);
+
+        $stdout = $this->readStdout();
+
+        $this->assertSame(0, $status, $this->readStderr());
+        $this->assertStringContainsString(
+            'Published ' . StubPaths::overridePath($this->root, 'shared/project-provider-database'),
+            $stdout
+        );
+        $this->assertStringContainsString(
+            'Note: crest uses ' . StubPaths::overridePath($this->root, 'mvc/project-provider-db-sqlite'),
+            $stdout
+        );
+    }
+
     public function testAPublishedSharedStubChangesTheOutputOfMakeCommand(): void
     {
         $this->runCommand(['command']);

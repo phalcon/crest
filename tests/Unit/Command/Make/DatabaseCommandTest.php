@@ -502,6 +502,12 @@ final class DatabaseCommandTest extends TestCase
 
         $this->assertStringContainsString("namespace App\\Provider;\n", $provider);
         $this->assertStringContainsString("\$services->setAlias(Connection::class, 'db');\n", $provider);
+        // A line of the connection part (#187).
+        $this->assertStringContainsString(
+            "        \$dsn = 'sqlite:' . \$this->projectRoot . '/'"
+            . " . self::env('DB_NAME', 'storage/database.sqlite');\n",
+            $provider
+        );
     }
 
     public function testSqliteInAnMvcProject(): void
@@ -538,6 +544,11 @@ final class DatabaseCommandTest extends TestCase
 
         $this->assertStringContainsString("namespace App\\Providers;\n", $provider);
         $this->assertStringContainsString("use Phalcon\\Db\\Adapter\\Pdo\\Sqlite;\n", $provider);
+        // A line of the connection part (#187).
+        $this->assertStringContainsString(
+            "    public function __construct(private readonly string \$projectRoot)\n",
+            $provider
+        );
         $this->assertSame('', (string) file_get_contents($this->root . '/storage/database.sqlite'));
         $this->assertSame('', (string) file_get_contents($this->root . '/storage/.gitkeep'));
     }

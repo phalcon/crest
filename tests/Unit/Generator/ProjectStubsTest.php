@@ -15,6 +15,8 @@ namespace Crest\Tests\Unit\Generator;
 
 use Crest\Catalog\Catalog;
 use Crest\Console\PackageVersion;
+use Crest\Creation\DatabaseChoice;
+use Crest\Creation\DatabaseFiles;
 use Crest\Paths;
 use Crest\Stub\Stub;
 use ParseError;
@@ -22,7 +24,6 @@ use Phalcon\Mvc\View\Engine\Volt\Compiler;
 use PHPUnit\Framework\TestCase;
 
 use function array_keys;
-use function basename;
 use function class_exists;
 use function extension_loaded;
 use function in_array;
@@ -53,7 +54,9 @@ final class ProjectStubsTest extends TestCase
         'fragment-guidance-database-no-front',
         'fragment-guidance-provider',
         'project-provider-db',
+        'project-provider-db-connection',
         'project-provider-db-sqlite',
+        'project-provider-db-sqlite-connection',
         'provider',
     ];
 
@@ -80,9 +83,11 @@ final class ProjectStubsTest extends TestCase
         'class'                  => 'IndexController',
         'cliScript'              => 'cli.php',
         'composePorts'           => '',
+        'connectionArguments'    => '$dsn, $username, $password',
         'controllerPath'         => 'src/Controllers',
         'crest'                  => 'crest',
         'crestConstraint'        => '^1.0',
+        'databaseConnection'     => '',
         'databaseEnv'            => '',
         'databaseFile'           => 'storage/database.sqlite',
         'databaseIgnore'         => '',
@@ -178,14 +183,16 @@ final class ProjectStubsTest extends TestCase
     }
 
     /**
-     * The stubs of the database provider that MVC and CLI share.
+     * The flavor, and the folder of its family of the database provider:
+     * MVC and CLI share one.
      *
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{string, string}>
      */
-    public static function databaseProviders(): iterable
+    public static function databaseFamilies(): iterable
     {
-        yield 'project-provider-db' => ['project-provider-db'];
-        yield 'project-provider-db-sqlite' => ['project-provider-db-sqlite'];
+        yield 'adr' => ['adr', 'adr'];
+        yield 'cli' => ['cli', 'shared'];
+        yield 'mvc' => ['mvc', 'shared'];
     }
 
     /**
@@ -230,16 +237,16 @@ final class ProjectStubsTest extends TestCase
     public static function importingStubs(): iterable
     {
         yield 'adr/project-front' => ['adr', 'project-front'];
-        yield 'adr/project-provider-db' => ['adr', 'project-provider-db'];
-        yield 'adr/project-provider-db-sqlite' => ['adr', 'project-provider-db-sqlite'];
+        yield 'adr, project-provider-db' => ['adr', 'project-provider-db'];
+        yield 'adr, project-provider-db-sqlite' => ['adr', 'project-provider-db-sqlite'];
         yield 'cli/project-front' => ['cli', 'project-front'];
         yield 'mvc/project-front' => ['mvc', 'project-front'];
         yield 'mvc/project-none-controller' => ['mvc', 'project-none-controller'];
         yield 'mvc/project-phtml-provider' => ['mvc', 'project-phtml-provider'];
         yield 'mvc/project-provider-url' => ['mvc', 'project-provider-url'];
         yield 'mvc/project-volt-provider' => ['mvc', 'project-volt-provider'];
-        yield 'shared/project-provider-db' => ['mvc', 'project-provider-db'];
-        yield 'shared/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
+        yield 'mvc, project-provider-db' => ['mvc', 'project-provider-db'];
+        yield 'mvc, project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
         yield 'shared/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
     }
 
@@ -262,8 +269,8 @@ final class ProjectStubsTest extends TestCase
     public static function phpStubs(): iterable
     {
         yield 'adr/project-front' => ['adr', 'project-front'];
-        yield 'adr/project-provider-db' => ['adr', 'project-provider-db'];
-        yield 'adr/project-provider-db-sqlite' => ['adr', 'project-provider-db-sqlite'];
+        yield 'adr, project-provider-db' => ['adr', 'project-provider-db'];
+        yield 'adr, project-provider-db-sqlite' => ['adr', 'project-provider-db-sqlite'];
         yield 'cli/project-cli' => ['cli', 'project-cli'];
         yield 'cli/project-front' => ['cli', 'project-front'];
         yield 'mvc/project-front' => ['mvc', 'project-front'];
@@ -276,8 +283,8 @@ final class ProjectStubsTest extends TestCase
         yield 'shared/project-config' => ['adr', 'project-config'];
         yield 'shared/project-htrouter' => ['adr', 'project-htrouter'];
         yield 'shared/project-index' => ['adr', 'project-index'];
-        yield 'shared/project-provider-db' => ['mvc', 'project-provider-db'];
-        yield 'shared/project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
+        yield 'mvc, project-provider-db' => ['mvc', 'project-provider-db'];
+        yield 'mvc, project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
         yield 'shared/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
     }
 
@@ -323,8 +330,10 @@ final class ProjectStubsTest extends TestCase
 
     /**
      * Every packaged project stub that `new` renders: the project stubs of the
-     * list of each flavor. The key is the entry (`<folder>/<name>`), so a
-     * shared stub is in the result one time.
+     * list of each flavor. The key is the entry (`<folder>/<file>`), so a
+     * shared stub is in the result one time. The name is the first name of
+     * the file: the file of two names has a name of its own, which is not a
+     * name of the list (#187).
      *
      * @return array<string, array{string, string}> The flavor and the name
      */
@@ -333,9 +342,13 @@ final class ProjectStubsTest extends TestCase
         $stubs = [];
 
         foreach (self::FLAVORS as $flavor) {
-            foreach ((new Catalog(Paths::stubs()))->list($flavor)->entries() as $entry) {
-                if (true === str_starts_with(basename($entry), Stub::PROJECT_PREFIX)) {
-                    $stubs[$entry] ??= [$flavor, basename($entry)];
+            $list = (new Catalog(Paths::stubs()))->list($flavor);
+
+            foreach ($list->entries() as $entry) {
+                $name = $list->namesOf($entry)[0];
+
+                if (true === str_starts_with($name, Stub::PROJECT_PREFIX)) {
+                    $stubs[$entry] ??= [$flavor, $name];
                 }
             }
         }
@@ -360,6 +373,25 @@ final class ProjectStubsTest extends TestCase
     public function testAVoltViewCompiles(string $name): void
     {
         $this->assertNotEmpty(token_get_all((new Compiler())->compileString($this->render('mvc', $name)), TOKEN_PARSE));
+    }
+
+    /**
+     * One provider for each family (#187). The two names share its file, and
+     * the connection part of each name is `<name>-connection`.
+     *
+     * @dataProvider databaseFamilies
+     */
+    public function testEachFamilyHasOneDatabaseProviderWithItsConnectionParts(string $flavor, string $folder): void
+    {
+        $list = (new Catalog(Paths::stubs()))->list($flavor);
+
+        $this->assertSame($folder . '/project-provider-database', $list->entry('project-provider-db'));
+        $this->assertSame($folder . '/project-provider-database', $list->entry('project-provider-db-sqlite'));
+        $this->assertSame($folder . '/project-provider-db-connection', $list->entry('project-provider-db-connection'));
+        $this->assertSame(
+            $folder . '/project-provider-db-sqlite-connection',
+            $list->entry('project-provider-db-sqlite-connection')
+        );
     }
 
     /**
@@ -450,17 +482,6 @@ final class ProjectStubsTest extends TestCase
                 sprintf('%s imports %s, which does not exist', $name, $import)
             );
         }
-    }
-
-    /**
-     * @dataProvider databaseProviders
-     */
-    public function testMvcAndCliShareTheDatabaseProviderStubs(string $name): void
-    {
-        $catalog = new Catalog(Paths::stubs());
-
-        $this->assertSame('shared/' . $name, $catalog->list('mvc')->entry($name));
-        $this->assertSame('shared/' . $name, $catalog->list('cli')->entry($name));
     }
 
     public function testMvcAndCliShareTheDispatcherStub(): void
@@ -599,8 +620,9 @@ final class ProjectStubsTest extends TestCase
         $this->assertEqualsCanonicalizing(
             [
                 'adr/project-front',
-                'adr/project-provider-db-sqlite',
-                'adr/project-provider-db',
+                'adr/project-provider-database',
+                'adr/project-provider-db-connection',
+                'adr/project-provider-db-sqlite-connection',
                 'adr/project-readme-commands',
                 'adr/project-readme-intro',
                 'adr/project-readme-rows',
@@ -621,8 +643,9 @@ final class ProjectStubsTest extends TestCase
                 'shared/project-htrouter',
                 'shared/project-index',
                 'shared/project-launcher',
-                'shared/project-provider-db-sqlite',
-                'shared/project-provider-db',
+                'shared/project-provider-database',
+                'shared/project-provider-db-connection',
+                'shared/project-provider-db-sqlite-connection',
                 'shared/project-provider-dispatcher',
                 'shared/project-readme',
                 'shared/project-readme-run',
@@ -652,8 +675,21 @@ final class ProjectStubsTest extends TestCase
         );
     }
 
+    /**
+     * The main stub of DbProvider is a class only with its connection part
+     * (#187), so the two names render with the values of their database, as
+     * `new` gives them.
+     */
     private function render(string $flavor, string $name): string
     {
-        return (new Stub(Paths::stubs(), $flavor))->render($name, self::REPLACEMENTS, ...self::delimiters($name));
+        $stub     = new Stub(Paths::stubs(), $flavor);
+        $database = match ($name) {
+            'project-provider-db'        => DatabaseChoice::MYSQL,
+            'project-provider-db-sqlite' => DatabaseChoice::SQLITE,
+            default                      => null,
+        };
+        $values = null === $database ? [] : (new DatabaseFiles($database))->values($stub, 'my-app');
+
+        return $stub->render($name, [...self::REPLACEMENTS, ...$values], ...self::delimiters($name));
     }
 }

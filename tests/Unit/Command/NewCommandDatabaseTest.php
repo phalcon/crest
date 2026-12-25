@@ -32,6 +32,7 @@ use function json_decode;
 use function mkdir;
 use function sort;
 use function sprintf;
+use function str_contains;
 use function str_replace;
 use function strlen;
 use function substr;
@@ -71,6 +72,16 @@ final class NewCommandDatabaseTest extends TestCase
                 }
             }
         }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function flavors(): iterable
+    {
+        yield 'adr' => ['adr'];
+        yield 'cli' => ['cli'];
+        yield 'mvc' => ['mvc'];
     }
 
     /**
@@ -117,6 +128,275 @@ final class NewCommandDatabaseTest extends TestCase
         ];
         yield 'config models' => ['shared', 'project-config', 'models', 'mvc', ['--camel-case']];
         yield 'config models get-set' => ['shared', 'project-config', 'models', 'mvc', ['--get-set']];
+    }
+
+    /**
+     * A copy that a team published with 2.0, under one of the two names of
+     * the provider. Each row: the flavor, the name of the copy, the database,
+     * the file of the provider, and whether the copy is the provider.
+     *
+     * @return iterable<string, array{string, string, string, string, bool}>
+     */
+    public static function providerCopiesFrom20(): iterable
+    {
+        $adr = 'src/Provider/DbProvider.php';
+        $mvc = 'src/Providers/DbProvider.php';
+
+        yield 'adr server copy, mysql' => ['adr', 'project-provider-db', 'mysql', $adr, true];
+        yield 'adr server copy, sqlite' => ['adr', 'project-provider-db', 'sqlite', $adr, false];
+        yield 'adr sqlite copy, sqlite' => ['adr', 'project-provider-db-sqlite', 'sqlite', $adr, true];
+        yield 'adr sqlite copy, mysql' => ['adr', 'project-provider-db-sqlite', 'mysql', $adr, false];
+        yield 'mvc server copy, sqlite' => ['mvc', 'project-provider-db', 'sqlite', $mvc, false];
+        yield 'mvc sqlite copy, sqlite' => ['mvc', 'project-provider-db-sqlite', 'sqlite', $mvc, true];
+        yield 'mvc sqlite copy, mysql' => ['mvc', 'project-provider-db-sqlite', 'mysql', $mvc, false];
+    }
+
+    /**
+     * The DbProvider of each family and database (#187), byte for byte.
+     * MySQL is in testAnAdrProjectWithADatabaseRegistersItsProvider and
+     * testAnMvcProjectWithADatabaseAddsItsProvider.
+     *
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function providers(): iterable
+    {
+        yield 'adr, pgsql' => [
+            'adr',
+            'pgsql',
+            'src/Provider/DbProvider.php',
+            <<<'PHP'
+                <?php
+
+                declare(strict_types=1);
+
+                namespace App\Provider;
+
+                use Phalcon\Contracts\Container\Service\Collection;
+                use Phalcon\Contracts\Container\Service\Provider as ProviderContract;
+                use Phalcon\DataMapper\Pdo\Connection;
+
+                /**
+                 * The database, through the data mapper: a Phalcon\DataMapper connection,
+                 * also named db. docker compose gives the values of .env to the app container.
+                 * PHP on the host does not read .env: there, the defaults apply, and they point
+                 * to the published port of the database container.
+                 */
+                final class DbProvider implements ProviderContract
+                {
+                    public function provide(Collection $services): void
+                    {
+                        $dsn      = sprintf(
+                            'pgsql:host=%s;port=%s;dbname=%s',
+                            self::env('DB_HOST', '127.0.0.1'),
+                            self::env('DB_PORT', '5432'),
+                            self::env('DB_NAME', 'my_app')
+                        );
+                        $username = self::env('DB_USERNAME', 'my_app');
+                        $password = self::env('DB_PASSWORD', 'secret');
+
+                        // The container calls the closure at the first get(), and keeps the
+                        // connection. The connection connects at its first query.
+                        $services->set(
+                            Connection::class,
+                            static function () use ($dsn, $username, $password): Connection {
+                                return new Connection($dsn, $username, $password);
+                            }
+                        );
+                        $services->setAlias(Connection::class, 'db');
+                    }
+
+                    /**
+                     * The real environment wins (the env_file of docker compose). $_ENV covers
+                     * a loader that does not call putenv(), such as phpdotenv.
+                     */
+                    private static function env(string $name, string $default): string
+                    {
+                        $value = getenv($name);
+
+                        if (false !== $value) {
+                            return $value;
+                        }
+
+                        return (string) ($_ENV[$name] ?? $default);
+                    }
+                }
+
+                PHP,
+        ];
+        yield 'adr, sqlite' => [
+            'adr',
+            'sqlite',
+            'src/Provider/DbProvider.php',
+            <<<'PHP'
+                <?php
+
+                declare(strict_types=1);
+
+                namespace App\Provider;
+
+                use Phalcon\Contracts\Container\Service\Collection;
+                use Phalcon\Contracts\Container\Service\Provider as ProviderContract;
+                use Phalcon\DataMapper\Pdo\Connection;
+
+                /**
+                 * The database, through the data mapper: a SQLite file in the project, and a
+                 * Phalcon\DataMapper connection, also named db. DB_NAME is relative to the
+                 * project root. docker compose gives the values of .env to the app container.
+                 * PHP on the host does not read .env: there, the default applies.
+                 */
+                final class DbProvider implements ProviderContract
+                {
+                    public function __construct(private readonly string $projectRoot)
+                    {
+                    }
+
+                    public function provide(Collection $services): void
+                    {
+                        $dsn = 'sqlite:' . $this->projectRoot . '/' . self::env('DB_NAME', 'storage/database.sqlite');
+
+                        // The container calls the closure at the first get(), and keeps the
+                        // connection. The connection connects at its first query.
+                        $services->set(
+                            Connection::class,
+                            static function () use ($dsn): Connection {
+                                return new Connection($dsn);
+                            }
+                        );
+                        $services->setAlias(Connection::class, 'db');
+                    }
+
+                    /**
+                     * The real environment wins (the env_file of docker compose). $_ENV covers
+                     * a loader that does not call putenv(), such as phpdotenv.
+                     */
+                    private static function env(string $name, string $default): string
+                    {
+                        $value = getenv($name);
+
+                        if (false !== $value) {
+                            return $value;
+                        }
+
+                        return (string) ($_ENV[$name] ?? $default);
+                    }
+                }
+
+                PHP,
+        ];
+        yield 'mvc, pgsql' => [
+            'mvc',
+            'pgsql',
+            'src/Providers/DbProvider.php',
+            <<<'PHP'
+                <?php
+
+                declare(strict_types=1);
+
+                namespace App\Providers;
+
+                use Phalcon\Db\Adapter\Pdo\Postgresql;
+                use Phalcon\Di\DiInterface;
+                use Phalcon\Di\ServiceProviderInterface;
+
+                /**
+                 * The database. docker compose gives the values of .env to the app container.
+                 * PHP on the host does not read .env: there, the defaults apply, and they point
+                 * to the published port of the database container.
+                 */
+                final class DbProvider implements ServiceProviderInterface
+                {
+                    public function register(DiInterface $di): void
+                    {
+                        $config = [
+                            'host'     => self::env('DB_HOST', '127.0.0.1'),
+                            'port'     => self::env('DB_PORT', '5432'),
+                            'dbname'   => self::env('DB_NAME', 'my_app'),
+                            'username' => self::env('DB_USERNAME', 'my_app'),
+                            'password' => self::env('DB_PASSWORD', 'secret'),
+                        ];
+
+                        // Not a static closure: the container binds each closure to itself,
+                        // and a static closure gives a warning there.
+                        $di->setShared('db', function () use ($config): Postgresql {
+                            return new Postgresql($config);
+                        });
+                    }
+
+                    /**
+                     * The real environment wins (the env_file of docker compose). $_ENV covers
+                     * a loader that does not call putenv(), such as phpdotenv.
+                     */
+                    private static function env(string $name, string $default): string
+                    {
+                        $value = getenv($name);
+
+                        if (false !== $value) {
+                            return $value;
+                        }
+
+                        return (string) ($_ENV[$name] ?? $default);
+                    }
+                }
+
+                PHP,
+        ];
+        yield 'mvc, sqlite' => [
+            'mvc',
+            'sqlite',
+            'src/Providers/DbProvider.php',
+            <<<'PHP'
+                <?php
+
+                declare(strict_types=1);
+
+                namespace App\Providers;
+
+                use Phalcon\Db\Adapter\Pdo\Sqlite;
+                use Phalcon\Di\DiInterface;
+                use Phalcon\Di\ServiceProviderInterface;
+
+                /**
+                 * The database: a SQLite file in the project. DB_NAME is relative to the
+                 * project root. docker compose gives the values of .env to the app container.
+                 * PHP on the host does not read .env: there, the default applies.
+                 */
+                final class DbProvider implements ServiceProviderInterface
+                {
+                    public function __construct(private readonly string $projectRoot)
+                    {
+                    }
+
+                    public function register(DiInterface $di): void
+                    {
+                        $config = [
+                            'dbname' => $this->projectRoot . '/' . self::env('DB_NAME', 'storage/database.sqlite'),
+                        ];
+
+                        // Not a static closure: the container binds each closure to itself,
+                        // and a static closure gives a warning there.
+                        $di->setShared('db', function () use ($config): Sqlite {
+                            return new Sqlite($config);
+                        });
+                    }
+
+                    /**
+                     * The real environment wins (the env_file of docker compose). $_ENV covers
+                     * a loader that does not call putenv(), such as phpdotenv.
+                     */
+                    private static function env(string $name, string $default): string
+                    {
+                        $value = getenv($name);
+
+                        if (false !== $value) {
+                            return $value;
+                        }
+
+                        return (string) ($_ENV[$name] ?? $default);
+                    }
+                }
+
+                PHP,
+        ];
     }
 
     public function testACliProjectWithADatabaseAddsTheMvcProvider(): void
@@ -646,6 +926,28 @@ final class NewCommandDatabaseTest extends TestCase
         $this->assertStringContainsString("\nDB_PORT=5432\n", $this->read('.env'));
     }
 
+    /**
+     * @dataProvider providerCopiesFrom20
+     */
+    public function testAProviderCopyFrom20WinsOnlyForItsName(
+        string $flavor,
+        string $copy,
+        string $database,
+        string $path,
+        bool $wins
+    ): void {
+        // A copy that a team published with 2.0 is in the folder of its
+        // flavor (step 1), and it is the text of its own name only. In ADR
+        // the shared file is in that folder too, so it has a name of its own.
+        $override = StubPaths::overridePath($this->root, $flavor . '/' . $copy);
+
+        mkdir(dirname($override), 0o775, true);
+        file_put_contents($override, "<?php\n\n// the 2.0 copy of the team\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', $flavor, '--database', $database]));
+        $this->assertSame($wins, str_contains($this->read($path), '// the 2.0 copy of the team'));
+    }
+
     public function testAProviderStubPublishedForMvcDoesNotReachAnAdrProject(): void
     {
         // stub:publish with no --flavor publishes the copy that MVC and CLI
@@ -667,12 +969,13 @@ final class NewCommandDatabaseTest extends TestCase
     {
         // MVC and CLI share the file (decision 1 of the #187 design): a copy
         // that a team publishes with no --flavor also changes a CLI project.
+        // The two names of the provider share the file.
         $this->assertSame(
             0,
             $this->runProjectCommand('stub:publish', PublishCommand::class, ['project-provider-db'])
         );
 
-        $published = StubPaths::overridePath($this->root, 'shared/project-provider-db');
+        $published = StubPaths::overridePath($this->root, 'shared/project-provider-database');
 
         $this->assertFileExists($published);
 
@@ -680,6 +983,27 @@ final class NewCommandDatabaseTest extends TestCase
 
         $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'cli', '--database', 'mysql']));
         $this->assertSame("<?php\n\n// the copy of the team\n", $this->read('src/Providers/DbProvider.php'));
+    }
+
+    /**
+     * @dataProvider flavors
+     */
+    public function testAPublishedConnectionPartReachesOnlyItsFamily(string $flavor): void
+    {
+        // The lists of MVC and CLI name the shared part. ADR has its own.
+        $override = StubPaths::overridePath($this->root, 'shared/project-provider-db-connection');
+
+        mkdir(dirname($override), 0o775, true);
+        file_put_contents($override, "// the connection of the team\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', $flavor, '--database', 'mysql']));
+        $this->assertSame(
+            'adr' !== $flavor,
+            str_contains(
+                $this->read('adr' === $flavor ? 'src/Provider/DbProvider.php' : 'src/Providers/DbProvider.php'),
+                '// the connection of the team'
+            )
+        );
     }
 
     public function testASqliteProjectGetsItsFileAndNoService(): void
@@ -717,6 +1041,19 @@ final class NewCommandDatabaseTest extends TestCase
     {
         $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'mvc', '--camel-case']));
         $this->assertStringContainsString("        'camelCase' => true,\n", $this->read('crest.php'));
+    }
+
+    /**
+     * @dataProvider providers
+     */
+    public function testEachDatabaseGetsItsProvider(
+        string $flavor,
+        string $database,
+        string $path,
+        string $provider
+    ): void {
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', $flavor, '--database', $database]));
+        $this->assertSame($provider, $this->read($path));
     }
 
     public function testForceKeepsTheSqliteFileOfTheProject(): void

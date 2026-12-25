@@ -155,19 +155,21 @@ final class DatabaseFilesTest extends TestCase
         $this->assertNull((new DatabaseFiles(DatabaseChoice::NONE))->provider());
         $this->assertSame(
             [
-                'adapter'         => '',
-                'charset'         => '',
-                'dsnCharset'      => '',
-                'dsnDriver'       => '',
-                'databaseFile'    => '',
-                'databaseIgnore'  => '',
-                'databaseInstall' => '',
-                'databaseName'    => '',
-                'databasePort'    => '',
-                'databaseUser'    => '',
-                'dependsOn'       => '',
-                'databaseEnv'     => '',
-                'databaseService' => '',
+                'adapter'             => '',
+                'charset'             => '',
+                'connectionArguments' => '',
+                'dsnCharset'          => '',
+                'dsnDriver'           => '',
+                'databaseFile'        => '',
+                'databaseIgnore'      => '',
+                'databaseInstall'     => '',
+                'databaseName'        => '',
+                'databasePort'        => '',
+                'databaseUser'        => '',
+                'dependsOn'           => '',
+                'databaseConnection'  => '',
+                'databaseEnv'         => '',
+                'databaseService'     => '',
             ],
             $this->values(DatabaseChoice::NONE, 'my-app')
         );
@@ -189,18 +191,37 @@ final class DatabaseFilesTest extends TestCase
         // Asserted whole: these lines go into each MySQL project.
         $this->assertSame(
             [
-                'adapter'         => 'Mysql',
-                'charset'         => "            'charset'  => 'utf8mb4',\n",
-                'dsnCharset'      => ';charset=utf8mb4',
-                'dsnDriver'       => 'mysql',
-                'databaseFile'    => '',
-                'databaseIgnore'  => '',
-                'databaseInstall' => "docker-php-ext-install pdo_mysql\n",
-                'databaseName'    => 'my_app',
-                'databasePort'    => '3306',
-                'databaseUser'    => 'my_app',
-                'dependsOn'       => "    depends_on:\n      database:\n        condition: service_healthy\n",
-                'databaseEnv'     => "\n"
+                'adapter'             => 'Mysql',
+                'charset'             => "            'charset'  => 'utf8mb4',\n",
+                'connectionArguments' => '$dsn, $username, $password',
+                'dsnCharset'          => ';charset=utf8mb4',
+                'dsnDriver'           => 'mysql',
+                'databaseFile'        => '',
+                'databaseIgnore'      => '',
+                'databaseInstall'     => "docker-php-ext-install pdo_mysql\n",
+                'databaseName'        => 'my_app',
+                'databasePort'        => '3306',
+                'databaseUser'        => 'my_app',
+                'dependsOn'           => "    depends_on:\n      database:\n        condition: service_healthy\n",
+                'databaseConnection'  => "/**\n"
+                    . " * The database, through the data mapper: a Phalcon\\DataMapper connection,\n"
+                    . " * also named db. docker compose gives the values of .env to the app container.\n"
+                    . " * PHP on the host does not read .env: there, the defaults apply, and they point\n"
+                    . " * to the published port of the database container.\n"
+                    . " */\n"
+                    . "final class DbProvider implements ProviderContract\n"
+                    . "{\n"
+                    . "    public function provide(Collection \$services): void\n"
+                    . "    {\n"
+                    . "        \$dsn      = sprintf(\n"
+                    . "            'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',\n"
+                    . "            self::env('DB_HOST', '127.0.0.1'),\n"
+                    . "            self::env('DB_PORT', '3306'),\n"
+                    . "            self::env('DB_NAME', 'my_app')\n"
+                    . "        );\n"
+                    . "        \$username = self::env('DB_USERNAME', 'my_app');\n"
+                    . "        \$password = self::env('DB_PASSWORD', 'secret');\n",
+                'databaseEnv'         => "\n"
                     . "# The database. docker compose creates it from these values, and gives them to the\n"
                     . "# app container. PHP on the host does not read this file: there, the defaults in\n"
                     . "# DbProvider apply.\n"
@@ -273,18 +294,35 @@ final class DatabaseFilesTest extends TestCase
         );
         $this->assertSame(
             [
-                'adapter'         => 'Sqlite',
-                'charset'         => '',
-                'dsnCharset'      => '',
-                'dsnDriver'       => 'sqlite',
-                'databaseFile'    => 'storage/database.sqlite',
-                'databaseIgnore'  => "/storage/database.sqlite\n",
-                'databaseInstall' => '',
-                'databaseName'    => '',
-                'databasePort'    => '',
-                'databaseUser'    => '',
-                'dependsOn'       => '',
-                'databaseEnv'     => "\n"
+                'adapter'             => 'Sqlite',
+                'charset'             => '',
+                'connectionArguments' => '$dsn',
+                'dsnCharset'          => '',
+                'dsnDriver'           => 'sqlite',
+                'databaseFile'        => 'storage/database.sqlite',
+                'databaseIgnore'      => "/storage/database.sqlite\n",
+                'databaseInstall'     => '',
+                'databaseName'        => '',
+                'databasePort'        => '',
+                'databaseUser'        => '',
+                'dependsOn'           => '',
+                'databaseConnection'  => "/**\n"
+                    . " * The database, through the data mapper: a SQLite file in the project, and a\n"
+                    . " * Phalcon\\DataMapper connection, also named db. DB_NAME is relative to the\n"
+                    . " * project root. docker compose gives the values of .env to the app container.\n"
+                    . " * PHP on the host does not read .env: there, the default applies.\n"
+                    . " */\n"
+                    . "final class DbProvider implements ProviderContract\n"
+                    . "{\n"
+                    . "    public function __construct(private readonly string \$projectRoot)\n"
+                    . "    {\n"
+                    . "    }\n"
+                    . "\n"
+                    . "    public function provide(Collection \$services): void\n"
+                    . "    {\n"
+                    . "        \$dsn = 'sqlite:' . \$this->projectRoot . '/'"
+                    . " . self::env('DB_NAME', 'storage/database.sqlite');\n",
+                'databaseEnv'         => "\n"
                     . "# The database: a SQLite file, relative to the project root. PHP on the host\n"
                     . "# does not read this file: there, the default in DbProvider applies.\n"
                     . "DB_NAME=storage/database.sqlite\n",
