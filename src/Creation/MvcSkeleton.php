@@ -66,12 +66,11 @@ final class MvcSkeleton implements Skeleton
 
         if (null !== $view) {
             $name   = $viewFiles->engine();
-            $prefix = Stub::PROJECT_PREFIX . $name . '-';
             $views  = $this->path('views');
             $files += [
-                $view              => $provider . '/ViewProvider.php',
-                $prefix . 'layout' => $views . '/index.' . $name,
-                $prefix . 'index'  => $views . '/index/index.' . $name,
+                $view                      => $provider . '/ViewProvider.php',
+                $viewFiles->stub('layout') => $views . '/index.' . $name,
+                $viewFiles->stub('index')  => $views . '/index/index.' . $name,
             ];
         }
 
@@ -109,9 +108,7 @@ final class MvcSkeleton implements Skeleton
                 ['class' => ControllerBase::NAME, 'namespace' => $base]
             ),
             $this->entry() => $stub->render(
-                false === $views->hasViews()
-                    ? Stub::PROJECT_PREFIX . TemplateEngines::NONE . '-controller'
-                    : 'controller',
+                false === $views->hasViews() ? $views->stub('controller') : 'controller',
                 [
                     'base'          => ControllerBase::NAME,
                     'baseNamespace' => $base,

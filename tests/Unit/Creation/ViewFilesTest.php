@@ -27,6 +27,13 @@ use PHPUnit\Framework\TestCase;
  */
 final class ViewFilesTest extends TestCase
 {
+    public function testAStubOfTheEngineHasTheEngineAfterThePrefix(): void
+    {
+        $this->assertSame('project-volt-layout', (new ViewFiles('volt'))->stub('layout'));
+        // MVC with no views seeds the controller that returns JSON.
+        $this->assertSame('project-none-controller', (new ViewFiles('none'))->stub('controller'));
+    }
+
     public function testNoneHasNoViewFilesAndNoLines(): void
     {
         $views = new ViewFiles('none');

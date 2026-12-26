@@ -79,7 +79,7 @@ final class ViewFiles
      */
     public function provider(): ?string
     {
-        return true === $this->hasViews() ? Stub::PROJECT_PREFIX . $this->engine . '-provider' : null;
+        return true === $this->hasViews() ? $this->stub('provider') : null;
     }
 
     /**
@@ -97,6 +97,15 @@ final class ViewFiles
             : '';
 
         return "            new ViewProvider(\$this->projectRoot . '/" . $viewsPath . "'" . $cache . "),\n";
+    }
+
+    /**
+     * The name of a project stub that depends on the engine: the engine name
+     * after the prefix, project-<engine>-<part>.
+     */
+    public function stub(string $part): string
+    {
+        return Stub::PROJECT_PREFIX . $this->engine . '-' . $part;
     }
 
     /**
