@@ -16,8 +16,9 @@ namespace Crest\Generator\MicroHandler\Exceptions;
 use function sprintf;
 
 /**
- * The name of a handler is only the suffix, so the class has no name before
- * it, and the handler has no prefix of its own.
+ * The name of a handler is only the suffix, one or two times, in any case.
+ * Without the suffix, no name is left, and the handler has no prefix of its
+ * own.
  */
 final class HandlerWithoutName extends Exception
 {

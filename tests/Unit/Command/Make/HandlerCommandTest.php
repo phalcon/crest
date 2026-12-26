@@ -54,6 +54,20 @@ final class HandlerCommandTest extends TestCase
     {
         yield 'another case' => ['Usershandler', 'UsershandlerHandler'];
         yield 'all uppercase' => ['UsersHANDLER', 'UsersHANDLERHandler'];
+        yield 'typed two times' => ['UsersHandlerHandler', 'UsersHandlerHandler'];
+    }
+
+    /**
+     * The name as typed, and the class that it gives: only the suffix, so
+     * no name is left without it.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function onlyTheSuffix(): iterable
+    {
+        yield 'the suffix' => ['Handler', 'Handler'];
+        yield 'the suffix in lower case' => ['handler', 'handlerHandler'];
+        yield 'the suffix two times' => ['HandlerHandler', 'HandlerHandler'];
     }
 
     /**
@@ -166,14 +180,19 @@ final class HandlerCommandTest extends TestCase
         $this->assertStringContainsString("missing required argument 'name'", $this->readStderr());
     }
 
-    public function testOnlyTheSuffixStopsTheCommand(): void
+    /**
+     * @dataProvider onlyTheSuffix
+     */
+    public function testOnlyTheSuffixStopsTheCommand(string $name, string $class): void
     {
         // Handler alone would get the prefix /, the route of IndexHandler.
-        $status = $this->runCommand(['Handler']);
+        // "Type the name without 'Handler'" would leave nothing to type.
+        $status = $this->runCommand([$name]);
 
         $this->assertSame(1, $status);
         $this->assertSame(
-            "crest: 'Handler' gives Handler, with no name before 'Handler'; type a name like 'Users'" . PHP_EOL,
+            "crest: '" . $name . "' gives " . $class . ", with no name before 'Handler'; type a name like 'Users'"
+            . PHP_EOL,
             $this->readStderr()
         );
         $this->assertDirectoryDoesNotExist($this->root . '/src/Handlers');

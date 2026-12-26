@@ -17,6 +17,7 @@ use Crest\Generator\Handler\HandlerName;
 use Crest\Generator\MicroHandler\Exceptions\HandlerSuffixTwice;
 use Crest\Generator\MicroHandler\Exceptions\HandlerWithoutName;
 
+use function strcasecmp;
 use function strlen;
 use function substr;
 
@@ -37,9 +38,11 @@ final class MicroHandlerName
      * the user typed.
      *
      * The class must have a name before the suffix: `Handler` alone gives
-     * no prefix of its own, only the `/` of the seed handler. The part before
-     * the suffix must not end in the suffix, in any case: `Usershandler`
-     * gives UsershandlerHandler.
+     * no prefix of its own, only the `/` of the seed handler. The same is true
+     * for the suffix two times, in any case (`handler` gives handlerHandler):
+     * without the suffix, no name is left. The part before the suffix must
+     * not end in the suffix, in any case: `Usershandler` gives
+     * UsershandlerHandler.
      *
      * The prefix is `/` and the words of that part (HandlerName::dashed()):
      * UserProfilesHandler gives `/user-profiles`. Micro calls the class by
@@ -50,7 +53,7 @@ final class MicroHandlerName
     {
         $stem = substr($class, 0, -strlen(self::SUFFIX));
 
-        if ('' === $stem) {
+        if ('' === $stem || 0 === strcasecmp($stem, self::SUFFIX)) {
             throw new HandlerWithoutName($name, $class, self::SUFFIX);
         }
 

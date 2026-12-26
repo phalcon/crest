@@ -74,7 +74,7 @@ final class ListCommandTest extends TestCase
     private const MICRO_ONLY = ['make:handler'];
 
     /**
-     * The commands that have no ADR or CLI version.
+     * The commands of the MVC flavor only.
      */
     private const MVC_ONLY = ['make:controller', 'make:module', 'make:scaffold'];
 

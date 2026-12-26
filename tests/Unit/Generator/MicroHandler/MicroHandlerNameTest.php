@@ -21,6 +21,20 @@ use PHPUnit\Framework\TestCase;
 final class MicroHandlerNameTest extends TestCase
 {
     /**
+     * The name as typed, and the class that it gives. Each class is only the
+     * suffix, one or two times, in any case: no name is left without it.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function onlyTheSuffix(): iterable
+    {
+        yield 'the suffix' => ['Handler', 'Handler'];
+        yield 'the suffix in lower case' => ['handler', 'handlerHandler'];
+        yield 'the suffix in upper case' => ['HANDLER', 'HANDLERHandler'];
+        yield 'the suffix two times' => ['HandlerHandler', 'HandlerHandler'];
+    }
+
+    /**
      * The name as typed, the class that it gives, and the prefix of the
      * handler. Micro calls the class by its name, so a lowercase name is not
      * a stop.
@@ -44,14 +58,17 @@ final class MicroHandlerNameTest extends TestCase
         $this->assertSame($prefix, MicroHandlerName::prefix($name, $class));
     }
 
-    public function testAClassThatIsOnlyTheSuffixStops(): void
+    /**
+     * @dataProvider onlyTheSuffix
+     */
+    public function testAClassThatIsOnlyTheSuffixStops(string $name, string $class): void
     {
         $this->expectException(HandlerWithoutName::class);
         $this->expectExceptionMessage(
-            "'Handler' gives Handler, with no name before 'Handler'; type a name like 'Users'"
+            "'" . $name . "' gives " . $class . ", with no name before 'Handler'; type a name like 'Users'"
         );
 
-        MicroHandlerName::prefix('Handler', 'Handler');
+        MicroHandlerName::prefix($name, $class);
     }
 
     public function testASuffixTwoTimesStops(): void

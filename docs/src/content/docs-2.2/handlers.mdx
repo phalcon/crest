@@ -35,9 +35,11 @@ If the file exists, Crest stops. Add `--force` to write the file again.
 
 The prefix of the routes of a handler is `/` and the class without `Handler`, in lowercase, with a `-` between the words: `UserProfilesHandler` gives `/user-profiles`. Crest puts a `-` before each uppercase letter except the first. Thus `APIKeys` gives `/a-p-i-keys`, and `Send_Emails` gives `/send_-emails`. To use another prefix, change it in the collection.
 
+Micro compares the prefix with the URI that the client sends, and a client encodes each letter that is not ASCII: `/Ünits` arrives as `/%C3%9Cnits`. Thus use only ASCII letters in the name of a handler, or change the prefix in the collection.
+
 Micro calls the handler by its class, not through a dispatcher. Thus the name can start with a lowercase letter: `users` gives `usersHandler` on `/users`.
 
-Crest stops before it writes a file on a name that gives the suffix two times in the class name, for example `UsersHandlerHandler`, or `Usershandler` (which gives `UsershandlerHandler`). Crest also stops on `Handler` alone, because it gives no name before the suffix. `UsersHandler` gives `UsersHandler`.
+Crest stops before it writes a file on a name that gives the suffix two times in the class name, for example `UsersHandlerHandler`, or `Usershandler` (which gives `UsershandlerHandler`). Crest also stops on `Handler` alone, in any case, and on `HandlerHandler`, because no name is left without the suffix. `UsersHandler` gives `UsersHandler`.
 
 ## Mount the handler
 
