@@ -28,17 +28,27 @@ use function strtolower;
 final class HandlerName
 {
     /**
+     * The words of the stem: `-` before each ASCII uppercase letter except
+     * the first, in lowercase. UserProfiles gives `user-profiles`. The words
+     * do not have to give the stem again: of() checks that, and a Micro
+     * handler uses them as its prefix with no check.
+     */
+    public static function dashed(string $stem): string
+    {
+        return strtolower(preg_replace('/(?<!^)[A-Z]/', '-$0', $stem) ?? $stem);
+    }
+
+    /**
      * The name that the dispatcher maps back to the stem (the class without
      * its suffix), or null when no name does.
      *
-     * The name has `-` before each ASCII uppercase letter except the first,
-     * and is in lowercase: UserProfiles gives `user-profiles`. The dispatcher
-     * makes the stem again from it (camelize()). `users` gives null, because
-     * the name `users` gives Users.
+     * The name is the words of the stem (dashed()). The dispatcher makes the
+     * stem again from it (camelize()). `users` gives null, because the name
+     * `users` gives Users.
      */
     public static function of(string $stem): ?string
     {
-        $name = strtolower(preg_replace('/(?<!^)[A-Z]/', '-$0', $stem) ?? $stem);
+        $name = self::dashed($stem);
 
         if ('' === $name || $stem !== self::camelize($name)) {
             return null;

@@ -55,6 +55,7 @@ final class CommandsTest extends TestCase
                 'make:command',
                 'make:controller',
                 'make:database',
+                'make:handler',
                 'make:middleware',
                 'make:model',
                 'make:module',

@@ -24,6 +24,7 @@ use Crest\Contracts\CrestThrowable;
 use Crest\Contracts\Database\Exceptions\DatabaseThrowable;
 use Crest\Contracts\Generator\Action\Exceptions\ActionThrowable;
 use Crest\Contracts\Generator\Controller\Exceptions\ControllerThrowable;
+use Crest\Contracts\Generator\MicroHandler\Exceptions\MicroHandlerThrowable;
 use Crest\Contracts\Generator\Model\Exceptions\ModelThrowable;
 use Crest\Contracts\Generator\Scaffold\Exceptions\ScaffoldThrowable;
 use Crest\Contracts\Generator\Task\Exceptions\TaskThrowable;
@@ -100,6 +101,13 @@ final class ThrowablesTest extends TestCase
     public function testTheHandOffThrowableIsACrestThrowable(): void
     {
         $this->assertTrue((new ReflectionClass(HandOffThrowable::class))->implementsInterface(CrestThrowable::class));
+    }
+
+    public function testTheMicroHandlerThrowableIsACrestThrowable(): void
+    {
+        $this->assertTrue(
+            (new ReflectionClass(MicroHandlerThrowable::class))->implementsInterface(CrestThrowable::class)
+        );
     }
 
     public function testTheModelThrowableIsACrestThrowable(): void

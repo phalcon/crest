@@ -1,0 +1,10 @@
+Nothing mounts it yet. Add its collection to routes() in your front controller:
+
+    (new Collection())
+        ->setHandler(\{{ namespace }}\{{ class }}::class, true)
+        ->setPrefix('{{ prefix }}')
+        ->get('/', 'index'),
+
+Then GET {{ prefix }} runs index(). The project has no views, so the handler returns its response.
+
+In a project with another front controller, mount the collection with $app->mount().

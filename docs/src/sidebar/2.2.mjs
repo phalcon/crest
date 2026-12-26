@@ -80,6 +80,10 @@ export default [
       {
         "label": "Generating Tasks",
         "link": "/2.2/tasks"
+      },
+      {
+        "label": "Generating Handlers",
+        "link": "/2.2/handlers"
       }
     ]
   },

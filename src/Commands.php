@@ -26,6 +26,7 @@ use Crest\Command\Make\ActionCommand;
 use Crest\Command\Make\CommandCommand;
 use Crest\Command\Make\ControllerCommand;
 use Crest\Command\Make\DatabaseCommand;
+use Crest\Command\Make\HandlerCommand;
 use Crest\Command\Make\MiddlewareCommand;
 use Crest\Command\Make\ModelCommand;
 use Crest\Command\Make\ModuleCommand;
@@ -76,6 +77,7 @@ final class Commands
             ->add('make:command', CommandCommand::class)
             ->add('make:controller', ControllerCommand::class)
             ->add('make:database', DatabaseCommand::class)
+            ->add('make:handler', HandlerCommand::class)
             ->add('make:middleware', MiddlewareCommand::class)
             ->add('make:model', ModelCommand::class)
             ->add('make:module', ModuleCommand::class)

@@ -69,7 +69,12 @@ final class ListCommandTest extends TestCase
     private const EACH_FLAVOR = ['config:show', 'make:command', 'make:database', 'make:provider', 'stub:publish'];
 
     /**
-     * The commands that have no ADR or CLI version.
+     * The commands of the Micro flavor only.
+     */
+    private const MICRO_ONLY = ['make:handler'];
+
+    /**
+     * The commands of the MVC flavor only.
      */
     private const MVC_ONLY = ['make:controller', 'make:module', 'make:scaffold'];
 
@@ -95,11 +100,28 @@ final class ListCommandTest extends TestCase
 
         $output = $this->readStdout();
 
-        foreach ([...self::ADR_ONLY, ...self::MVC_ONLY] as $name) {
+        foreach ([...self::ADR_ONLY, ...self::MICRO_ONLY, ...self::MVC_ONLY] as $name) {
             $this->assertDoesNotMatchRegularExpression($this->row($name), $output);
         }
 
         foreach ([...self::EACH_FLAVOR, ...self::CLI_AND_MVC, ...self::CLI_ONLY] as $name) {
+            $this->assertMatchesRegularExpression($this->row($name), $output);
+        }
+    }
+
+    public function testAMicroProjectListsItsCommandsAndHidesTheOthers(): void
+    {
+        $this->writeCrestPhp("['flavor' => 'micro']");
+
+        $this->listCommands();
+
+        $output = $this->readStdout();
+
+        foreach ([...self::ADR_ONLY, ...self::CLI_ONLY, ...self::MVC_ONLY] as $name) {
+            $this->assertDoesNotMatchRegularExpression($this->row($name), $output);
+        }
+
+        foreach ([...self::EACH_FLAVOR, ...self::CLI_AND_MVC, ...self::MICRO_ONLY] as $name) {
             $this->assertMatchesRegularExpression($this->row($name), $output);
         }
     }
@@ -120,8 +142,10 @@ final class ListCommandTest extends TestCase
 
         $output = $this->readStdout();
 
+        $hidden = [...self::CLI_AND_MVC, ...self::CLI_ONLY, ...self::MICRO_ONLY, ...self::MVC_ONLY];
+
         foreach (array_keys(Commands::registry()->all()) as $name) {
-            if (true === in_array($name, [...self::CLI_AND_MVC, ...self::CLI_ONLY, ...self::MVC_ONLY], true)) {
+            if (true === in_array($name, $hidden, true)) {
                 $this->assertDoesNotMatchRegularExpression($this->row($name), $output);
 
                 continue;
@@ -150,7 +174,7 @@ final class ListCommandTest extends TestCase
 
         $output = $this->readStdout();
 
-        foreach ([...self::ADR_ONLY, ...self::CLI_ONLY] as $name) {
+        foreach ([...self::ADR_ONLY, ...self::CLI_ONLY, ...self::MICRO_ONLY] as $name) {
             $this->assertDoesNotMatchRegularExpression($this->row($name), $output);
         }
 

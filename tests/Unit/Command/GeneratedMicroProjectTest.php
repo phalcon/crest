@@ -14,8 +14,13 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command;
 
 use Closure;
+use Crest\Command\Make\HandlerCommand;
 use Crest\Command\NewCommand;
+use Crest\Console\GlobalOptions;
+use Crest\Console\Input;
+use Crest\Console\Output;
 use Crest\Console\PackageVersion;
+use Crest\Console\Parsing\Binder;
 use Crest\Flavor\Flavor;
 use Crest\Project\Bootstrap;
 use Crest\Project\Config;
@@ -32,13 +37,16 @@ use PHPUnit\Framework\TestCase;
 use function class_exists;
 use function extension_loaded;
 use function file_get_contents;
+use function file_put_contents;
 use function interface_exists;
 use function is_file;
 use function is_int;
 use function method_exists;
 use function ob_get_clean;
 use function ob_start;
+use function preg_match;
 use function preg_match_all;
+use function preg_replace;
 use function realpath;
 use function spl_autoload_register;
 use function spl_autoload_unregister;
@@ -69,6 +77,12 @@ final class GeneratedMicroProjectTest extends TestCase
     use GeneratesInAScratchProject;
 
     private const DATABASE_NAMESPACE = 'Scaffolded\\MicroWithDatabase';
+
+    /**
+     * The front of the make:handler test gets a new entry, so it is a class
+     * of its own.
+     */
+    private const HANDLER_NAMESPACE = 'Scaffolded\\MicroWithHandler';
 
     private const ROOT_NAMESPACE = 'Scaffolded\\Micro';
 
@@ -135,6 +149,44 @@ final class GeneratedMicroProjectTest extends TestCase
         yield 'a page' => ['/users/create'];
         yield 'the front file and a page' => ['/index.php/users/create'];
         yield 'the front file and a page with an id' => ['/index.php/users/edit/5'];
+    }
+
+    public function testAHandlerFromMakeHandlerAnswersOnThePrintedPrefix(): void
+    {
+        // new, make:handler and the printed entry work together: the entry,
+        // pasted into routes() as it is, mounts the handler on its prefix.
+        $this->project = $this->generate('shop-handler', self::HANDLER_NAMESPACE, []);
+
+        $command = new HandlerCommand();
+
+        $status = $command->handle(
+            new Input(
+                'make:handler',
+                (new Binder($command->define()->merge(GlobalOptions::globals())))
+                    ->bind(['UserProfiles', '--directory', $this->project])
+            ),
+            new Output($this->stdout, $this->stderr, false)
+        );
+
+        $this->assertSame(0, $status);
+
+        $output = str_replace("\r\n", "\n", $this->readStdout());
+
+        if (1 !== preg_match("/routes\\(\\) in your front controller:\n\n((?: {4}.+\n)+)\n/", $output, $matches)) {
+            $this->fail('make:handler printed no entry for routes()');
+        }
+
+        // The entries of routes() have eight more spaces than the printed
+        // entry.
+        $front = $this->project . '/src/AppFront.php';
+        $first = "            (new Collection())\n                ->setHandler(";
+        $entry = (string) preg_replace('/^/m', '        ', $matches[1]);
+
+        file_put_contents($front, str_replace($first, $entry . $first, (string) file_get_contents($front)));
+
+        $this->assertSame('{"status":"ok"}', $this->get('/user-profiles'));
+        $this->assertContains($this->statusCode(), [null, 200]);
+        $this->assertSame('{"status":"ok"}', $this->get('/'));
     }
 
     public function testAHandlerGetsTheContainerOfItsFront(): void

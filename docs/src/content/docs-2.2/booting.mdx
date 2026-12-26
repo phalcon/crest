@@ -117,7 +117,7 @@ The collection of `IndexHandler` in `routes()`:
     ->get('/', 'index'),
 ```
 
-`true` makes the collection lazy: Micro makes the handler at the first request to one of its routes. To add a handler, write a class that extends `Phalcon\Di\Injectable` in `src/Handlers/`, and add its collection to `routes()`. A handler method returns the response:
+`true` makes the collection lazy: Micro makes the handler at the first request to one of its routes. To add a handler, run `crest make:handler Users` (see [Generating Handlers](/2.2/handlers)): it writes the class in `src/Handlers/` and prints its collection for `routes()`. A handler method returns the response:
 
 ```php
 final class IndexHandler extends Injectable

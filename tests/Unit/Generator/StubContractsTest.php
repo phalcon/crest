@@ -123,6 +123,7 @@ final class StubContractsTest extends TestCase
         'namespace'      => 'App\\Generated',
         'pairs'          => '',
         'params'         => '',
+        'prefix'         => '/generated',
         'properties'     => '',
         'property'       => 'id',
         'quotedKey'      => "'id'",

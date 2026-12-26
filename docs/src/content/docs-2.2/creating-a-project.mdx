@@ -136,7 +136,7 @@ Then the task main runs from src/Tasks/MainTask.php
 
 A Micro project has no views yet, and no controllers. A URI with no route gets the status 404 and `{"status":"not found"}` from the not-found handler of the front. For the front, see [The Micro front](/2.2/booting#the-micro-front).
 
-`crest.php` has `'flavor' => 'micro'`, the paths `handler`, `middleware`, `model` and `provider`, and `'views' => false` (see [Configuration](/2.2/configuration)). To add a handler, write a class in `src/Handlers/` and mount it in `AppFront::routes()`. To add a service, run `crest make:provider Mailer`, as in an MVC project. A Micro project can have models (see [Generating Models](/2.2/models)) and a database (see [The database](#the-database)).
+`crest.php` has `'flavor' => 'micro'`, the paths `handler`, `middleware`, `model` and `provider`, and `'views' => false` (see [Configuration](/2.2/configuration)). To add a handler, run `crest make:handler Users` (see [Generating Handlers](/2.2/handlers)). To add a service, run `crest make:provider Mailer`, as in an MVC project. A Micro project can have models (see [Generating Models](/2.2/models)) and a database (see [The database](#the-database)).
 
 The output of `new` is the output of an MVC project, with the handler that answers `GET /`:
 
