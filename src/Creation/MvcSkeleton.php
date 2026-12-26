@@ -27,22 +27,15 @@ use Crest\Stub\Stub;
  *
  * A stub that depends on the view engine has the engine name after the
  * prefix: project-<engine>-<part>. A view file has the engine name as its
- * extension.
+ * extension. ViewFiles gives the view provider, its lines in the front and
+ * the Volt cache (#17).
  *
  * With the engine none (#83), the project has no views: no view provider, no
  * layout and no view. The front turns the implicit view off, and
  * IndexController returns JSON (project-none-controller).
- *
- * With Volt (#85), Volt writes the compiled views into VOLT_CACHE. A
- * .gitignore in that folder keeps them out of git.
  */
 final class MvcSkeleton implements Skeleton
 {
-    /**
-     * The folder of the compiled Volt views, relative to the project root.
-     */
-    public const VOLT_CACHE = 'var/cache/volt';
-
     /**
      * The controller that answers GET / with the default routes of the
      * router. GeneratedMvcProjectTest sends GET / through the generated
@@ -62,21 +55,23 @@ final class MvcSkeleton implements Skeleton
 
     public function files(Answers $answers): array
     {
-        $engine   = $this->engine($answers);
-        $provider = $this->path('provider');
-        $files    = [
+        $viewFiles = $this->views($answers);
+        $view      = $viewFiles->provider();
+        $provider  = $this->path('provider');
+        $files     = [
             ...ProjectFiles::WEB,
             Stub::PROJECT_PREFIX . 'provider-dispatcher' => $provider . '/DispatcherProvider.php',
             Stub::PROJECT_PREFIX . 'provider-url'        => $provider . '/UrlProvider.php',
         ];
 
-        if (TemplateEngines::NONE !== $engine) {
-            $prefix = Stub::PROJECT_PREFIX . $engine . '-';
+        if (null !== $view) {
+            $name   = $viewFiles->engine();
+            $prefix = Stub::PROJECT_PREFIX . $name . '-';
             $views  = $this->path('views');
             $files += [
-                $prefix . 'provider' => $provider . '/ViewProvider.php',
-                $prefix . 'layout'   => $views . '/index.' . $engine,
-                $prefix . 'index'    => $views . '/index/index.' . $engine,
+                $view              => $provider . '/ViewProvider.php',
+                $prefix . 'layout' => $views . '/index.' . $name,
+                $prefix . 'index'  => $views . '/index/index.' . $name,
             ];
         }
 
@@ -106,17 +101,15 @@ final class MvcSkeleton implements Skeleton
     {
         $namespace = $this->controllerNamespace($answers);
         $base      = ControllerBase::namespace($namespace);
-        $cache     = TemplateEngines::VOLT === $this->engine($answers)
-            ? [self::VOLT_CACHE . '/.gitignore' => "*\n!.gitignore\n"]
-            : [];
+        $views     = $this->views($answers);
 
-        return $cache + [
+        return $views->files() + [
             ControllerBase::file($this->path('controller')) => $stub->render(
                 'controller-base',
                 ['class' => ControllerBase::NAME, 'namespace' => $base]
             ),
             $this->entry() => $stub->render(
-                TemplateEngines::NONE === $this->engine($answers)
+                false === $views->hasViews()
                     ? Stub::PROJECT_PREFIX . TemplateEngines::NONE . '-controller'
                     : 'controller',
                 [
@@ -142,8 +135,7 @@ final class MvcSkeleton implements Skeleton
     public function values(Answers $answers): array
     {
         $none  = DatabaseChoice::NONE === $answers->database;
-        $views = TemplateEngines::NONE !== $this->engine($answers);
-        $volt  = TemplateEngines::VOLT === $this->engine($answers);
+        $views = $this->views($answers);
 
         return [
             ...ProjectFiles::webValues(),
@@ -158,20 +150,18 @@ final class MvcSkeleton implements Skeleton
             'dispatcherUseLast'   => "use Phalcon\\Mvc\\Dispatcher;\n",
             'handlerNamespace'    => $this->controllerNamespace($answers),
             'handlers'            => 'controllers',
-            'implicitView'        => true === $views ? '' : '->useImplicitView(false)',
+            'implicitView'        => true === $views->hasViews() ? '' : '->useImplicitView(false)',
             'providerNamespace'   => $this->providerNamespace($answers),
             'providerPath'        => $this->path('provider'),
             'seed'                => self::SEED,
-            'viewProvider'        => true === $views ? $this->viewProvider($volt) : '',
-            'viewUse'             => true === $views
-                ? 'use ' . $this->providerNamespace($answers) . "\\ViewProvider;\n"
-                : '',
+            'viewProvider'        => $views->providerLine($this->path('views')),
+            'viewUse'             => $views->useLine($this->providerNamespace($answers)),
             'viewsPath'           => $this->path('views'),
-            'viewsRow'            => true === $views
+            'viewsRow'            => true === $views->hasViews()
                 ? '| `' . $this->path('views') . '/` | The views. `GET /` shows the view `index/index` in the layout '
                     . "`index` |\n"
                 : '',
-            'voltCache'           => self::VOLT_CACHE,
+            'voltCache'           => ViewFiles::VOLT_CACHE,
         ];
     }
 
@@ -195,14 +185,6 @@ final class MvcSkeleton implements Skeleton
     }
 
     /**
-     * The engine of the answers, or the default engine.
-     */
-    private function engine(Answers $answers): string
-    {
-        return $answers->engine ?? $this->engines()->names()[0];
-    }
-
-    /**
      * A default path of the flavor, relative to the project root.
      */
     private function path(string $key): string
@@ -216,13 +198,10 @@ final class MvcSkeleton implements Skeleton
     }
 
     /**
-     * The line of ViewProvider in providers() of the front. The Volt provider
-     * also gets the cache folder.
+     * The view files of the engine of the answers, or of the default engine.
      */
-    private function viewProvider(bool $volt): string
+    private function views(Answers $answers): ViewFiles
     {
-        $cache = true === $volt ? ", \$this->projectRoot . '/" . self::VOLT_CACHE . "'" : '';
-
-        return "            new ViewProvider(\$this->projectRoot . '/" . $this->path('views') . "'" . $cache . "),\n";
+        return ViewFiles::of($this->engines(), $answers);
     }
 }

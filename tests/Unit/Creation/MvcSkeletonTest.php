@@ -124,6 +124,9 @@ final class MvcSkeletonTest extends TestCase
         $this->assertSame('', $values['viewProvider']);
         $this->assertSame('', $values['viewUse']);
         $this->assertSame('', $values['viewsRow']);
+        // A published stub from before #83 can use these.
+        $this->assertSame('themes/default', $values['viewsPath']);
+        $this->assertSame('var/cache/volt', $values['voltCache']);
     }
 
     public function testNoViewsGivesTheIndexControllerThatReturnsJson(): void
