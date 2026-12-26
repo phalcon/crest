@@ -19,11 +19,11 @@ namespace Crest\Flavor;
  */
 enum Flavor: string
 {
-    // Names are the acronyms they stand for; the backed values stay lowercase
-    // because they are what a project writes in crest.php and what names the
-    // stub directory under resources/stubs.
-    case ADR = 'adr';
-    case CLI = 'cli';
+    // Names are the acronyms they stand for, or the word (MICRO); the backed
+    // values stay lowercase because they are what a project writes in
+    // crest.php and what names the stub directory under resources/stubs.
+    case ADR   = 'adr';
+    case CLI   = 'cli';
     case MICRO = 'micro';
-    case MVC = 'mvc';
+    case MVC   = 'mvc';
 }
