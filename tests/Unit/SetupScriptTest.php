@@ -631,6 +631,23 @@ final class SetupScriptTest extends TestCase
         );
     }
 
+    public function testTheSetupPrintsTheHandlerStepForAMicroProject(): void
+    {
+        [$status, $stdout] = $this->runSetup(['my-app', '--flavor', 'micro']);
+
+        $this->assertSame(0, $status);
+        $this->assertSame(
+            'crest: creating my-app' . PHP_EOL
+            . 'crest: starting my-app' . PHP_EOL
+            . 'crest: installing my-app' . PHP_EOL
+            . 'crest: my-app runs on http://localhost:8080/' . PHP_EOL
+            . 'Next:' . PHP_EOL
+            . '    cd my-app' . PHP_EOL
+            . '    ./crest make:handler Users' . PHP_EOL,
+            $stdout
+        );
+    }
+
     public function testTheSetupRunsNewThenUpThenInstall(): void
     {
         [$status] = $this->runSetup(['my-app', '--phalcon', 'v6']);
