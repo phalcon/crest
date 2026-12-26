@@ -8,8 +8,8 @@ use Phalcon\Di\Injectable;
 use Phalcon\Http\ResponseInterface;
 
 /**
- * routes() of the front mounts this handler. Its services come from the
- * default container, which the front sets.
+ * Micro calls this handler when routes() of the front mounts it. Its
+ * services come from the default container, which the front sets.
  */
 final class {{ class }} extends Injectable
 {

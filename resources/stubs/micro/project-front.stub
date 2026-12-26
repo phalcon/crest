@@ -101,7 +101,9 @@ final class {{ front }}
     private function routes(): array
     {
         return [
-            (new Collection())->setHandler(\{{ handlerNamespace }}\{{ seed }}::class, true)->get('/', 'index'),
+            (new Collection())
+                ->setHandler(\{{ handlerNamespace }}\{{ seed }}::class, true)
+                ->get('/', 'index'),
         ];
     }
 }

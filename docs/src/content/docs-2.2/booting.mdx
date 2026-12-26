@@ -112,7 +112,9 @@ The front of a Micro project, `src/AppFront.php`, has `boot()` and `run()`, as t
 The collection of `IndexHandler` in `routes()`:
 
 ```php
-(new Collection())->setHandler(\App\Handlers\IndexHandler::class, true)->get('/', 'index'),
+(new Collection())
+    ->setHandler(\App\Handlers\IndexHandler::class, true)
+    ->get('/', 'index'),
 ```
 
 `true` makes the collection lazy: Micro makes the handler at the first request to one of its routes. To add a handler, write a class that extends `Phalcon\Di\Injectable` in `src/Handlers/`, and add its collection to `routes()`. A handler method returns the response:

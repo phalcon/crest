@@ -34,6 +34,7 @@ use SplFileInfo;
 use function copy;
 use function count;
 use function dirname;
+use function explode;
 use function file_get_contents;
 use function file_put_contents;
 use function fileperms;
@@ -846,6 +847,21 @@ final class NewCommandTest extends TestCase
     {
         $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'micro', '--template-engine', 'NONE']));
         $this->assertFileExists($this->root . '/my-app/src/Handlers/IndexHandler.php');
+    }
+
+    public function testAMicroProjectWithALongNamespaceKeepsTheLinesOfItsFrontShort(): void
+    {
+        // PSR-12 asks for 120 columns at most. The line of each handler in
+        // routes() has the namespace of the handlers.
+        $status = $this->runCommand(
+            ['my-app', '--flavor', 'micro', '--namespace', 'Acme\\Billing\\Payments\\Gateway']
+        );
+
+        $this->assertSame(0, $status);
+
+        foreach (explode("\n", $this->read('src/AppFront.php')) as $line) {
+            $this->assertLessThanOrEqual(120, strlen($line), $line);
+        }
     }
 
     public function testAMissingProgramStopsTheList(): void
