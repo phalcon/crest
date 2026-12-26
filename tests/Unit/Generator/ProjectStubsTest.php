@@ -250,11 +250,11 @@ final class ProjectStubsTest extends TestCase
         yield 'mvc/project-front' => ['mvc', 'project-front'];
         yield 'mvc/project-none-controller' => ['mvc', 'project-none-controller'];
         yield 'mvc/project-phtml-provider' => ['mvc', 'project-phtml-provider'];
-        yield 'mvc/project-provider-url' => ['mvc', 'project-provider-url'];
         yield 'mvc/project-volt-provider' => ['mvc', 'project-volt-provider'];
         yield 'mvc, project-provider-db' => ['mvc', 'project-provider-db'];
         yield 'mvc, project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
         yield 'shared/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
+        yield 'shared/project-provider-url' => ['mvc', 'project-provider-url'];
     }
 
     /**
@@ -285,7 +285,6 @@ final class ProjectStubsTest extends TestCase
         yield 'mvc/project-phtml-index' => ['mvc', 'project-phtml-index'];
         yield 'mvc/project-phtml-layout' => ['mvc', 'project-phtml-layout'];
         yield 'mvc/project-phtml-provider' => ['mvc', 'project-phtml-provider'];
-        yield 'mvc/project-provider-url' => ['mvc', 'project-provider-url'];
         yield 'mvc/project-volt-provider' => ['mvc', 'project-volt-provider'];
         yield 'shared/project-config' => ['adr', 'project-config'];
         yield 'shared/project-htrouter' => ['adr', 'project-htrouter'];
@@ -293,6 +292,7 @@ final class ProjectStubsTest extends TestCase
         yield 'mvc, project-provider-db' => ['mvc', 'project-provider-db'];
         yield 'mvc, project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
         yield 'shared/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
+        yield 'shared/project-provider-url' => ['mvc', 'project-provider-url'];
     }
 
     /**
@@ -654,6 +654,7 @@ final class ProjectStubsTest extends TestCase
                 'shared/project-provider-db-connection',
                 'shared/project-provider-db-sqlite-connection',
                 'shared/project-provider-dispatcher',
+                'shared/project-provider-url',
                 'shared/project-readme',
                 'shared/project-readme-run',
                 'cli/project-cli',
@@ -670,7 +671,6 @@ final class ProjectStubsTest extends TestCase
                 'mvc/project-phtml-index',
                 'mvc/project-phtml-layout',
                 'mvc/project-phtml-provider',
-                'mvc/project-provider-url',
                 'mvc/project-readme-commands',
                 'mvc/project-readme-intro',
                 'mvc/project-readme-rows',

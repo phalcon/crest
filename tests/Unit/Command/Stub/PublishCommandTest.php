@@ -941,6 +941,19 @@ final class PublishCommandTest extends TestCase
         $this->assertSame(['adr/action.stub', 'tasks/task.stub', 'shared/model.stub'], $matches[1]);
     }
 
+    public function testTheUrlProviderOfAnMvcProjectGoesIntoTheSharedFolder(): void
+    {
+        // MVC and Micro share the url provider (#17).
+        $status = $this->runCommand(['project-provider-url', '--flavor', 'mvc']);
+
+        $this->assertSame(0, $status, $this->readStderr());
+        $this->assertSame(
+            (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/project-provider-url')),
+            (string) file_get_contents(StubPaths::overridePath($this->root, 'shared/project-provider-url'))
+        );
+        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'mvc/project-provider-url'));
+    }
+
     /**
      * The stubs that a publish with no name copies: each entry of the list of
      * the flavor, except the project stubs and the fragment stubs.

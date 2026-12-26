@@ -792,6 +792,22 @@ final class NewCommandTest extends TestCase
         $this->assertDirectoryDoesNotExist($this->root . '/my-app');
     }
 
+    public function testAnMvcFolderCopyOfTheUrlProviderStillReachesAnMvcProject(): void
+    {
+        // The url provider is a shared stub (#17). A copy that a team put in
+        // mvc/ before is step 1 of the lookup for MVC.
+        $copy = StubPaths::overridePath($this->root, 'mvc/project-provider-url');
+
+        mkdir(dirname($copy), 0o775, true);
+        file_put_contents($copy, "<?php\n\n// the mvc copy of the url provider\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'mvc']), $this->readStderr());
+        $this->assertStringContainsString(
+            '// the mvc copy of the url provider',
+            $this->read('src/Providers/UrlProvider.php')
+        );
+    }
+
     public function testAnMvcProjectGetsEveryFile(): void
     {
         $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'mvc']));
