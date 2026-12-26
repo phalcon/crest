@@ -202,7 +202,7 @@ final class GuidanceContractsTest extends TestCase
         // of a project from crest new.
         $this->assertStringContainsString(
             "\$url->setBaseUri('/');",
-            (string) file_get_contents(Paths::stubs() . '/mvc/project-provider-url.stub')
+            (string) file_get_contents(Paths::stubs() . '/shared/project-provider-url.stub')
         );
     }
 

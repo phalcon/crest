@@ -7,7 +7,7 @@ A project runs with docker, or with PHP on the host (see [Quick start](/2.2/quic
 
 With docker, use `crest up`, `crest install` and `crest down` (see [The launcher](/2.2/how-crest-works#the-launcher)). `crest down` stops and removes the containers. `up --build` rebuilds the image first, and `down --volumes` also removes the named volumes.
 
-Without docker, `crest serve` starts PHP's built-in web server for an MVC or an ADR project (see [With PHP on the host](/2.2/quick-start#with-php-on-the-host)). `.htrouter.php` is the router script of PHP's built-in server. `serve` runs `php -S 127.0.0.1:8080 -t public .htrouter.php` in the project root. The router and the document root (`public`) are the same as in the container.
+Without docker, `crest serve` starts PHP's built-in web server for an MVC, an ADR or a Micro project (see [With PHP on the host](/2.2/quick-start#with-php-on-the-host)). `.htrouter.php` is the router script of PHP's built-in server. `serve` runs `php -S 127.0.0.1:8080 -t public .htrouter.php` in the project root. The router and the document root (`public`) are the same as in the container. A Micro project has the router, the document root and the docker files of an MVC project.
 
 The port is `--port`, else `APP_PORT` from the environment, else `APP_PORT` in the project `.env`, else 8080. docker compose reads `APP_PORT` in the same order.
 
@@ -17,7 +17,7 @@ The port is `--port`, else `APP_PORT` from the environment, else `APP_PORT` in t
 
 The server uses the PHP that runs Crest. PHP options on the command line, for example `-d extension=phalcon.so`, do not reach the server. Put such settings in `php.ini`.
 
-Press Ctrl+C to stop the server. If the server continues to run, for example after Crest stopped in a different way, stop its PHP process. The command is the same in the MVC and ADR flavors:
+Press Ctrl+C to stop the server. If the server continues to run, for example after Crest stopped in a different way, stop its PHP process. The command is the same in the MVC, ADR and Micro flavors:
 
 ```bash
 pkill -f -- '-S 127.0.0.1:8080'

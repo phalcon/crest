@@ -138,6 +138,29 @@ final class ProviderCommandTest extends NamedArtifactCommandTestCase
         $this->assertSame($expected, $this->readStdout());
     }
 
+    public function testAMicroProjectGetsTheMvcGuidance(): void
+    {
+        // The front of a Micro project has providers(), as the MVC front (#17).
+        $this->writeCrestPhp("['flavor' => 'micro']");
+
+        $status = $this->runCommand(['Mailer']);
+
+        $expected = 'Created ' . $this->root . '/src/Providers/MailerProvider.php' . PHP_EOL
+            . 'Nothing registers it yet. Add it to providers() in your front controller:' . PHP_EOL
+            . PHP_EOL
+            . '    new \App\Providers\MailerProvider(),' . PHP_EOL
+            . PHP_EOL
+            . 'In a project with another front controller, register it with' . PHP_EOL
+            . '$di->register(new \App\Providers\MailerProvider()).' . PHP_EOL;
+
+        $this->assertSame(0, $status);
+        $this->assertSame($expected, $this->readStdout());
+        $this->assertStringContainsString(
+            "final class MailerProvider implements ServiceProviderInterface\n",
+            (string) file_get_contents($this->root . '/src/Providers/MailerProvider.php')
+        );
+    }
+
     public function testAnMvcProjectGetsItsGuidanceWhateverItsFrontDeclares(): void
     {
         $this->writeCrestPhp("['flavor' => 'mvc', 'bootstrap' => \\" . ProvidersFront::class . '::class]');

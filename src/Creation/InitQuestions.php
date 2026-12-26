@@ -73,7 +73,7 @@ final class InitQuestions
             $bootstrap,
             $paths,
             $runtime,
-            // An existing MVC or CLI project has models: false keeps their
+            // An existing MVC, CLI or Micro project has models: false keeps their
             // property names. ADR gets no models key. With no getSet answer,
             // Settings writes getSet false, which keeps the public properties
             // (#70).

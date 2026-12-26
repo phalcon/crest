@@ -24,10 +24,10 @@ use Crest\Project\Config;
  * Generates a service provider for the flavor's container.
  *
  * Under ADR that means Phalcon\Container and the Provider contract, whose
- * provide() takes a service Collection. Under MVC and CLI it means Phalcon\Di
- * and ServiceProviderInterface, whose register() takes the DI container. Each
- * flavor has its own contract and its own registration call, so each flavor
- * has its own stub and its own guidance.
+ * provide() takes a service Collection. Under MVC, CLI and Micro it means
+ * Phalcon\Di and ServiceProviderInterface, whose register() takes the DI
+ * container. Each flavor has its own contract and its own registration call,
+ * so each flavor has its own stub and its own guidance.
  *
  * Like make:middleware, the generated class is inert until something calls it,
  * and crest does not edit the project's front controller. It prints the call
@@ -55,7 +55,7 @@ final class ProviderCommand extends NamedArtifactCommand
     protected function flavors(): array
     {
         // A stub for each flavor: ADR registers with Phalcon\Container, MVC with DI.
-        return [Flavor::ADR, Flavor::CLI, Flavor::MVC];
+        return [Flavor::ADR, Flavor::CLI, Flavor::MICRO, Flavor::MVC];
     }
 
     protected function guidance(Config $config, Output $output, array $values, string $variant = ''): void

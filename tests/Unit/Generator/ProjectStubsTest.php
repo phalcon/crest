@@ -64,7 +64,7 @@ final class ProjectStubsTest extends TestCase
      * The flavors that `new` creates. Each one also finds the shared project
      * stubs.
      */
-    private const FLAVORS = ['adr', 'cli', 'mvc'];
+    private const FLAVORS = ['adr', 'cli', 'micro', 'mvc'];
 
     /**
      * Every placeholder that the project stubs use, as one superset.
@@ -110,6 +110,7 @@ final class ProjectStubsTest extends TestCase
         'flavor'                 => 'adr',
         'front'                  => 'AppFront',
         'handlerNamespace'       => 'App\\Controllers',
+        'handlerPath'            => 'src/Handlers',
         'handlers'               => 'controllers',
         'implicitView'           => '',
         'jsonNamespace'          => 'App',
@@ -192,6 +193,7 @@ final class ProjectStubsTest extends TestCase
     {
         yield 'adr' => ['adr', 'adr'];
         yield 'cli' => ['cli', 'shared'];
+        yield 'micro' => ['micro', 'shared'];
         yield 'mvc' => ['mvc', 'shared'];
     }
 
@@ -221,6 +223,12 @@ final class ProjectStubsTest extends TestCase
             'fragment-guidance-database',
             'shared/fragment-guidance-register',
         ];
+        yield 'micro' => [
+            'micro',
+            'fragment-guidance-provider',
+            'fragment-guidance-database',
+            'shared/fragment-guidance-register',
+        ];
         yield 'mvc' => [
             'mvc',
             'fragment-guidance-provider',
@@ -240,14 +248,15 @@ final class ProjectStubsTest extends TestCase
         yield 'adr, project-provider-db' => ['adr', 'project-provider-db'];
         yield 'adr, project-provider-db-sqlite' => ['adr', 'project-provider-db-sqlite'];
         yield 'cli/project-front' => ['cli', 'project-front'];
+        yield 'micro/project-front' => ['micro', 'project-front'];
         yield 'mvc/project-front' => ['mvc', 'project-front'];
         yield 'mvc/project-none-controller' => ['mvc', 'project-none-controller'];
         yield 'mvc/project-phtml-provider' => ['mvc', 'project-phtml-provider'];
-        yield 'mvc/project-provider-url' => ['mvc', 'project-provider-url'];
         yield 'mvc/project-volt-provider' => ['mvc', 'project-volt-provider'];
         yield 'mvc, project-provider-db' => ['mvc', 'project-provider-db'];
         yield 'mvc, project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
         yield 'shared/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
+        yield 'shared/project-provider-url' => ['mvc', 'project-provider-url'];
     }
 
     /**
@@ -273,12 +282,12 @@ final class ProjectStubsTest extends TestCase
         yield 'adr, project-provider-db-sqlite' => ['adr', 'project-provider-db-sqlite'];
         yield 'cli/project-cli' => ['cli', 'project-cli'];
         yield 'cli/project-front' => ['cli', 'project-front'];
+        yield 'micro/project-front' => ['micro', 'project-front'];
         yield 'mvc/project-front' => ['mvc', 'project-front'];
         yield 'mvc/project-none-controller' => ['mvc', 'project-none-controller'];
         yield 'mvc/project-phtml-index' => ['mvc', 'project-phtml-index'];
         yield 'mvc/project-phtml-layout' => ['mvc', 'project-phtml-layout'];
         yield 'mvc/project-phtml-provider' => ['mvc', 'project-phtml-provider'];
-        yield 'mvc/project-provider-url' => ['mvc', 'project-provider-url'];
         yield 'mvc/project-volt-provider' => ['mvc', 'project-volt-provider'];
         yield 'shared/project-config' => ['adr', 'project-config'];
         yield 'shared/project-htrouter' => ['adr', 'project-htrouter'];
@@ -286,6 +295,7 @@ final class ProjectStubsTest extends TestCase
         yield 'mvc, project-provider-db' => ['mvc', 'project-provider-db'];
         yield 'mvc, project-provider-db-sqlite' => ['mvc', 'project-provider-db-sqlite'];
         yield 'shared/project-provider-dispatcher' => ['mvc', 'project-provider-dispatcher'];
+        yield 'shared/project-provider-url' => ['mvc', 'project-provider-url'];
     }
 
     /**
@@ -647,6 +657,7 @@ final class ProjectStubsTest extends TestCase
                 'shared/project-provider-db-connection',
                 'shared/project-provider-db-sqlite-connection',
                 'shared/project-provider-dispatcher',
+                'shared/project-provider-url',
                 'shared/project-readme',
                 'shared/project-readme-run',
                 'cli/project-cli',
@@ -658,12 +669,15 @@ final class ProjectStubsTest extends TestCase
                 'cli/project-readme-intro',
                 'cli/project-readme-rows',
                 'cli/project-readme-run',
+                'micro/project-front',
+                'micro/project-readme-commands',
+                'micro/project-readme-intro',
+                'micro/project-readme-rows',
                 'mvc/project-front',
                 'mvc/project-none-controller',
                 'mvc/project-phtml-index',
                 'mvc/project-phtml-layout',
                 'mvc/project-phtml-provider',
-                'mvc/project-provider-url',
                 'mvc/project-readme-commands',
                 'mvc/project-readme-intro',
                 'mvc/project-readme-rows',

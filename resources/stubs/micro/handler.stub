@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Phalcon\Di\Injectable;
+use Phalcon\Http\ResponseInterface;
+
+/**
+ * Micro calls this handler when routes() of the front mounts it. Its
+ * services come from the default container, which the front sets.
+ */
+final class {{ class }} extends Injectable
+{
+    public function index(): ResponseInterface
+    {
+        return $this->response->setJsonContent(['status' => 'ok']);
+    }
+}

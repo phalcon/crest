@@ -199,8 +199,9 @@ final class DatabaseFiles
     /**
      * The connection part of DbProvider (#187): the lines from the class
      * comment to the values of the connection, for a server or a SQLite file.
-     * Each family (MVC and CLI, ADR) has its own, and the list of the flavor
-     * names it. The part of a name is <name>-connection. Empty for none.
+     * Each family (MVC, CLI and Micro; ADR) has its own, and the list of the
+     * flavor names it. The part of a name is <name>-connection. Empty for
+     * none.
      *
      * @param array<string, string> $values
      */

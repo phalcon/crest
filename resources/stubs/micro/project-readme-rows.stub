@@ -1,0 +1,4 @@
+| `{{ documentRoot }}/index.php` | The web entry point |
+| `{{ source }}/{{ front }}.php` | The front: container, providers, routes, middleware. Add a provider in `providers()`, a handler in `routes()` |
+| `{{ providerPath }}/` | The providers of the services |
+| `{{ handlerPath }}/` | The handlers. `GET /` is `{{ handlerPath }}/{{ seed }}.php` |

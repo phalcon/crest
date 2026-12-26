@@ -164,6 +164,29 @@ final class DatabaseCommandTest extends TestCase
         $this->assertFileExists($this->root . '/src/Provider/DbProvider.php');
     }
 
+    public function testAMicroProjectGetsTheMvcProviderAndGuidance(): void
+    {
+        // The provider that Micro shares with MVC, and the MVC form of the
+        // guidance: the front of a Micro project has providers() (#17).
+        $this->writeCrestPhp("['flavor' => 'micro', 'bootstrap' => 'App\\AppFront']");
+
+        $this->assertSame(0, $this->runCommand(['sqlite']));
+        $this->assertStringStartsWith(
+            'Created ' . $this->root . '/src/Providers/DbProvider.php' . PHP_EOL
+            . 'Created ' . $this->root . '/storage/database.sqlite' . PHP_EOL
+            . 'Created ' . $this->root . '/storage/.gitkeep' . PHP_EOL
+            . 'Nothing registers it yet. Add it to providers() in your front controller:' . PHP_EOL
+            . PHP_EOL
+            . '    new \App\Providers\DbProvider($this->projectRoot),' . PHP_EOL,
+            $this->readStdout()
+        );
+        $this->assertStringEndsWith('Then crest make:model <table> reads it.' . PHP_EOL, $this->readStdout());
+        $this->assertStringContainsString(
+            "use Phalcon\\Db\\Adapter\\Pdo\\Sqlite;\n",
+            (string) file_get_contents($this->root . '/src/Providers/DbProvider.php')
+        );
+    }
+
     public function testAnAdrFrontWithADbServiceStops(): void
     {
         $this->writeCrestPhp("['flavor' => 'adr', 'bootstrap' => \\" . NotAConnectionFront::class . '::class]');

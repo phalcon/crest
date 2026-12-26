@@ -130,7 +130,7 @@ final class ModelCommandTest extends TestCase
 
         $this->assertStops(
             ['users'],
-            "make:model does not support the 'adr' flavor of this project; it supports: cli, mvc"
+            "make:model does not support the 'adr' flavor of this project; it supports: cli, micro, mvc"
         );
     }
 
@@ -279,6 +279,18 @@ final class ModelCommandTest extends TestCase
 
         $this->assertNotNull($option);
         $this->assertSame('Write the models into a module of an MVC project, e.g. admin', $option->description);
+    }
+
+    public function testTheModuleOptionStopsInAMicroProject(): void
+    {
+        // A Micro project has models but no modules (#17). FailingFront fails
+        // to boot, so this check comes first.
+        $this->writeCrestPhp("['flavor' => 'micro', 'bootstrap' => \\" . FailingFront::class . '::class]');
+
+        $this->assertStops(
+            ['users', '--module=admin'],
+            "make:model --module needs the 'mvc' flavor; this project has the 'micro' flavor"
+        );
     }
 
     public function testThePropertyOptionHasItsHelp(): void

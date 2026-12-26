@@ -106,6 +106,25 @@ final class ModelCommandSqliteTest extends AbstractDatabaseTestCase
         );
     }
 
+    public function testAMicroProjectGetsAModel(): void
+    {
+        // A Micro project has models, as an MVC project (#17).
+        $this->writeCrestPhp("['flavor' => 'micro', 'bootstrap' => \\" . DatabaseFront::class . '::class]');
+        $this->createTables(UsersMigration::class);
+
+        $status = $this->runCommand(['users']);
+
+        $this->assertSame(0, $status);
+        $this->assertStringContainsString(
+            "namespace App\\Models;\n",
+            (string) file_get_contents($this->root . '/src/Models/Users.php')
+        );
+        $this->assertStringContainsString(
+            "namespace App\\Models\\Base;\n",
+            (string) file_get_contents($this->root . '/src/Models/Base/UsersBase.php')
+        );
+    }
+
     public function testAMissingTableStopsBeforeTheKeys(): void
     {
         $this->front(NoKeyReadFront::class);

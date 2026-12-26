@@ -33,9 +33,10 @@ final class Flavors
     public static function of(Flavor $flavor): Facts
     {
         return match ($flavor) {
-            Flavor::ADR => new Adr(),
-            Flavor::CLI => new Cli(),
-            Flavor::MVC => new Mvc(),
+            Flavor::ADR   => new Adr(),
+            Flavor::CLI   => new Cli(),
+            Flavor::MICRO => new Micro(),
+            Flavor::MVC   => new Mvc(),
         };
     }
 }

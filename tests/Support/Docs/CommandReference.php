@@ -159,6 +159,15 @@ final class CommandReference
     }
 
     /**
+     * The name of the flavor in the docs. ADR, CLI and MVC are acronyms, as
+     * the cases. Micro is a word, as in Phalcon\Mvc\Micro.
+     */
+    private static function label(Flavor $flavor): string
+    {
+        return Flavor::MICRO === $flavor ? 'Micro' : $flavor->name;
+    }
+
+    /**
      * Plain text as Markdown prose: escape(), then each option (`--all`) in
      * a code span. The Phalcon site changes a bare `--` into a dash.
      */
@@ -219,8 +228,7 @@ final class CommandReference
         $columns  = $this->columns();
         $commands = Commands::own()->all();
         $lines    = [
-            '| Command | ' . implode(' | ', array_map(static fn (Flavor $flavor): string => $flavor->name, $columns))
-                . ' |',
+            '| Command | ' . implode(' | ', array_map(self::label(...), $columns)) . ' |',
             '|---' . str_repeat('|---', count($columns)) . '|',
         ];
 
@@ -336,8 +344,7 @@ final class CommandReference
         $flavors = $command instanceof ProjectCommand ? $command->shownFlavors() : [];
 
         if ([] !== $flavors) {
-            $names   = array_map(static fn (Flavor $flavor): string => $flavor->name, $flavors);
-            $parts[] = 'Flavors: ' . implode(', ', $names);
+            $parts[] = 'Flavors: ' . implode(', ', array_map(self::label(...), $flavors));
         }
 
         $see = self::SEE[$name] ?? null;

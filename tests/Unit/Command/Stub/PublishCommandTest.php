@@ -249,7 +249,7 @@ final class PublishCommandTest extends TestCase
         $status = $this->runCommand(['action', '--flavor', 'api']);
 
         $this->assertSame(1, $status);
-        $this->assertStringContainsString("unknown flavor 'api'; expected mvc, adr or cli", $this->readStderr());
+        $this->assertStringContainsString("unknown flavor 'api'; expected mvc, adr, cli or micro", $this->readStderr());
         $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
     }
 
@@ -258,7 +258,7 @@ final class PublishCommandTest extends TestCase
         $status = $this->runCommand(['project-front', '--flavor', 'api']);
 
         $this->assertSame(1, $status);
-        $this->assertStringContainsString("unknown flavor 'api'; expected mvc, adr or cli", $this->readStderr());
+        $this->assertStringContainsString("unknown flavor 'api'; expected mvc, adr, cli or micro", $this->readStderr());
         $this->assertDirectoryDoesNotExist($this->root . '/resources/stubs');
     }
 
@@ -393,6 +393,17 @@ final class PublishCommandTest extends TestCase
             (string) file_get_contents(StubPaths::overridePath($this->root, 'cli/project-compose-ports'))
         );
         $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'shared/project-compose-ports'));
+    }
+
+    public function testAProjectStubOfTheMicroFlavorGoesIntoTheMicroFolder(): void
+    {
+        $status = $this->runCommand(['project-front', '--flavor', 'micro']);
+
+        $this->assertSame(0, $status, $this->readStderr());
+        $this->assertSame(
+            (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'micro/project-front')),
+            (string) file_get_contents(StubPaths::overridePath($this->root, 'micro/project-front'))
+        );
     }
 
     public function testAProjectStubOfTheMvcFlavorGoesIntoTheMvcFolder(): void
@@ -939,6 +950,19 @@ final class PublishCommandTest extends TestCase
         preg_match_all('#/resources/stubs/([a-z]+/[a-z]+\.stub)\r?$#m', $this->readStdout(), $matches);
 
         $this->assertSame(['adr/action.stub', 'tasks/task.stub', 'shared/model.stub'], $matches[1]);
+    }
+
+    public function testTheUrlProviderOfAnMvcProjectGoesIntoTheSharedFolder(): void
+    {
+        // MVC and Micro share the url provider (#17).
+        $status = $this->runCommand(['project-provider-url', '--flavor', 'mvc']);
+
+        $this->assertSame(0, $status, $this->readStderr());
+        $this->assertSame(
+            (string) file_get_contents(StubPaths::packagedPath(Paths::stubs(), 'shared/project-provider-url')),
+            (string) file_get_contents(StubPaths::overridePath($this->root, 'shared/project-provider-url'))
+        );
+        $this->assertFileDoesNotExist(StubPaths::overridePath($this->root, 'mvc/project-provider-url'));
     }
 
     /**

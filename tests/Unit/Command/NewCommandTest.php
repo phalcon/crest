@@ -34,6 +34,7 @@ use SplFileInfo;
 use function copy;
 use function count;
 use function dirname;
+use function explode;
 use function file_get_contents;
 use function file_put_contents;
 use function fileperms;
@@ -152,7 +153,19 @@ final class NewCommandTest extends TestCase
     {
         yield 'adr' => ['adr'];
         yield 'cli' => ['cli'];
+        yield 'micro' => ['micro'];
         yield 'mvc' => ['mvc'];
+    }
+
+    /**
+     * The engines of MVC that Micro does not have before its views.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function microEnginesItDoesNotHave(): iterable
+    {
+        yield 'phtml' => ['phtml'];
+        yield 'volt' => ['volt'];
     }
 
     /**
@@ -194,6 +207,7 @@ final class NewCommandTest extends TestCase
 
         foreach ($web as $name => $lines) {
             yield 'adr ' . $name => ['adr', $name, $lines];
+            yield 'micro ' . $name => ['micro', $name, $lines];
             yield 'mvc ' . $name => ['mvc', $name, $lines];
         }
 
@@ -233,8 +247,10 @@ final class NewCommandTest extends TestCase
      */
     public static function readmes(): iterable
     {
-        // The front row of MVC is longer than a line of code.
-        $mvcFront = '| `src/AppFront.php` | The front controller: container, providers, application.'
+        // The front rows of Micro and MVC are longer than a line of code.
+        $microFront = '| `src/AppFront.php` | The front: container, providers, routes, middleware.'
+            . ' Add a provider in `providers()`, a handler in `routes()` |';
+        $mvcFront   = '| `src/AppFront.php` | The front controller: container, providers, application.'
             . ' Add a provider in `providers()` |';
 
         yield 'adr' => [
@@ -340,6 +356,56 @@ final class NewCommandTest extends TestCase
                 in the `app` container:
 
                     ./crest make:task Cleanup
+
+                MD,
+        ];
+        yield 'micro' => [
+            'micro',
+            [],
+            <<<MD
+                # my-app
+
+                A Phalcon Micro application.
+
+                ## Run it
+
+                With docker:
+
+                    ./crest up
+                    ./crest install
+
+                With rootless docker, set `UID=0` and `GID=0` in `.env` first.
+
+                With PHP and composer on the host:
+
+                    composer install
+                    crest serve
+
+                Then open http://localhost:8080/.
+
+                ## Layout
+
+                | Path | Contents |
+                |---|---|
+                | `public/index.php` | The web entry point |
+                {$microFront}
+                | `src/Providers/` | The providers of the services |
+                | `src/Handlers/` | The handlers. `GET /` is `src/Handlers/IndexHandler.php` |
+                | `crest.php` | The crest configuration |
+
+                ## Next steps
+
+                These commands use the crest in `vendor/`, with the autoloader and the
+                Phalcon of this project. On the host, a global crest passes them to it. With
+                the docker runtime in `crest.php` (the default of `crest new`), it runs them
+                in the `app` container:
+
+                    crest make:handler Users
+
+                Without a global crest, use `./crest`. It needs docker only, and it runs them
+                in the `app` container:
+
+                    ./crest make:handler Users
 
                 MD,
         ];
@@ -556,7 +622,7 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(0, $this->runCommand(['my-app'], true));
         $this->assertStringStartsWith(
-            'Flavor (mvc, adr, cli) [mvc]: Root namespace [App]: ',
+            'Flavor (mvc, adr, cli, micro) [mvc]: Root namespace [App]: ',
             $this->readStderr()
         );
         $this->assertStringContainsString("'flavor'    => 'cli',", $this->read('crest.php'));
@@ -709,6 +775,95 @@ final class NewCommandTest extends TestCase
         $this->assertFileExists($target . '/crest.php');
     }
 
+    public function testAMicroProjectAsksNoTemplateEngine(): void
+    {
+        // Flavor, namespace, PHP version, Phalcon version, runtime, service,
+        // database. none is the only engine of Micro (#17).
+        $this->answers("micro\n\n\n\n\n\n\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app'], true));
+        $this->assertStringStartsWith(
+            'Flavor (mvc, adr, cli, micro) [mvc]: Root namespace [App]: ',
+            $this->readStderr()
+        );
+        $this->assertStringContainsString("'flavor'    => 'micro',", $this->read('crest.php'));
+    }
+
+    public function testAMicroProjectGetsEveryFile(): void
+    {
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'micro']));
+
+        $this->assertSame(
+            [
+                '.env',
+                '.gitignore',
+                '.htrouter.php',
+                'README.md',
+                'composer.json',
+                'crest',
+                'crest.php',
+                'docker-compose.yml',
+                'public/index.php',
+                'resources/docker/Dockerfile',
+                'src/AppFront.php',
+                'src/Handlers/IndexHandler.php',
+                'src/Providers/UrlProvider.php',
+            ],
+            $this->writtenFiles()
+        );
+    }
+
+    public function testAMicroProjectStatesTheMicroPaths(): void
+    {
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'micro']));
+
+        $config = $this->read('crest.php');
+
+        $this->assertStringContainsString("'flavor'    => 'micro',", $config);
+        $this->assertStringContainsString("        'handler'    => 'src/Handlers',\n", $config);
+        $this->assertStringContainsString("        'middleware' => 'src/Middleware',\n", $config);
+        $this->assertStringContainsString("        'model'      => 'src/Models',\n", $config);
+        $this->assertStringContainsString("        'provider'   => 'src/Providers',\n", $config);
+        // The engine none writes no views, as for MVC (#83).
+        $this->assertStringContainsString("        'views'      => false,\n", $config);
+    }
+
+    /**
+     * @dataProvider microEnginesItDoesNotHave
+     */
+    public function testAMicroProjectStopsForAnEngineThatItDoesNotHave(string $engine): void
+    {
+        $status = $this->runCommand(['my-app', '--flavor', 'micro', '--template-engine', $engine]);
+
+        $this->assertSame(1, $status);
+        $this->assertStringContainsString(
+            "unknown template engine '" . $engine . "'; expected none",
+            $this->readStderr()
+        );
+        $this->assertDirectoryDoesNotExist($this->root . '/my-app');
+    }
+
+    public function testAMicroProjectTakesTheEngineNoneInAnyCase(): void
+    {
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'micro', '--template-engine', 'NONE']));
+        $this->assertFileExists($this->root . '/my-app/src/Handlers/IndexHandler.php');
+    }
+
+    public function testAMicroProjectWithALongNamespaceKeepsTheLinesOfItsFrontShort(): void
+    {
+        // PSR-12 asks for 120 columns at most. The line of each handler in
+        // routes() has the namespace of the handlers.
+        $status = $this->runCommand(
+            ['my-app', '--flavor', 'micro', '--namespace', 'Acme\\Billing\\Payments\\Gateway']
+        );
+
+        $this->assertSame(0, $status);
+
+        foreach (explode("\n", $this->read('src/AppFront.php')) as $line) {
+            $this->assertLessThanOrEqual(120, strlen($line), $line);
+        }
+    }
+
     public function testAMissingProgramStopsTheList(): void
     {
         $this->publishSteps([['crest-no-such-program']]);
@@ -790,6 +945,22 @@ final class NewCommandTest extends TestCase
             $this->readStderr()
         );
         $this->assertDirectoryDoesNotExist($this->root . '/my-app');
+    }
+
+    public function testAnMvcFolderCopyOfTheUrlProviderStillReachesAnMvcProject(): void
+    {
+        // The url provider is a shared stub (#17). A copy that a team put in
+        // mvc/ before is step 1 of the lookup for MVC.
+        $copy = StubPaths::overridePath($this->root, 'mvc/project-provider-url');
+
+        mkdir(dirname($copy), 0o775, true);
+        file_put_contents($copy, "<?php\n\n// the mvc copy of the url provider\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'mvc']), $this->readStderr());
+        $this->assertStringContainsString(
+            '// the mvc copy of the url provider',
+            $this->read('src/Providers/UrlProvider.php')
+        );
     }
 
     public function testAnMvcProjectGetsEveryFile(): void
@@ -998,7 +1169,7 @@ final class NewCommandTest extends TestCase
         $status = $this->runCommand(['my-app', '--flavor', 'api']);
 
         $this->assertSame(1, $status);
-        $this->assertStringContainsString("unknown flavor 'api'; expected mvc, adr or cli", $this->readStderr());
+        $this->assertStringContainsString("unknown flavor 'api'; expected mvc, adr, cli or micro", $this->readStderr());
         $this->assertDirectoryDoesNotExist($this->root . '/my-app');
     }
 
@@ -1318,7 +1489,7 @@ final class NewCommandTest extends TestCase
         $status = $this->runCommand(['my-app', '--template-engine', 'phtml'], true);
 
         $this->assertSame(1, $status);
-        $this->assertStringStartsWith('Flavor (mvc, adr, cli) [mvc]: ', $this->readStderr());
+        $this->assertStringStartsWith('Flavor (mvc, adr, cli, micro) [mvc]: ', $this->readStderr());
         $this->assertStringNotContainsString('Root namespace', $this->readStderr());
     }
 
@@ -1386,7 +1557,7 @@ final class NewCommandTest extends TestCase
 
     public function testDefinitionDescribesEachFlavor(): void
     {
-        $this->assertSame('Create an ADR, CLI or MVC project', (new NewCommand())->define()->getDescription());
+        $this->assertSame('Create an ADR, CLI, Micro or MVC project', (new NewCommand())->define()->getDescription());
     }
 
     public function testDefinitionNamesItselfNew(): void
@@ -1665,6 +1836,33 @@ final class NewCommandTest extends TestCase
         );
     }
 
+    public function testTheClosingOutputOfAMicroProjectNamesCrestServe(): void
+    {
+        // Micro serves HTTP, as MVC and ADR (#17).
+        $this->runCommand(['my-app', '--flavor', 'micro']);
+
+        $target = $this->root . '/my-app';
+
+        $this->assertSame(
+            'Created ' . $target . '/' . PHP_EOL
+            . PHP_EOL
+            . 'Nothing runs it yet. With docker:' . PHP_EOL
+            . PHP_EOL
+            . '    cd ' . $target . PHP_EOL
+            . '    ./crest up' . PHP_EOL
+            . '    ./crest install' . PHP_EOL
+            . PHP_EOL
+            . 'Or with PHP and composer on the host:' . PHP_EOL
+            . PHP_EOL
+            . '    cd ' . $target . PHP_EOL
+            . '    composer install' . PHP_EOL
+            . '    crest serve' . PHP_EOL
+            . PHP_EOL
+            . 'Then GET / answers from src/Handlers/IndexHandler.php' . PHP_EOL,
+            $this->readStdout()
+        );
+    }
+
     public function testTheClosingOutputShowsBothWaysToRunIt(): void
     {
         $this->runCommand(['my-app', '--flavor', 'adr']);
@@ -1818,7 +2016,7 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(0, $this->runCommand(['my-app'], true));
         $this->assertStringStartsWith(
-            'Flavor (mvc, adr, cli) [mvc]: Template engine (phtml, volt, none) [phtml]: Root namespace [App]: ',
+            'Flavor (mvc, adr, cli, micro) [mvc]: Template engine (phtml, volt, none) [phtml]: Root namespace [App]: ',
             $this->readStderr()
         );
         $this->assertStringContainsString("'flavor'    => 'mvc',", $this->read('crest.php'));
@@ -1920,7 +2118,7 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertMatchesRegularExpression(
-            '/--flavor=<value> +Flavor: mvc, adr or cli\. Default: mvc\R/',
+            '/--flavor=<value> +Flavor: mvc, adr, cli or micro\. Default: mvc\R/',
             $this->readStdout()
         );
     }
@@ -2168,7 +2366,7 @@ final class NewCommandTest extends TestCase
 
         $this->assertSame(0, $this->runCommand(['my-app'], true));
         $this->assertStringContainsString(
-            'Flavor (mvc, adr, cli) [mvc]: Root namespace [App]: PHP version [8.4]: '
+            'Flavor (mvc, adr, cli, micro) [mvc]: Root namespace [App]: PHP version [8.4]: '
             . 'Phalcon version (v5, v6) [v5]: Runtime (host, docker) [docker]: ',
             $this->readStderr()
         );
