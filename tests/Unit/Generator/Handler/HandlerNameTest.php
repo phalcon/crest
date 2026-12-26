@@ -19,6 +19,21 @@ use PHPUnit\Framework\TestCase;
 final class HandlerNameTest extends TestCase
 {
     /**
+     * The stem, and its words. The words do not have to give the stem again.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function dashed(): iterable
+    {
+        yield 'one word' => ['Users', 'users'];
+        yield 'two words' => ['UserProfiles', 'user-profiles'];
+        yield 'a first letter in lower case' => ['users', 'users'];
+        yield 'a word in capitals' => ['APIKeys', 'a-p-i-keys'];
+        yield 'an underscore' => ['Send_Emails', 'send_-emails'];
+        yield 'empty' => ['', ''];
+    }
+
+    /**
      * @return iterable<string, array{string, string}>
      */
     public static function names(): iterable
@@ -66,6 +81,14 @@ final class HandlerNameTest extends TestCase
     public function testAStemThatTheDispatcherCannotFindGivesNull(string $stem): void
     {
         $this->assertNull(HandlerName::of($stem));
+    }
+
+    /**
+     * @dataProvider dashed
+     */
+    public function testDashedGivesTheWordsOfTheStem(string $stem, string $words): void
+    {
+        $this->assertSame($words, HandlerName::dashed($stem));
     }
 
     /**
