@@ -87,6 +87,14 @@ final class SurveyTest extends TestCase
             Flavor::MICRO,
         ];
         yield 'an mvc application' => [['src/Controllers', 'src/Models', 'src/Providers'], Flavor::MVC];
+        yield 'an mvc application with handlers and middleware' => [
+            ['src/Controllers', 'src/Handlers', 'src/Middleware', 'src/Models', 'src/Providers'],
+            Flavor::MVC,
+        ];
+        yield 'controllers, handlers, middleware and models' => [
+            ['src/Controllers', 'src/Handlers', 'src/Middleware', 'src/Models'],
+            Flavor::MVC,
+        ];
         yield 'models and providers' => [['src/Models', 'src/Providers'], Flavor::MVC];
     }
 

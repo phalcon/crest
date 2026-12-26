@@ -12,6 +12,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 ### Changed
 
 - Changed the folder of the url provider stub of MVC: it is a shared stub, so `stub:publish project-provider-url` puts it in `resources/stubs/shared/`. A copy in `resources/stubs/mvc/` still reaches an MVC project. [#17](https://github.com/phalcon/crest/issues/17)
+- Changed the flavor that `crest init` proposes: it counts only the folders that one flavor alone has. A folder of two or more flavors, for example `src/Models` or `src/Middleware`, counts for none, so an MVC application with `src/Handlers` and `src/Middleware` stays `mvc`. [#17](https://github.com/phalcon/crest/issues/17)
 
 ## [2.1.0](https://github.com/phalcon/crest/releases/tag/v2.1.0) (2026-12-25)
 

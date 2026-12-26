@@ -18,7 +18,10 @@ use Crest\Project\Config;
 use Crest\Project\Layout;
 use Crest\Project\Psr4Map;
 
+use function array_count_values;
 use function array_filter;
+use function array_merge;
+use function array_values;
 use function basename;
 use function count;
 use function dirname;
@@ -50,21 +53,30 @@ final class Survey
     }
 
     /**
-     * The flavor whose default folders the project has most of. A tie gives
-     * the earlier flavor of the list. A folder that all flavors share adds
-     * one to each flavor, so it changes no result.
+     * The flavor that has the most folders of its own in the project. A
+     * folder of two or more flavors of the list, for example src/Models,
+     * counts for no flavor: it does not tell the flavor (#17). A tie gives
+     * the earlier flavor of the list.
      *
      * @param non-empty-list<Flavor> $flavors
      */
     public static function flavor(string $root, string $folder, array $flavors): Flavor
     {
-        $found = [];
+        $paths = [];
 
         foreach ($flavors as $flavor) {
+            $paths[] = array_values(self::paths($root, $folder, $flavor));
+        }
+
+        // The number of flavors that have each folder.
+        $owners = array_count_values(array_merge(...$paths));
+        $found  = [];
+
+        foreach ($paths as $own) {
             $found[] = count(
                 array_filter(
-                    self::paths($root, $folder, $flavor),
-                    static fn (string $path): bool => is_dir($root . '/' . $path)
+                    $own,
+                    static fn (string $path): bool => 1 === $owners[$path] && is_dir($root . '/' . $path)
                 )
             );
         }
