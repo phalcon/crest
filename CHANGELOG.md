@@ -7,6 +7,11 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 ### Added
 
 - Added the 2.2 documentation as a pre-release. [#17](https://github.com/phalcon/crest/issues/17)
+- Added the Micro flavor: `crest new --flavor micro` makes a Phalcon Micro project with handler classes and no views, `crest init` finds a Micro application, and `make:model`, `make:database` and `make:provider` run in a `micro` project. [#17](https://github.com/phalcon/crest/issues/17)
+
+### Changed
+
+- Changed the folder of the url provider stub of MVC: it is a shared stub, so `stub:publish project-provider-url` puts it in `resources/stubs/shared/`. A copy in `resources/stubs/mvc/` still reaches an MVC project. [#17](https://github.com/phalcon/crest/issues/17)
 
 ## [2.1.0](https://github.com/phalcon/crest/releases/tag/v2.1.0) (2026-12-25)
 

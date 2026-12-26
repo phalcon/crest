@@ -1,19 +1,20 @@
 ---
 title: "Creating a Project"
-description: "How crest new writes an MVC, an ADR or a CLI project, its options, composer create-project, and the setup script for a host with docker only."
+description: "How crest new writes an MVC, an ADR, a CLI or a Micro project, its options, composer create-project, and the setup script for a host with docker only."
 ---
 
-`crest new` creates a project. It writes an MVC, an ADR or a CLI project that runs:
+`crest new` creates a project. It writes an MVC, an ADR, a CLI or a Micro project that runs:
 
 ```bash
 crest new my-app
 crest new my-app --flavor=adr
 crest new my-app --flavor=cli
+crest new my-app --flavor=micro
 ```
 
-An MVC project has `public/index.php` (the web entry point) and the front controller `src/AppFront.php`. It also has `crest.php`, `composer.json`, the docker files, and `src/Controllers/IndexController.php`, which answers `GET /`. For more, see [The MVC project](#the-mvc-project). An ADR project has the same entry point, front controller and files, and `src/Action/Get.php`, which answers `GET /`. A CLI project has no web entry point: it has `cli.php`, the entry point of the command line, the same front controller and files, and `src/Tasks/MainTask.php`, the task that runs by default. For more, see [The CLI project](#the-cli-project).
+An MVC project has `public/index.php` (the web entry point) and the front controller `src/AppFront.php`. It also has `crest.php`, `composer.json`, the docker files, and `src/Controllers/IndexController.php`, which answers `GET /`. For more, see [The MVC project](#the-mvc-project). An ADR project has the same entry point, front controller and files, and `src/Action/Get.php`, which answers `GET /`. A CLI project has no web entry point: it has `cli.php`, the entry point of the command line, the same front controller and files, and `src/Tasks/MainTask.php`, the task that runs by default. For more, see [The CLI project](#the-cli-project). A Micro project has the web entry point, the same front controller and files, and `src/Handlers/IndexHandler.php`, which answers `GET /`. For more, see [The Micro project](#the-micro-project).
 
-`new` takes the options in [`new`](/2.2/commands#new) of the Command reference. The view engine (`--template-engine`) renders the views of an MVC project: with `phtml`, the default, the views are PHP templates in `.phtml` files, and with `volt`, they are Volt templates in `.volt` files (see [Volt](#volt)). With `none`, the project has no views (see [The MVC project](#the-mvc-project)). `--camel-case` and `--get-set` change the models that `make:model` writes from the database tables (see [Generating models](/2.2/models)). They set the `models` key of `crest.php` (see [Configuration](/2.2/configuration), [Names](/2.2/models#names) and [Getters and setters](/2.2/models#getters-and-setters)). `--database` gives the project a database (see [The database](#the-database)).
+`new` takes the options in [`new`](/2.2/commands#new) of the Command reference. The view engine (`--template-engine`) renders the views of an MVC project: with `phtml`, the default, the views are PHP templates in `.phtml` files, and with `volt`, they are Volt templates in `.volt` files (see [Volt](#volt)). With `none`, the project has no views (see [The MVC project](#the-mvc-project)). A Micro project has no views yet: it takes only `none`, and `new` stops before it writes a file when you give `phtml` or `volt`. `--camel-case` and `--get-set` change the models that `make:model` writes from the database tables (see [Generating models](/2.2/models)). They set the `models` key of `crest.php` (see [Configuration](/2.2/configuration), [Names](/2.2/models#names) and [Getters and setters](/2.2/models#getters-and-setters)). `--database` gives the project a database (see [The database](#the-database)).
 
 In a terminal, `new` asks for each value that no option gives:
 
@@ -26,7 +27,7 @@ In a terminal, `new` asks for each value that no option gives:
 - the service, for `docker`
 - the database
 
-For an MVC or a CLI project with a database, `new` asks two more questions. First, it asks if the property names of the models are in camelCase. Then it asks if the properties are protected, with a getter and a setter.
+For an MVC, a CLI or a Micro project with a database, `new` asks two more questions. First, it asks if the property names of the models are in camelCase. Then it asks if the properties are protected, with a getter and a setter.
 
 An empty answer takes the default. `--no-interaction` (see [Global options](/2.2/commands#global-options)), or a run without a terminal (CI, a pipe), asks nothing and takes the defaults. The options still give their values, for example in CI.
 
@@ -118,6 +119,45 @@ Or with PHP and composer on the host:
 Then the task main runs from src/Tasks/MainTask.php
 ```
 
+## The Micro project
+
+`crest new my-api --flavor=micro` writes a Phalcon Micro application: handler classes that answer the routes, with no dispatcher. The table below uses these Phalcon terms:
+
+- `Phalcon\Mvc\Micro` handles each request. It finds the route of the request and calls the handler of that route.
+- A handler is a class with a method for each route. It extends `Phalcon\Di\Injectable`, so it gets its services from the default DI container, for example `$this->response`.
+- A collection (`Phalcon\Mvc\Micro\Collection`) mounts the methods of one handler on their routes. The collection is lazy: Micro makes the handler at the first request to one of its routes.
+
+| Path | Contents |
+|---|---|
+| `public/index.php` | the web entry point, as in an MVC project |
+| `src/AppFront.php` | the front: `FactoryDefault`, the providers, the routes, the middleware and `Phalcon\Mvc\Micro` |
+| `src/Providers/` | `UrlProvider` (the base URI of the links and the redirects) |
+| `src/Handlers/` | `IndexHandler`, which answers `GET /` with `{"status":"ok"}` |
+
+A Micro project has no views yet, and no controllers. A URI with no route gets the status 404 and `{"status":"not found"}` from the not-found handler of the front. For the front, see [The Micro front](/2.2/booting#the-micro-front).
+
+`crest.php` has `'flavor' => 'micro'`, the paths `handler`, `middleware`, `model` and `provider`, and `'views' => false` (see [Configuration](/2.2/configuration)). To add a handler, write a class in `src/Handlers/` and mount it in `AppFront::routes()`. To add a service, run `crest make:provider Mailer`, as in an MVC project. A Micro project can have models (see [Generating Models](/2.2/models)) and a database (see [The database](#the-database)).
+
+The output of `new` is the output of an MVC project, with the handler that answers `GET /`:
+
+```text
+Created my-api/
+
+Nothing runs it yet. With docker:
+
+    cd my-api
+    ./crest up
+    ./crest install
+
+Or with PHP and composer on the host:
+
+    cd my-api
+    composer install
+    crest serve
+
+Then GET / answers from src/Handlers/IndexHandler.php
+```
+
 ## The database
 
 `--database` gives the project a database, in each flavor:
@@ -136,7 +176,7 @@ crest new my-app --flavor=mvc --database=mysql
 
 With a database, `new` also writes:
 
-- `DbProvider.php` in the provider folder (`src/Providers` for MVC and CLI, `src/Provider` for ADR). `DbProvider` registers the `db` service: the connection to the database (see [The MVC project](#the-mvc-project) for services). In an MVC or a CLI project, `db` is a `Phalcon\Db` adapter, which the models use. In an ADR project, `db` is a `Phalcon\DataMapper\Pdo\Connection`, which the repositories use (see [Generating repositories](/2.2/repositories)). The MVC and CLI front controllers add `DbProvider` in `providers()`. The ADR front controller gets an override of `registerProviders()`, the method that registers the services. The override calls `DbProvider`.
+- `DbProvider.php` in the provider folder (`src/Providers` for MVC, CLI and Micro, `src/Provider` for ADR). `DbProvider` registers the `db` service: the connection to the database (see [The MVC project](#the-mvc-project) for services). In an MVC, a CLI or a Micro project, `db` is a `Phalcon\Db` adapter, which the models use. In an ADR project, `db` is a `Phalcon\DataMapper\Pdo\Connection`, which the repositories use (see [Generating repositories](/2.2/repositories)). The MVC, CLI and Micro front controllers add `DbProvider` in `providers()`. The ADR front controller gets an override of `registerProviders()`, the method that registers the services. The override calls `DbProvider`.
 - The connection values at the end of `.env`:
 
   ```text
@@ -226,7 +266,7 @@ The key stays in the `crest.php` of the project. No other command reads it. `con
 
 ## With composer create-project
 
-With PHP and composer on the host, `composer create-project` creates a project with no global Crest. There is one package for each flavor: MVC, ADR and CLI.
+With PHP and composer on the host, `composer create-project` creates a project with no global Crest. There is one package for each of the MVC, ADR and CLI flavors. There is no package for the Micro flavor: use `crest new --flavor=micro`.
 
 ```bash
 composer create-project phalcon/crest-skeleton-mvc my-app

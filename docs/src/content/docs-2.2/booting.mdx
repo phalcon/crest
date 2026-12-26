@@ -29,7 +29,15 @@ return [
 ];
 ```
 
-Crest constructs the class with the project root. The constructor can take the root if the class needs it. The class must declare `boot()`. There is no class to extend and no interface to implement: `boot()` is the whole contract. In the MVC example, `boot()` returns a `FactoryDefault` (a `Phalcon\Di\DiInterface`). In the ADR example, `boot()` returns a `Phalcon\Container\Container`. In a CLI project, `boot()` returns a `Phalcon\Di\FactoryDefault\Cli`, which is a `Phalcon\Di\DiInterface` too (see [The CLI project](/2.2/creating-a-project#the-cli-project)). Each one is a DI container (see [The MVC project](/2.2/creating-a-project#the-mvc-project)):
+**Micro**
+
+```php
+return [
+    'bootstrap' => App\AppFront::class,
+];
+```
+
+Crest constructs the class with the project root. The constructor can take the root if the class needs it. The class must declare `boot()`. There is no class to extend and no interface to implement: `boot()` is the whole contract. In the MVC example, `boot()` returns a `FactoryDefault` (a `Phalcon\Di\DiInterface`). In the ADR example, `boot()` returns a `Phalcon\Container\Container`. In a CLI project, `boot()` returns a `Phalcon\Di\FactoryDefault\Cli`, which is a `Phalcon\Di\DiInterface` too (see [The CLI project](/2.2/creating-a-project#the-cli-project)). In a Micro project, `boot()` returns a `FactoryDefault`, as in MVC (see [The Micro front](#the-micro-front)). Each one is a DI container (see [The MVC project](/2.2/creating-a-project#the-mvc-project)):
 
 **MVC**
 
@@ -82,7 +90,7 @@ final class ApiFront
 |---|---|---|
 | `container:list` | **ADR** | implement `Phalcon\Contracts\Container\Service\Collection` and `Phalcon\Contracts\Container\Service\Enumerable` |
 | `event:list` | **ADR** | implement `Collection`, and hold a registered `Phalcon\Events\Manager` |
-| `make:model` | **MVC**, **CLI** | implement `Phalcon\Di\DiInterface`, and hold a `db` service that is a `Phalcon\Db\Adapter\AdapterInterface` |
+| `make:model` | **MVC**, **CLI**, **Micro** | implement `Phalcon\Di\DiInterface`, and hold a `db` service that is a `Phalcon\Db\Adapter\AdapterInterface` |
 | `make:scaffold` | **MVC** | implement `Phalcon\Di\DiInterface`, and hold a `db` service that is a `Phalcon\Db\Adapter\AdapterInterface` |
 
 `Phalcon\Container\Container` implements both contracts of the `container:list` row. Thus `boot()` can return a `Phalcon\Container\Container` for `container:list`.
@@ -90,3 +98,33 @@ final class ApiFront
 For `event:list`, "registered" means a definition or an instance that exists. A manager that the container can only autowire does not count. In that case, Crest stops with an error that says that the bootstrap registers no manager. It does not show zero listeners from a new instance that it made itself.
 
 All the other commands, for example the other generators, `about`, `config:show` and `route:list`, do not start your front controller. Thus they also work on a project that does not run. `make:database` starts it when it can, to look for a `db` service, and also works on a project that does not run (see [Adding a database](/2.2/database)).
+
+## The Micro front
+
+The front of a Micro project, `src/AppFront.php`, has `boot()` and `run()`, as the front of an MVC project. `public/index.php` calls `run()` for each request (see [The Micro project](/2.2/creating-a-project#the-micro-project)).
+
+- `boot()` makes a `FactoryDefault`, registers the providers of `providers()`, and makes the container the default DI container. A handler gets its services from the default container, so `boot()` must set it, also when an earlier container is the default.
+- `providers()` gives the providers. `crest make:provider` prints the line to add here.
+- `routes()` gives the collections. Each collection mounts the methods of one handler on their routes.
+- `middleware()` gives the middleware that runs before each handler. The list is empty in a new project.
+- `run()` makes a `Phalcon\Mvc\Micro` with the container of `boot()`, mounts the collections, adds the middleware and the not-found handler, and handles the request. Micro sends the response that the handler returns.
+
+The collection of `IndexHandler` in `routes()`:
+
+```php
+(new Collection())->setHandler(\App\Handlers\IndexHandler::class, true)->get('/', 'index'),
+```
+
+`true` makes the collection lazy: Micro makes the handler at the first request to one of its routes. To add a handler, write a class that extends `Phalcon\Di\Injectable` in `src/Handlers/`, and add its collection to `routes()`. A handler method returns the response:
+
+```php
+final class IndexHandler extends Injectable
+{
+    public function index(): ResponseInterface
+    {
+        return $this->response->setJsonContent(['status' => 'ok']);
+    }
+}
+```
+
+The not-found handler answers a URI with no route. It gives the status 404 and `{"status":"not found"}`.
