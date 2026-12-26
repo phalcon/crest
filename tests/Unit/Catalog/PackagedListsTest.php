@@ -228,6 +228,27 @@ final class PackagedListsTest extends TestCase
         }
     }
 
+    public function testTheMicroListHasTheWebFiles(): void
+    {
+        // A Micro project serves HTTP, as MVC and ADR (#17). It has no
+        // dispatcher: Micro calls each handler by its class.
+        $list  = (new Catalog(Paths::stubs()))->list('micro');
+        $names = [
+            'project-compose-ports',
+            'project-dockerfile-command',
+            'project-env-port',
+            'project-htrouter',
+            'project-index',
+            'project-readme-run',
+        ];
+
+        foreach ($names as $name) {
+            $this->assertSame('shared/' . $name, $list->entry($name), $name);
+        }
+
+        $this->assertNotContains('project-provider-dispatcher', $list->names());
+    }
+
     /**
      * The entries of each list, flavor => entries.
      *

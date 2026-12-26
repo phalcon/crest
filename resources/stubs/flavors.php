@@ -121,6 +121,11 @@ return [
         'shared/provider',
     ],
     'micro' => [
+        'micro/handler',
+        'micro/project-front',
+        'micro/project-readme-commands',
+        'micro/project-readme-intro',
+        'micro/project-readme-rows',
         'shared/command',
         'shared/fragment-guidance-command',
         'shared/fragment-guidance-database-no-front',

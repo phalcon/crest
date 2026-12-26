@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+{{ dbUse }}use {{ providerNamespace }}\UrlProvider;
+use Phalcon\Di\Di;
+use Phalcon\Di\DiInterface;
+use Phalcon\Di\FactoryDefault;
+use Phalcon\Di\ServiceProviderInterface;
+use Phalcon\Http\ResponseInterface;
+use Phalcon\Mvc\Micro;
+use Phalcon\Mvc\Micro\Collection;
+use Phalcon\Mvc\Micro\CollectionInterface;
+use Phalcon\Mvc\Micro\MiddlewareInterface;
+
+/**
+ * The front of the application. {{ documentRoot }}/index.php runs it for every
+ * request, and crest.php names it, so that crest can boot it.
+ *
+ * Add a service with a provider in providers(), and a handler in routes().
+ * `crest make:provider` writes a provider, and prints the line to add here.
+ */
+final class {{ front }}
+{
+    public function __construct(private readonly string $projectRoot)
+    {
+    }
+
+    /**
+     * The container with the services of the application. It is also the
+     * default container, because a handler gets its services from the
+     * default container.
+     */
+    public function boot(): DiInterface
+    {
+        $container = new FactoryDefault();
+
+        foreach ($this->providers() as $provider) {
+            $container->register($provider);
+        }
+
+        Di::setDefault($container);
+
+        return $container;
+    }
+
+    /**
+     * Handles the request. Micro sends the response that the handler returns.
+     * The return value is the exit status of {{ documentRoot }}/index.php.
+     */
+    public function run(): int
+    {
+        $application = new Micro($this->boot());
+
+        foreach ($this->routes() as $collection) {
+            $application->mount($collection);
+        }
+
+        foreach ($this->middleware() as $middleware) {
+            $application->before($middleware);
+        }
+
+        $application->notFound(
+            static fn (): ResponseInterface => $application->response
+                ->setStatusCode(404, 'Not Found')
+                ->setJsonContent(['status' => 'not found'])
+        );
+
+        $application->handle((string) ($_SERVER['REQUEST_URI'] ?? '/'));
+
+        return 0;
+    }
+
+    /**
+     * The middleware that runs before each handler.
+     *
+     * @return list<MiddlewareInterface>
+     */
+    private function middleware(): array
+    {
+        return [];
+    }
+
+    /**
+     * @return list<ServiceProviderInterface>
+     */
+    private function providers(): array
+    {
+        return [
+{{ dbProvider }}            new UrlProvider(),
+        ];
+    }
+
+    /**
+     * The handlers. Micro makes a handler at the first request to its routes.
+     *
+     * @return list<CollectionInterface>
+     */
+    private function routes(): array
+    {
+        return [
+            (new Collection())->setHandler(\{{ handlerNamespace }}\{{ seed }}::class, true)->get('/', 'index'),
+        ];
+    }
+}

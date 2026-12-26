@@ -34,6 +34,7 @@ use Phalcon\Contracts\Container\Service\Provider;
 use Phalcon\Contracts\Http\AttributeRequest;
 use Phalcon\Di\Di;
 use Phalcon\Di\DiInterface;
+use Phalcon\Di\Injectable;
 use Phalcon\Di\ServiceProviderInterface;
 use Phalcon\Forms\Form;
 use Phalcon\Http\RequestInterface;
@@ -80,7 +81,7 @@ final class StubContractsTest extends TestCase
      * The flavors that have packaged stubs of their own. The list of each
      * flavor also has the shared stubs.
      */
-    private const FLAVORS = ['adr', 'cli', 'mvc'];
+    private const FLAVORS = ['adr', 'cli', 'micro', 'mvc'];
 
     /**
      * Every placeholder the packaged stubs declare, as one superset. A stub that
@@ -438,6 +439,37 @@ final class StubContractsTest extends TestCase
 
         $this->assertSame(Task::class, get_parent_class($task));
         $this->assertTrue((new ReflectionMethod($task, 'mainAction'))->isPublic());
+    }
+
+    /**
+     * Micro makes a lazy handler with no arguments, and the handler gets its
+     * services from the default container through Injectable (#17). A stub
+     * that no longer extends it fails here.
+     */
+    public function testTheMicroHandlerExtendsInjectable(): void
+    {
+        $namespace = 'Crest\\Tests\\Generated\\Micro';
+
+        $this->makeScratchDirectory('stub-contracts');
+
+        try {
+            file_put_contents(
+                $this->root . '/Handler.php',
+                (new Stub(Paths::stubs(), 'micro'))->render(
+                    'handler',
+                    ['class' => 'GeneratedHandler', 'namespace' => $namespace]
+                )
+            );
+
+            require $this->root . '/Handler.php';
+        } finally {
+            $this->removeScratchDirectory();
+        }
+
+        $handler = $namespace . '\\GeneratedHandler';
+
+        $this->assertSame(Injectable::class, get_parent_class($handler));
+        $this->assertTrue((new ReflectionMethod($handler, 'index'))->isPublic());
     }
 
     /**
