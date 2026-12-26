@@ -110,6 +110,28 @@ final class DatabaseFiles
     }
 
     /**
+     * The line of DbProvider in providers() of the front, before
+     * DispatcherProvider. The SQLite provider gets the project root, because
+     * DB_NAME is relative to it. Empty for none.
+     */
+    public function providerLine(): string
+    {
+        if (DatabaseChoice::NONE === $this->database) {
+            return '';
+        }
+
+        return '            new DbProvider(' . $this->arguments() . "),\n";
+    }
+
+    /**
+     * The use line of DbProvider in the front. Empty for none.
+     */
+    public function useLine(string $namespace): string
+    {
+        return DatabaseChoice::NONE === $this->database ? '' : 'use ' . $namespace . "\\DbProvider;\n";
+    }
+
+    /**
      * The values of the project stubs: the shared stubs (compose, Dockerfile,
      * .env, .gitignore) and the DbProvider stub, with its connection part.
      * Each value is empty for none, and a value that a choice does not use is

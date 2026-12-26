@@ -86,12 +86,12 @@ final class CliSkeleton implements Skeleton
      */
     public function values(Answers $answers): array
     {
+        $database = new DatabaseFiles($answers->database);
+
         return [
             'cliScript'          => Layout::CLI_SCRIPT,
-            'dbProvider'         => $this->dbProvider($answers->database),
-            'dbUse'              => DatabaseChoice::NONE === $answers->database
-                ? ''
-                : 'use ' . $this->providerNamespace($answers) . "\\DbProvider;\n",
+            'dbProvider'         => $database->providerLine(),
+            'dbUse'              => $database->useLine($this->providerNamespace($answers)),
             'dispatcherUseFirst' => "use Phalcon\\Cli\\Dispatcher;\n",
             'dispatcherUseLast'  => '',
             'handlerNamespace'   => $this->taskNamespace($answers),
@@ -101,20 +101,6 @@ final class CliSkeleton implements Skeleton
             'seed'               => self::SEED,
             'taskPath'           => $this->path('task'),
         ];
-    }
-
-    /**
-     * The line of DbProvider in providers() of the front, before
-     * DispatcherProvider, as in MVC. The SQLite provider gets the project
-     * root, because DB_NAME is relative to it.
-     */
-    private function dbProvider(DatabaseChoice $database): string
-    {
-        if (DatabaseChoice::NONE === $database) {
-            return '';
-        }
-
-        return '            new DbProvider(' . (new DatabaseFiles($database))->arguments() . "),\n";
     }
 
     /**
