@@ -161,8 +161,8 @@ final class ProjectCommandTest extends TestCase
         // stub:publish supports each flavor, in the order of Flavor::cases().
         $command = new PublishCommand();
 
-        $this->assertSame([Flavor::ADR, Flavor::CLI, Flavor::MVC], $command->shownFlavors());
-        $this->assertSame(['Flavors: adr, cli, mvc'], $command->notes());
+        $this->assertSame([Flavor::ADR, Flavor::CLI, Flavor::MICRO, Flavor::MVC], $command->shownFlavors());
+        $this->assertSame(['Flavors: adr, cli, micro, mvc'], $command->notes());
     }
 
     public function testShownFlavorsOfACommandForTwoFlavors(): void

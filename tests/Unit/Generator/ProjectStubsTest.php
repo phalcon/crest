@@ -192,6 +192,7 @@ final class ProjectStubsTest extends TestCase
     {
         yield 'adr' => ['adr', 'adr'];
         yield 'cli' => ['cli', 'shared'];
+        yield 'micro' => ['micro', 'shared'];
         yield 'mvc' => ['mvc', 'shared'];
     }
 
@@ -217,6 +218,12 @@ final class ProjectStubsTest extends TestCase
         ];
         yield 'cli' => [
             'cli',
+            'fragment-guidance-provider',
+            'fragment-guidance-database',
+            'shared/fragment-guidance-register',
+        ];
+        yield 'micro' => [
+            'micro',
             'fragment-guidance-provider',
             'fragment-guidance-database',
             'shared/fragment-guidance-register',

@@ -288,6 +288,15 @@ final class CommandReferenceTest extends TestCase
         $this->assertStringContainsString("| `--help`, `-h` | Show this help |", $commands);
     }
 
+    public function testTheMicroFlavorIsAWordAndTheOthersAreAcronyms(): void
+    {
+        // stub:publish runs in each flavor.
+        $this->assertStringContainsString(
+            'Flavors: ADR, CLI, Micro, MVC. See [Custom Stubs](/1.0/stubs).',
+            (new CommandReference('1.0'))->commands()
+        );
+    }
+
     public function testThePagesAreTheSameAsTheDefinitions(): void
     {
         $reference    = new CommandReference($this->version());

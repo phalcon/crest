@@ -24,5 +24,6 @@ enum Flavor: string
     // stub directory under resources/stubs.
     case ADR = 'adr';
     case CLI = 'cli';
+    case MICRO = 'micro';
     case MVC = 'mvc';
 }

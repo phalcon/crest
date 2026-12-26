@@ -23,6 +23,7 @@ use Crest\Flavor\Adr;
 use Crest\Flavor\Cli;
 use Crest\Flavor\Flavor;
 use Crest\Flavor\Flavors;
+use Crest\Flavor\Micro;
 use Crest\Flavor\Mvc;
 use PHPUnit\Framework\TestCase;
 
@@ -42,6 +43,7 @@ final class FlavorsTest extends TestCase
     {
         yield 'adr' => [Flavor::ADR, [HasDataMapper::class, RegistersProviders::class, ServesHttp::class]];
         yield 'cli' => [Flavor::CLI, [HasModels::class]];
+        yield 'micro' => [Flavor::MICRO, [HasModels::class, ServesHttp::class]];
         yield 'mvc' => [Flavor::MVC, [HasModels::class, HasViews::class, ServesHttp::class]];
     }
 
@@ -52,6 +54,7 @@ final class FlavorsTest extends TestCase
     {
         yield 'adr' => [Flavor::ADR, Adr::class];
         yield 'cli' => [Flavor::CLI, Cli::class];
+        yield 'micro' => [Flavor::MICRO, Micro::class];
         yield 'mvc' => [Flavor::MVC, Mvc::class];
     }
 
@@ -78,6 +81,15 @@ final class FlavorsTest extends TestCase
                 'model'    => 'src/Models',
                 'provider' => 'src/Providers',
                 'task'     => 'src/Tasks',
+            ],
+        ];
+        yield 'micro' => [
+            Flavor::MICRO,
+            [
+                'handler'    => 'src/Handlers',
+                'middleware' => 'src/Middleware',
+                'model'      => 'src/Models',
+                'provider'   => 'src/Providers',
             ],
         ];
         yield 'mvc' => [
