@@ -95,7 +95,7 @@ final class CommandReference
         'make:command'    => ['Adding Commands from a Package', 'package-commands'],
         'make:controller' => ['Generating Controllers', 'controllers'],
         'make:database'   => ['Adding a Database', 'database'],
-        'make:handler'    => null,
+        'make:handler'    => ['Generating Handlers', 'handlers'],
         'make:middleware' => null,
         'make:model'      => ['Generating Models', 'models'],
         'make:module'     => ['Generating Modules', 'modules'],

@@ -8,6 +8,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 
 - Added the 2.2 documentation as a pre-release. [#17](https://github.com/phalcon/crest/issues/17)
 - Added the Micro flavor: `crest new --flavor micro` makes a Phalcon Micro project with handler classes and no views, `crest init` finds a Micro application, and `make:model`, `make:database` and `make:provider` run in a `micro` project. [#17](https://github.com/phalcon/crest/issues/17)
+- Added `make:handler` for a Micro project: it writes a handler in `src/Handlers/` and prints the collection that mounts it in `routes()` of the front, with a prefix from the name (`UserProfiles` gives `/user-profiles`). [#17](https://github.com/phalcon/crest/issues/17)
 
 ### Changed
 
