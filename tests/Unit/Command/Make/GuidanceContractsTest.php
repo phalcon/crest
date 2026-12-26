@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Crest\Tests\Unit\Command\Make;
 
 use Crest\Command\Make\ControllerCommand;
+use Crest\Command\Make\HandlerCommand;
 use Crest\Command\Make\MiddlewareCommand;
 use Crest\Command\Make\ModuleCommand;
 use Crest\Command\Make\ProviderCommand;
@@ -29,6 +30,7 @@ use Phalcon\Di\Di;
 use Phalcon\Di\ServiceProviderInterface;
 use Phalcon\Mvc\Application;
 use Phalcon\Mvc\Dispatcher;
+use Phalcon\Mvc\Micro\Collection;
 use Phalcon\Mvc\Router as MvcRouter;
 use Phalcon\Mvc\Url;
 use PHPUnit\Framework\TestCase;
@@ -109,6 +111,25 @@ final class GuidanceContractsTest extends TestCase
         );
 
         $this->assertSame(['string'], $this->parameterTypes(Dispatcher::class, 'setDefaultNamespace'));
+    }
+
+    public function testHandlerGuidanceNamesCollectionMethodsThatExist(): void
+    {
+        $this->writeCrestPhp("['flavor' => 'micro']");
+
+        $this->runProjectCommand('make:handler', HandlerCommand::class, ['Users']);
+
+        $output = $this->readStdout();
+
+        $this->assertStringContainsString('->setHandler(\\App\\Handlers\\UsersHandler::class, true)', $output);
+        $this->assertStringContainsString("->setPrefix('/users')", $output);
+        $this->assertStringContainsString("->get('/', 'index'),", $output);
+
+        // The handler parameter has no type in Phalcon v5: only the lazy flag
+        // is the same in v5 and v6.
+        $this->assertSame('bool', $this->parameterTypes(Collection::class, 'setHandler')[1] ?? null);
+        $this->assertSame(['string'], $this->parameterTypes(Collection::class, 'setPrefix'));
+        $this->assertSame('string', $this->parameterTypes(Collection::class, 'get')[0] ?? null);
     }
 
     public function testMiddlewareGuidanceNamesARouterMethodThatExists(): void
@@ -217,6 +238,28 @@ final class GuidanceContractsTest extends TestCase
             $this->readStdout()
         );
         $this->assertSame(['string'], $this->parameterTypes(CliDispatcher::class, 'setDefaultNamespace'));
+    }
+
+    /**
+     * The entry that make:handler prints has the form of the entry of
+     * IndexHandler in the front of crest new: the developer pastes it next to
+     * that entry.
+     */
+    public function testTheHandlerGuidanceHasTheFormOfTheFront(): void
+    {
+        $front    = (string) file_get_contents(Paths::stubs() . '/micro/project-front.stub');
+        $guidance = (string) file_get_contents(Paths::stubs() . '/micro/fragment-guidance-handler-no-views.stub');
+
+        $this->assertStringContainsString(
+            "            (new Collection())\n"
+            . "                ->setHandler(\\{{ handlerNamespace }}\\{{ seed }}::class, true)\n",
+            $front
+        );
+        $this->assertStringContainsString(
+            "    (new Collection())\n"
+            . "        ->setHandler(\\{{ namespace }}\\{{ class }}::class, true)\n",
+            $guidance
+        );
     }
 
     /**

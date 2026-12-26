@@ -286,6 +286,30 @@ crest make:database sqlite --force  # overwrite DbProvider
 
 Aliases: none. Flavors: ADR, CLI, Micro, MVC. See [Adding a Database](/2.2/database).
 
+## `make:handler`
+
+Create a handler
+
+```text
+crest make:handler <name> [options]
+```
+
+Creates a handler of a Phalcon Micro application with an index() that returns JSON. Then crest prints the collection that mounts it in routes() of the front. The prefix of the routes comes from the name: UserProfiles gives UserProfilesHandler on /user-profiles.
+
+| Argument | Description |
+|---|---|
+| `name` | Handler name, e.g. Users |
+
+| Option | Description |
+|---|---|
+| `--force` | Overwrite an existing handler |
+
+```bash
+crest make:handler Users
+```
+
+Aliases: none. Flavors: Micro.
+
 ## `make:middleware`
 
 Create an ADR middleware

@@ -40,6 +40,19 @@ final class MenuTest extends TestCase
         $this->assertArrayNotHasKey('make:action', $entries);
     }
 
+    public function testAMicroMenuHasTheHandlerCommandAndTheSharedGenerators(): void
+    {
+        $entries = Menu::entries(Commands::own(), Flavor::MICRO);
+
+        $this->assertSame('Create a handler', $entries['make:handler'] ?? null);
+        $this->assertArrayHasKey('make:model', $entries);
+        $this->assertArrayHasKey('make:database', $entries);
+        $this->assertArrayHasKey('make:provider', $entries);
+        $this->assertArrayNotHasKey('make:controller', $entries);
+        $this->assertArrayNotHasKey('make:action', $entries);
+        $this->assertArrayNotHasKey('make:task', $entries);
+    }
+
     public function testAnAdrMenuHasOnlyTheAdrCommands(): void
     {
         $entries = Menu::entries(Commands::own(), Flavor::ADR);
