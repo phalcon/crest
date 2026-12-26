@@ -74,6 +74,23 @@ final class SurveyTest extends TestCase
     }
 
     /**
+     * The folders of the project, and the flavor that `init` proposes (#17).
+     * ADR also has src/Middleware.
+     *
+     * @return iterable<string, array{list<string>, Flavor}>
+     */
+    public static function microFolders(): iterable
+    {
+        yield 'handlers and models' => [['src/Handlers', 'src/Models'], Flavor::MICRO];
+        yield 'handlers, middleware and providers' => [
+            ['src/Handlers', 'src/Middleware', 'src/Providers'],
+            Flavor::MICRO,
+        ];
+        yield 'an mvc application' => [['src/Controllers', 'src/Models', 'src/Providers'], Flavor::MVC];
+        yield 'models and providers' => [['src/Models', 'src/Providers'], Flavor::MVC];
+    }
+
+    /**
      * @param list<string> $folders
      *
      * @dataProvider cliFolders
@@ -121,6 +138,23 @@ final class SurveyTest extends TestCase
         mkdir($this->root . '/themes/.git');
 
         $this->assertSame('themes/vokuro', Survey::paths($this->root, 'src', Flavor::MVC)['views']);
+    }
+
+    /**
+     * @param list<string> $folders
+     *
+     * @dataProvider microFolders
+     */
+    public function testAMicroProjectIsFoundByItsFolders(array $folders, Flavor $expected): void
+    {
+        foreach ($folders as $folder) {
+            mkdir($this->root . '/' . $folder);
+        }
+
+        $this->assertSame(
+            $expected,
+            Survey::flavor($this->root, 'src', array_map(Flavor::from(...), Skeletons::flavors()))
+        );
     }
 
     public function testAnExistingDefaultThemeWins(): void

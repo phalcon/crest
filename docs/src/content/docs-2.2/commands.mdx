@@ -128,7 +128,7 @@ It asks for the namespace, the flavor, the front controller, the folders, the ru
 
 Rules:
 
-- `--flavor: mvc, adr or cli`
+- `--flavor: mvc, adr, cli or micro`
 - `--database: none, mariadb, mysql, pgsql or sqlite`
 
 ```bash
@@ -500,13 +500,13 @@ Aliases: none. Flavors: CLI. See [Generating Tasks](/2.2/tasks).
 
 ## `new`
 
-Create an ADR, CLI or MVC project
+Create an ADR, CLI, Micro or MVC project
 
 ```text
 crest new <name> [options]
 ```
 
-Creates an MVC, ADR or CLI project in the folder \<name\> of the working directory, or in `--directory`. In a terminal, it asks for each value that no option gives; `--no-interaction` takes the defaults.
+Creates an MVC, ADR, CLI or Micro project in the folder \<name\> of the working directory, or in `--directory`. In a terminal, it asks for each value that no option gives; `--no-interaction` takes the defaults.
 
 By default, new runs nothing: no composer, no docker, no network. It writes the files and prints the next steps.
 
@@ -516,7 +516,7 @@ By default, new runs nothing: no composer, no docker, no network. It writes the 
 
 | Option | Description |
 |---|---|
-| `--flavor=<value>` | Flavor: mvc, adr or cli. Default: mvc |
+| `--flavor=<value>` | Flavor: mvc, adr, cli or micro. Default: mvc |
 | `--template-engine=<value>` | The view engine of an MVC project: phtml, volt, or none for no views. An ADR or a CLI project has no views, so new stops when you give it. Default: phtml |
 | `--namespace=<value>` | Root namespace for the generated code. Default: App |
 | `--php=<value>` | PHP version for composer.json and the Dockerfile, major.minor, 8.2 or later. Default: 8.4 |
@@ -524,13 +524,13 @@ By default, new runs nothing: no composer, no docker, no network. It writes the 
 | `--runtime=<value>` | Where the project commands run (the runtime key of crest.php). Default: docker |
 | `--service=<value>` | The docker compose service, for docker. Default: app |
 | `--database=<value>` | The database. Default: none |
-| `--camel-case` | MVC and CLI: property names in camelCase (models.camelCase of crest.php) |
-| `--get-set` | MVC and CLI: protected properties with a getter and a setter (models.getSet of crest.php) |
+| `--camel-case` | MVC, CLI and Micro: property names in camelCase (models.camelCase of crest.php) |
+| `--get-set` | MVC, CLI and Micro: protected properties with a getter and a setter (models.getSet of crest.php) |
 | `--force` | Write into a directory that is not empty, and overwrite files with the same names |
 
 Rules:
 
-- `--flavor: mvc, adr or cli`
+- `--flavor: mvc, adr, cli or micro`
 - `--phalcon: v5 or v6`
 - `--runtime: host or docker`
 - `--database: none, mariadb, mysql, pgsql or sqlite`
@@ -539,6 +539,7 @@ Rules:
 crest new my-app                              # an MVC project
 crest new my-app --flavor=adr
 crest new my-app --flavor=cli
+crest new my-app --flavor=micro
 crest new my-app --phalcon=v6 --runtime=host  # Phalcon v6, with the PHP of the host
 ```
 
@@ -604,7 +605,7 @@ Copies the packaged stubs into resources/stubs of the project, where crest looks
 
 Rules:
 
-- `--flavor: mvc, adr or cli`
+- `--flavor: mvc, adr, cli or micro`
 
 ```bash
 crest stub:publish         # all the stubs

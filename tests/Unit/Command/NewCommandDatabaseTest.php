@@ -456,6 +456,45 @@ final class NewCommandDatabaseTest extends TestCase
         );
     }
 
+    public function testAMicroProjectWithADatabaseAddsTheMvcProvider(): void
+    {
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'micro', '--database', 'mysql']));
+
+        $front = $this->read('src/AppFront.php');
+
+        $this->assertStringContainsString(
+            "use App\\Providers\\DbProvider;\n"
+            . "use App\\Providers\\UrlProvider;\n",
+            $front
+        );
+        $this->assertStringContainsString(
+            "        return [\n"
+            . "            new DbProvider(),\n"
+            . "            new UrlProvider(),\n"
+            . "        ];\n",
+            $front
+        );
+
+        $provider = $this->read('src/Providers/DbProvider.php');
+
+        $this->assertStringContainsString("use Phalcon\\Db\\Adapter\\Pdo\\Mysql;\n", $provider);
+        $this->assertStringContainsString("final class DbProvider implements ServiceProviderInterface\n", $provider);
+    }
+
+    public function testAMicroProjectWithSqliteGivesTheProjectRootToItsProvider(): void
+    {
+        $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'micro', '--database', 'sqlite']));
+
+        $this->assertStringContainsString(
+            "            new DbProvider(\$this->projectRoot),\n",
+            $this->read('src/AppFront.php')
+        );
+        $this->assertStringContainsString(
+            "    public function __construct(private readonly string \$projectRoot)\n",
+            $this->read('src/Providers/DbProvider.php')
+        );
+    }
+
     public function testAMysqlProjectGetsTheDatabaseFiles(): void
     {
         $this->assertSame(0, $this->runCommand(['my-app', '--flavor', 'adr', '--database', 'mysql']));
@@ -1140,6 +1179,22 @@ final class NewCommandDatabaseTest extends TestCase
         $this->assertStringContainsString("        'getSet'    => true,\n", $this->read('crest.php'));
     }
 
+    public function testTheCamelCaseQuestionIsForAMicroProjectWithADatabase(): void
+    {
+        // Flavor, namespace, PHP version, Phalcon version, runtime, service,
+        // database, camelCase, getSet. A Micro project has models (#17).
+        $this->answers("micro\n\n\n\n\n\nmysql\nyes\nyes\n");
+
+        $this->assertSame(0, $this->runCommand(['my-app'], true));
+        $this->assertStringEndsWith(
+            'Database (none, mariadb, mysql, pgsql, sqlite) [none]: Property names in camelCase (no, yes) [no]: '
+            . 'Protected properties with a getter and a setter (no, yes) [no]: ',
+            $this->readStderr()
+        );
+        $this->assertStringContainsString("        'camelCase' => true,\n", $this->read('crest.php'));
+        $this->assertStringContainsString("        'getSet'    => true,\n", $this->read('crest.php'));
+    }
+
     public function testTheCamelCaseQuestionIsOnlyForAnMvcProjectWithADatabase(): void
     {
         // Flavor, template engine, namespace, PHP version, Phalcon version,
@@ -1184,7 +1239,8 @@ final class NewCommandDatabaseTest extends TestCase
 
         $this->assertSame(0, $this->runCommand(['my-app'], true));
         $this->assertSame(
-            'Flavor (mvc, adr, cli) [mvc]: Root namespace [App]: PHP version [8.4]: Phalcon version (v5, v6) [v5]: '
+            'Flavor (mvc, adr, cli, micro) [mvc]: Root namespace [App]: PHP version [8.4]: '
+            . 'Phalcon version (v5, v6) [v5]: '
             . 'Runtime (host, docker) [docker]: Docker compose service [app]: '
             . 'Database (none, mariadb, mysql, pgsql, sqlite) [none]: ',
             $this->readStderr()
@@ -1231,11 +1287,11 @@ final class NewCommandDatabaseTest extends TestCase
             $this->readStdout()
         );
         $this->assertMatchesRegularExpression(
-            '/--camel-case +MVC and CLI: property names in camelCase \(models\.camelCase of crest\.php\)\R/',
+            '/--camel-case +MVC, CLI and Micro: property names in camelCase \(models\.camelCase of crest\.php\)\R/',
             $this->readStdout()
         );
         $this->assertMatchesRegularExpression(
-            '/--get-set +MVC and CLI: protected properties with a getter and a setter '
+            '/--get-set +MVC, CLI and Micro: protected properties with a getter and a setter '
             . '\(models\.getSet of crest\.php\)\R/',
             $this->readStdout()
         );

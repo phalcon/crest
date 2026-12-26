@@ -29,9 +29,10 @@ final class Skeletons
      * Flavor. mvc is first: it is the default, and it wins a tie in `init`.
      */
     private const SKELETONS = [
-        'mvc' => MvcSkeleton::class,
-        'adr' => AdrSkeleton::class,
-        'cli' => CliSkeleton::class,
+        'mvc'   => MvcSkeleton::class,
+        'adr'   => AdrSkeleton::class,
+        'cli'   => CliSkeleton::class,
+        'micro' => MicroSkeleton::class,
     ];
 
     /**

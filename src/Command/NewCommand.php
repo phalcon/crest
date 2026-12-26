@@ -78,7 +78,7 @@ final class NewCommand extends Command
             $phalcon[] = sprintf('%s (%s %s)', $version, $package, $constraint);
         }
 
-        return Definition::for('new', 'Create an ADR, CLI or MVC project')
+        return Definition::for('new', 'Create an ADR, CLI, Micro or MVC project')
             ->argument('name', true, 'Project directory, e.g. my-app')
             ->option('flavor=s', 'Flavor: ' . Choices::listed(Skeletons::flavors()), Flavors::DEFAULT->value)
             ->option(
@@ -95,14 +95,18 @@ final class NewCommand extends Command
             )
             ->option('service=s', 'The docker compose service, for docker. Default: app')
             ->option('database=s', 'The database', 'none')
-            ->option('camel-case', 'MVC and CLI: property names in camelCase (models.camelCase of crest.php)')
+            ->option(
+                'camel-case',
+                'MVC, CLI and Micro: property names in camelCase (models.camelCase of crest.php)'
+            )
             ->option(
                 'get-set',
-                'MVC and CLI: protected properties with a getter and a setter (models.getSet of crest.php)'
+                'MVC, CLI and Micro: protected properties with a getter and a setter (models.getSet of crest.php)'
             )
             ->option('force', 'Write into a directory that is not empty, and overwrite files with the same names')
             ->help(
-                'Creates an MVC, ADR or CLI project in the folder <name> of the working directory, or in --directory. '
+                'Creates an MVC, ADR, CLI or Micro project in the folder <name> of the working directory, or in '
+                . '--directory. '
                 . 'In a terminal, it asks for each value that no option gives; --no-interaction takes the defaults.'
                 . "\n\n"
                 . 'By default, new runs nothing: no composer, no docker, no network. It writes the files and prints '
@@ -111,6 +115,7 @@ final class NewCommand extends Command
             ->example('new my-app', 'an MVC project')
             ->example('new my-app --flavor=adr')
             ->example('new my-app --flavor=cli')
+            ->example('new my-app --flavor=micro')
             ->example('new my-app --phalcon=v6 --runtime=host', 'Phalcon v6, with the PHP of the host');
     }
 

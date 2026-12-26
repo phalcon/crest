@@ -226,6 +226,27 @@ final class InitCommandTest extends TestCase
         $this->assertSame(Flavor::MVC, Config::discover(new ProjectSelector($this->root))->flavor());
     }
 
+    public function testAMicroAnswerWritesTheMicroPaths(): void
+    {
+        // The scratch root has src/Action: the proposal is adr. A Micro
+        // project has models: camelCase false keeps their property names (#17).
+        file_put_contents($this->root . '/src/AppFront.php', "<?php\n");
+
+        $this->assertSame(0, $this->init(['--flavor', 'micro']));
+
+        $config = Config::discover(new ProjectSelector($this->root));
+
+        $this->assertSame(Flavor::MICRO, $config->flavor());
+        $this->assertSame('App\\AppFront', $config->bootstrap());
+        $this->assertSame($this->root . '/src/Handlers', $config->path('handler'));
+        $this->assertSame($this->root . '/src/Middleware', $config->path('middleware'));
+        $this->assertSame($this->root . '/src/Models', $config->path('model'));
+        $this->assertSame($this->root . '/src/Providers', $config->path('provider'));
+        $this->assertTrue($config->isDeclared('paths.handler'));
+        $this->assertFalse($config->hasViews());
+        $this->assertSame(['camelCase' => false, 'getSet' => false, 'classes' => []], $config->models());
+    }
+
     public function testAnAdrCrestPhpHasNoModelsKey(): void
     {
         $this->assertSame(0, $this->init([]));
@@ -375,7 +396,10 @@ final class InitCommandTest extends TestCase
         $this->writeCrestPhp("['namespace' => 'Kept']");
 
         $this->assertSame(1, $this->init(['--flavor', 'api']));
-        $this->assertSame("crest: unknown flavor 'api'; expected mvc, adr or cli" . PHP_EOL, $this->readStderr());
+        $this->assertSame(
+            "crest: unknown flavor 'api'; expected mvc, adr, cli or micro" . PHP_EOL,
+            $this->readStderr()
+        );
         $this->assertSame('Kept', Config::discover(new ProjectSelector($this->root))->namespace());
     }
 
@@ -383,7 +407,10 @@ final class InitCommandTest extends TestCase
     {
         // Interactive, with no answers: a question would show on stderr.
         $this->assertSame(1, $this->init(['--flavor', 'api'], true));
-        $this->assertSame("crest: unknown flavor 'api'; expected mvc, adr or cli" . PHP_EOL, $this->readStderr());
+        $this->assertSame(
+            "crest: unknown flavor 'api'; expected mvc, adr, cli or micro" . PHP_EOL,
+            $this->readStderr()
+        );
         $this->assertFileDoesNotExist($this->root . '/crest.php');
     }
 
@@ -438,6 +465,15 @@ final class InitCommandTest extends TestCase
         $this->init([]);
 
         $this->assertSame('Created ' . $this->root . '/crest.php' . PHP_EOL, $this->readStdout());
+    }
+
+    public function testAProjectWithAHandlersFolderGivesMicro(): void
+    {
+        rmdir($this->root . '/src/Action');
+        mkdir($this->root . '/src/Handlers');
+
+        $this->assertSame(0, $this->init([]));
+        $this->assertSame(Flavor::MICRO, Config::discover(new ProjectSelector($this->root))->flavor());
     }
 
     public function testAProjectWithATasksFolderGivesCli(): void
@@ -601,7 +637,10 @@ final class InitCommandTest extends TestCase
         $this->answers("Admin\n\n\n\n\n\n\n\n\n\n\n\n");
 
         $this->assertSame(0, $this->init([], true));
-        $this->assertStringStartsWith('Root namespace [App]: Flavor (mvc, adr, cli) [mvc]: ', $this->readStderr());
+        $this->assertStringStartsWith(
+            'Root namespace [App]: Flavor (mvc, adr, cli, micro) [mvc]: ',
+            $this->readStderr()
+        );
         $this->assertSame(Flavor::MVC, Config::discover(new ProjectSelector($this->root))->flavor());
     }
 
@@ -613,7 +652,7 @@ final class InitCommandTest extends TestCase
 
         $this->assertSame(
             'Root namespace [App]: '
-            . 'Flavor (mvc, adr, cli) [adr]: '
+            . 'Flavor (mvc, adr, cli, micro) [adr]: '
             . 'Front controller class (none for no front controller): '
             . 'action folder (exists) [src/Action]: '
             . 'command folder (does not exist yet) [src/Command]: '
