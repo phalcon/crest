@@ -134,18 +134,16 @@ final class MvcSkeleton implements Skeleton
      */
     public function values(Answers $answers): array
     {
-        $none  = DatabaseChoice::NONE === $answers->database;
-        $views = $this->views($answers);
+        $database = new DatabaseFiles($answers->database);
+        $views    = $this->views($answers);
 
         return [
             ...ProjectFiles::webValues(),
             'baseFolder'          => ControllerBase::FOLDER,
             'controllerNamespace' => $this->controllerNamespace($answers),
             'controllerPath'      => $this->path('controller'),
-            'dbProvider'          => $this->dbProvider($answers->database),
-            'dbUse'               => true === $none
-                ? ''
-                : 'use ' . $this->providerNamespace($answers) . "\\DbProvider;\n",
+            'dbProvider'          => $database->providerLine(),
+            'dbUse'               => $database->useLine($this->providerNamespace($answers)),
             'dispatcherUseFirst'  => '',
             'dispatcherUseLast'   => "use Phalcon\\Mvc\\Dispatcher;\n",
             'handlerNamespace'    => $this->controllerNamespace($answers),
@@ -168,20 +166,6 @@ final class MvcSkeleton implements Skeleton
     private function controllerNamespace(Answers $answers): string
     {
         return $answers->namespace . '\\Controllers';
-    }
-
-    /**
-     * The line of DbProvider in providers() of the front, before
-     * DispatcherProvider. The SQLite provider gets the project root, because
-     * DB_NAME is relative to it.
-     */
-    private function dbProvider(DatabaseChoice $database): string
-    {
-        if (DatabaseChoice::NONE === $database) {
-            return '';
-        }
-
-        return '            new DbProvider(' . (new DatabaseFiles($database))->arguments() . "),\n";
     }
 
     /**

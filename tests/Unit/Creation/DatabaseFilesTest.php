@@ -186,6 +186,25 @@ final class DatabaseFilesTest extends TestCase
         $this->assertSame(['pgsql', ''], [$pgsql['dsnDriver'], $pgsql['dsnCharset']]);
     }
 
+    public function testTheFrontLinesOfDbProvider(): void
+    {
+        $this->assertSame('', (new DatabaseFiles(DatabaseChoice::NONE))->providerLine());
+        $this->assertSame('', (new DatabaseFiles(DatabaseChoice::NONE))->useLine('Acme\\Shop\\Providers'));
+        $this->assertSame(
+            "            new DbProvider(),\n",
+            (new DatabaseFiles(DatabaseChoice::PGSQL))->providerLine()
+        );
+        $this->assertSame(
+            "use Acme\\Shop\\Providers\\DbProvider;\n",
+            (new DatabaseFiles(DatabaseChoice::PGSQL))->useLine('Acme\\Shop\\Providers')
+        );
+        // The SQLite file is relative to the project root.
+        $this->assertSame(
+            "            new DbProvider(\$this->projectRoot),\n",
+            (new DatabaseFiles(DatabaseChoice::SQLITE))->providerLine()
+        );
+    }
+
     public function testTheMysqlValues(): void
     {
         // Asserted whole: these lines go into each MySQL project.
